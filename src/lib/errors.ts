@@ -1,0 +1,22 @@
+/**
+ * Error de dominio con un código estable que el frontend traduce.
+ * El mensaje es para personas y nunca debe contener datos internos.
+ */
+export class AppError extends Error {
+  constructor(
+    public readonly status: number,
+    public readonly code: string,
+    message: string,
+  ) {
+    super(message);
+    this.name = 'AppError';
+  }
+}
+
+export interface ErrorBody {
+  error: { code: string; message: string };
+}
+
+export function errorBody(code: string, message: string): ErrorBody {
+  return { error: { code, message } };
+}

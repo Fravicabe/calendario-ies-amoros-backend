@@ -16,12 +16,15 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
-    "prepare": "husky"
+    "prepare": "husky",
+    "dev": "tsx watch --env-file=.env src/server.ts",
+    "start": "node --env-file=.env dist/server.js"
   },
   "devDependencies": {
     "@commitlint/cli": "^21.3.0",
     "@commitlint/config-conventional": "^21.3.0",
     "@eslint/js": "^10.0.1",
+    "@types/express": "^5.0.6",
     "@types/node": "^24.19.4",
     "@types/supertest": "^7.2.1",
     "@vitest/coverage-v8": "^5.1.2",
@@ -31,11 +34,16 @@
     "mongodb-memory-server": "^11.4.0",
     "prettier": "^3.10.2",
     "supertest": "^7.3.2",
+    "tsx": "^4.23.15",
     "typescript": "6.0.3",
     "typescript-eslint": "^8.74.0",
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "express": "^5.3.0",
+    "helmet": "^8.3.0",
+    "pino": "^10.4.0",
+    "pino-http": "^11.0.0",
     "zod": "^4.6.7"
   }
 }
