@@ -21,6 +21,8 @@ Variables de entorno (se validan al arrancar):
 | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` | Envío de invitaciones. |
 | `CRON_SECRET` | Protege las rutas que llama Vercel Cron. |
 
+La copia semanal necesita un almacén **Vercel Blob privado** conectado al proyecto (pestaña Storage → Create → Blob → Private). Vercel añade solo `BLOB_STORE_ID` y la autenticación OIDC: no hay ningún secreto que copiar. `@vercel/blob` está fijado a la 2.4.0 porque las posteriores arrastran `zod` con una vulnerabilidad conocida (`npm audit`); subirlo cuando se corrija.
+
 Comprobación manual mínima tras arrancar:
 1. `npm run seed` crea un administrador, un curso, un profesor y tres alumnos inventados.
 2. Inicia sesión como profesor, crea un examen y comprueba que el alumno lo ve en `/api/v1/calendar`.

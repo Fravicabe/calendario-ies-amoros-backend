@@ -13,6 +13,7 @@ import { createSettingsRouter } from '../../src/modules/settings/routes.js';
 import { createSubjectsRouter } from '../../src/modules/subjects/routes.js';
 import { createTeachersRouter } from '../../src/modules/users/routes.js';
 import { buildOpenApiDocument } from '../../src/openapi/document.js';
+import { MemoryBackupStore } from '../helpers/backup-store.js';
 
 const doc = buildOpenApiDocument('1.2.3');
 
@@ -68,7 +69,11 @@ describe('contrato OpenAPI (T018)', () => {
       createEntriesRouter(),
       createWorkloadRouter(),
       createIcalRouter(invitationDeps),
-      createCronRouter({ ...invitationDeps, cronSecret: 'c'.repeat(32) }),
+      createCronRouter({
+        ...invitationDeps,
+        cronSecret: 'c'.repeat(32),
+        backupStore: new MemoryBackupStore(),
+      }),
     ];
     const documentedPaths = [
       '/courses',

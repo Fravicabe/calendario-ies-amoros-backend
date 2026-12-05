@@ -4,6 +4,7 @@ import { createApp } from './create-app.js';
 import { connectDb } from './lib/db.js';
 import { createLogger } from './lib/logger.js';
 import { createSmtpMailer } from './lib/mailer.js';
+import { createBlobBackupStore } from './modules/backup/store.js';
 import { createApiRouter } from './routes.js';
 
 // Punto de entrada de Vercel: valida el entorno al arrancar y exporta la app.
@@ -17,6 +18,7 @@ const api = createApiRouter({
   pepper: env.SESSION_PEPPER,
   appOrigin: env.APP_ORIGIN,
   cronSecret: env.CRON_SECRET,
+  backupStore: createBlobBackupStore(),
   fetch: globalThis.fetch,
   logger,
   mailer: createSmtpMailer({ host: env.SMTP_HOST, user: env.SMTP_USER, pass: env.SMTP_PASS }),

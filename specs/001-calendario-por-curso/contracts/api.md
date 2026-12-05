@@ -73,3 +73,4 @@ Solo las llama Vercel Cron con `Authorization: Bearer <CRON_SECRET>`; sin él, 4
 | Método | Ruta | Qué hace |
 | --- | --- | --- |
 | GET | `/cron/invitations` | Cada día reintenta los correos de invitación que fallaron: crea una invitación nueva (la anterior no se anula) para las cuentas aún pendientes. Máximo 50 por ejecución y 3 intentos por cuenta; si fallan 3 envíos seguidos, corta. No gasta el cupo diario del profesor. Devuelve `{ candidates, sent, failed, aborted }`. |
+| GET | `/cron/backup` | Cada domingo guarda en un almacén Vercel Blob **privado** un JSON comprimido (`backups/calendario-AAAA-MM-DD.json.gz`) con usuarios, cursos, asignaturas, matrículas, entradas, ajustes, calendarios escolares y sus historiales. No incluye contraseñas, enlaces iCal, invitaciones ni sesiones. Conserva las 4 últimas. Devuelve `{ pathname, bytes, counts, deleted }`. |
