@@ -1,5 +1,5 @@
 import { hashToken } from '../../lib/crypto.js';
-import { AppError } from '../../lib/errors.js';
+import { AppError, tooManyRequests } from '../../lib/errors.js';
 import { checkLimit, consumeLimit, RATE_LIMITS, resetLimit } from '../../lib/rate-limit.js';
 import { User } from '../users/model.js';
 import { getDummyHash, verifyPassword } from './password.js';
@@ -27,13 +27,11 @@ export function invalidCredentials(): AppError {
   return new AppError(401, 'INVALID_CREDENTIALS', 'Correo o contraseña incorrectos');
 }
 
+export const TOO_MANY_ATTEMPTS_MESSAGE =
+  'Demasiados intentos. Espera unos minutos y vuelve a probar';
+
 function tooManyAttempts(retryAfterSeconds: number): AppError {
-  return new AppError(
-    429,
-    'TOO_MANY_ATTEMPTS',
-    'Demasiados intentos. Espera unos minutos y vuelve a probar',
-    { 'Retry-After': String(retryAfterSeconds) },
-  );
+  return tooManyRequests('TOO_MANY_ATTEMPTS', TOO_MANY_ATTEMPTS_MESSAGE, retryAfterSeconds);
 }
 
 /**
