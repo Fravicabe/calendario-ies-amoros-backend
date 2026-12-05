@@ -8,6 +8,8 @@ import { Course } from '../courses/model.js';
 import { Enrollment } from '../enrollments/model.js';
 import { Subject } from '../subjects/model.js';
 import { User } from '../users/model.js';
+import { lectiveCalendarFor } from '../school-calendar/service.js';
+import { nonLectiveWarning, overloadsFor } from '../workload/service.js';
 import {
   Entry,
   EntryChange,
@@ -90,7 +92,7 @@ async function assertCourseContext(
   courseId: string,
   subjectId: string | undefined,
   dates: readonly string[],
-): Promise<void> {
+): Promise<{ academicYear: string }> {
   const course = await Course.findById(new Types.ObjectId(courseId), {
     academicYear: 1,
     archived: 1,
@@ -114,6 +116,56 @@ async function assertCourseContext(
     });
     if (!taught) {
       throw new AppError(400, 'INVALID_SUBJECT', 'La asignatura no se imparte en este curso');
+    }
+  }
+  return { academicYear: course.academicYear };
+}
+
+/**
+ * Avisos antes de guardar un examen o una entrega (P3, P8): día sin clase y límites de
+ * carga. Se saltan reenviando la petición con `confirmNonLective` o `confirmOverload`.
+ * Primero el día no lectivo: en un festivo la carga no cuenta.
+ */
+async function assertNoWarnings(params: {
+  type: StoredEntry['type'];
+  courseId: string;
+  academicYear: string;
+  date: string;
+  confirmOverload: boolean | undefined;
+  confirmNonLective: boolean | undefined;
+  excludeId?: Types.ObjectId;
+}): Promise<void> {
+  const { type } = params;
+  if (type !== 'exam' && type !== 'assignment') return;
+  const calendar = await lectiveCalendarFor(params.academicYear);
+  if (!params.confirmNonLective) {
+    const warning = nonLectiveWarning(calendar, params.date);
+    if (warning) {
+      throw new AppError(
+        409,
+        'NON_LECTIVE_DAY',
+        'Ese día no hay clase. Confirma si quieres guardarlo igualmente',
+        {},
+        warning,
+      );
+    }
+  }
+  if (!params.confirmOverload) {
+    const overloads = await overloadsFor({
+      courseId: new Types.ObjectId(params.courseId),
+      calendar,
+      type,
+      date: params.date,
+      ...(params.excludeId ? { excludeId: params.excludeId } : {}),
+    });
+    if (overloads.length > 0) {
+      throw new AppError(
+        409,
+        'WORKLOAD_LIMIT_EXCEEDED',
+        'El curso supera el límite de carga. Confirma si quieres guardarlo igualmente',
+        {},
+        { overloads },
+      );
     }
   }
 }
@@ -161,7 +213,18 @@ export async function createEntry(
   authorize(actor, { action: 'entry:create', entry: ref });
   const endDate = input.endDate ?? input.date;
   if (ref.courseId !== undefined) {
-    await assertCourseContext(ref.courseId, ref.subjectId, [input.date, endDate]);
+    const { academicYear } = await assertCourseContext(ref.courseId, ref.subjectId, [
+      input.date,
+      endDate,
+    ]);
+    await assertNoWarnings({
+      type: input.type,
+      courseId: ref.courseId,
+      academicYear,
+      date: input.date,
+      confirmOverload: input.confirmOverload,
+      confirmNonLective: input.confirmNonLective,
+    });
   }
 
   const created = await Entry.create({
@@ -215,8 +278,21 @@ export async function updateEntry(
   if (visibility !== entry.visibility) {
     authorize(actor, { action: 'entry:create', entry: { ...ref, visibility } });
   }
-  if (ref.courseId !== undefined)
-    await assertCourseContext(ref.courseId, undefined, [date, endDate]);
+  if (ref.courseId !== undefined) {
+    const { academicYear } = await assertCourseContext(ref.courseId, undefined, [date, endDate]);
+    // Solo al mover de fecha: editar el título de un examen ya guardado no vuelve a avisar.
+    if (date !== entry.date) {
+      await assertNoWarnings({
+        type: entry.type,
+        courseId: ref.courseId,
+        academicYear,
+        date,
+        confirmOverload: input.confirmOverload,
+        confirmNonLective: input.confirmNonLective,
+        excludeId: entry._id,
+      });
+    }
+  }
 
   const next: Tracked = {
     title: input.title ?? entry.title,

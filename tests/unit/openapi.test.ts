@@ -5,6 +5,7 @@ import { MemoryMailer } from '../../src/lib/mailer.js';
 import { createCoursesRouter } from '../../src/modules/courses/routes.js';
 import { createEnrollmentsRouter } from '../../src/modules/enrollments/routes.js';
 import { createEntriesRouter } from '../../src/modules/entries/routes.js';
+import { createWorkloadRouter } from '../../src/modules/workload/routes.js';
 import { createSchoolCalendarRouter } from '../../src/modules/school-calendar/routes.js';
 import { createSettingsRouter } from '../../src/modules/settings/routes.js';
 import { createSubjectsRouter } from '../../src/modules/subjects/routes.js';
@@ -63,6 +64,7 @@ describe('contrato OpenAPI (T018)', () => {
       createTeachersRouter(invitationDeps),
       createEnrollmentsRouter(invitationDeps),
       createEntriesRouter(),
+      createWorkloadRouter(),
     ];
     const documentedPaths = [
       '/courses',

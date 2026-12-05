@@ -18,6 +18,16 @@ const title = z.string().trim().min(1).max(120);
 const description = z.string().trim().max(2000);
 const time = z.string().regex(TIME_PATTERN).openapi({ example: '09:30' });
 
+/** Para guardar igualmente tras un aviso 409 (sobrecarga o día no lectivo). */
+const confirmations = {
+  confirmOverload: z.boolean().optional().openapi({
+    description: 'Guardar aunque supere los límites de carga (`WORKLOAD_LIMIT_EXCEEDED`).',
+  }),
+  confirmNonLective: z.boolean().optional().openapi({
+    description: 'Guardar aunque caiga en un día sin clase (`NON_LECTIVE_DAY`).',
+  }),
+};
+
 export const createEntryBody = z
   .strictObject({
     type: z.enum(ENTRY_TYPES),
@@ -32,6 +42,7 @@ export const createEntryBody = z
     subjectId: objectIdSchema
       .optional()
       .openapi({ description: 'Obligatorio en exámenes y entregas; opcional en el resto.' }),
+    ...confirmations,
     visibility: z.enum(VISIBILITIES).optional().openapi({
       description:
         'Por defecto `private` en notas personales y `course` en el resto. Solo las notas del grupo pueden ser `teachers`.',
@@ -50,10 +61,15 @@ export const updateEntryBody = z
     endDate: isoDate.nullable().optional().openapi({ description: '`null`: un solo día.' }),
     time: time.nullable().optional().openapi({ description: '`null` la quita.' }),
     visibility: z.enum(VISIBILITIES).optional(),
+    ...confirmations,
   })
-  .refine((e) => Object.values(e).some((v) => v !== undefined), {
-    error: 'No hay nada que cambiar',
-  })
+  .refine(
+    ({ confirmOverload: _o, confirmNonLective: _n, ...e }) =>
+      Object.values(e).some((v) => v !== undefined),
+    {
+      error: 'No hay nada que cambiar',
+    },
+  )
   .openapi('UpdateEntryRequest', {
     description: 'El tipo, el curso y la asignatura no cambian: para eso se borra y se crea otra.',
   });
