@@ -12,11 +12,12 @@ export class MongoRateLimitStore implements Store {
   constructor(
     private readonly rule: RateLimitRule,
     private readonly pepper: string,
-    private readonly keyPrefix = 'req:ip:',
+    /** Lo lee `express-rate-limit` para no confundir dos limitadores en la misma petición. */
+    readonly prefix = 'req:ip:',
   ) {}
 
   private keyFor(clientKey: string): string {
-    return `${this.keyPrefix}${hashToken(clientKey, this.pepper)}`;
+    return `${this.prefix}${hashToken(clientKey, this.pepper)}`;
   }
 
   async increment(clientKey: string): Promise<IncrementResponse> {

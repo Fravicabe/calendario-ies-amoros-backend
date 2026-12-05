@@ -210,7 +210,8 @@ describe('GET y DELETE /courses/:id/students', () => {
     const res = await client.get(path);
     expect(res.status).toBe(200);
     const items = (res.body as { items: { email: string; status: string }[] }).items;
-    expect(items.map((s) => [s.email, s.status])).toEqual([
+    // Las invitaciones se envían en paralelo: el orden de alta no está garantizado.
+    expect(items.map((s) => [s.email, s.status]).sort()).toEqual([
       [email(1), 'invited'],
       [email(2), 'invited'],
     ]);
