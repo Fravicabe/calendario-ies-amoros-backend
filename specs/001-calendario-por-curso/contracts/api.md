@@ -1,0 +1,51 @@
+# Contrato de la API: especificación 001
+
+Este documento es la referencia legible. El contrato máquina es `openapi.json`, generado desde los esquemas Zod en cada build; si discrepan, se corrige en el mismo PR.
+
+Convenciones: JSON en UTF-8; todas las rutas bajo `/api/v1`; las peticiones que modifican datos llevan la cabecera `X-CSRF-Token`; errores con la forma `{ "error": { "code": "COURSE_NOT_FOUND", "message": "..." } }`; listas paginadas con `?cursor=` y `?limit=` (máximo 100).
+
+Leyenda de permisos: **A** administrador, **P** profesor, **T** tutor del curso, **PC** profesor que imparte en el curso, **AL** alumno matriculado, **D** delegado o subdelegado del curso, **Yo** el propio usuario.
+
+## Autenticación
+
+| Método | Ruta | Quién | Qué hace |
+| --- | --- | --- | --- |
+| POST | `/auth/login` | Público | Inicia sesión. Responde igual si el correo no existe o la contraseña falla. |
+| POST | `/auth/logout` | Yo | Cierra la sesión actual. |
+| GET | `/auth/me` | Yo | Usuario actual, sus cursos y el token CSRF. |
+| POST | `/auth/activate` | Público con token | Activa una invitación fijando la contraseña. |
+| POST | `/auth/password` | Yo | Cambia la contraseña y cierra las demás sesiones. |
+
+## Organización del centro
+
+| Método | Ruta | Quién | Qué hace |
+| --- | --- | --- | --- |
+| GET, POST | `/courses` | A (escritura); A, P (lectura) | Lista y crea cursos. |
+| PATCH | `/courses/:id` | A | Cambia nombre, tutor o archiva. |
+| PUT | `/courses/:id/delegates` | T | Nombra o quita delegado y subdelegado. |
+| GET, POST | `/subjects` | A (escritura); A, P (lectura) | Lista y crea asignaturas con sus cursos y profesores. |
+| PATCH | `/subjects/:id` | A | Cambia cursos o profesorado. |
+| POST | `/teachers` | A | Da de alta un profesor y le envía invitación. |
+| POST | `/courses/:id/students` | PC | Admite alumnos por correo (uno o una lista) y les asigna asignaturas. |
+| DELETE | `/courses/:id/students/:studentId` | PC | Retira a un alumno del curso; pierde el acceso al instante. |
+| POST | `/invitations/:id/resend` | PC, A | Reenvía o devuelve el enlace de invitación. |
+| GET, PATCH | `/settings` | A | Lee y cambia los límites; cada cambio se puede deshacer. |
+| POST | `/settings/undo` | A | Deshace el último cambio de límites. |
+
+## Calendario
+
+| Método | Ruta | Quién | Qué hace |
+| --- | --- | --- | --- |
+| GET | `/calendar?from=&to=&courseId=&subjectId=&type=` | AL, PC, D | Entradas visibles para el usuario en el rango (máximo 92 días). Incluye sus notas personales. |
+| POST | `/entries` | Según tipo (ver modelo de datos) | Crea una entrada. Si es un examen que supera los límites, responde 409 con `WORKLOAD_LIMIT_EXCEEDED` y el detalle; se reenvía con `confirmOverload: true` para guardarlo igualmente. |
+| PATCH, DELETE | `/entries/:id` | Autor; PC puede ocultar notas del grupo | Edita o borra (borrado lógico). |
+| GET | `/entries/:id/history` | PC | Historial de cambios. |
+| GET | `/courses/:id/workload?from=&to=` | PC, T | Exámenes y entregas por semana y por día, con las notas del grupo como contexto. |
+
+## iCal
+
+| Método | Ruta | Quién | Qué hace |
+| --- | --- | --- | --- |
+| POST | `/ical/token` | Yo | Crea o regenera el enlace secreto; el anterior deja de funcionar. |
+| DELETE | `/ical/token` | Yo | Revoca el enlace. |
+| GET | `/ical/:token.ics` | Quien tenga el enlace | Calendario del usuario en formato iCalendar. |

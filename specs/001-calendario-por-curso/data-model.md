@@ -1,0 +1,111 @@
+# Modelo de datos: especificación 001
+
+Colecciones de MongoDB. Todas incluyen `createdAt` y `updatedAt`. Los identificadores son `ObjectId`.
+
+```mermaid
+erDiagram
+    USER ||--o{ ENROLLMENT : "se matricula"
+    COURSE ||--o{ ENROLLMENT : tiene
+    COURSE }o--o{ SUBJECT : "se imparte en"
+    USER }o--o{ SUBJECT : imparte
+    COURSE ||--o| USER : tutor
+    COURSE ||--o{ USER : "delegado y subdelegado"
+    COURSE ||--o{ ENTRY : contiene
+    USER ||--o{ ENTRY : crea
+    ENTRY ||--o{ ENTRY_HISTORY : "cambios"
+```
+
+## users
+
+| Campo | Tipo | Reglas |
+| --- | --- | --- |
+| `email` | string | Único, en minúsculas. Alumnos: termina en `@alu.edu.gva.es`. Profesores: `@edu.gva.es`. |
+| `name` | string | 1 a 100 caracteres. |
+| `role` | enum | `admin`, `teacher`, `student`. Tutor, delegado y responsable de Legado no son roles: se derivan de los cursos. |
+| `status` | enum | `invited`, `active`, `disabled`. |
+| `passwordHash` | string | Argon2id. Ausente mientras está invitado. Nunca se devuelve por la API. |
+| `locale` | enum | `es`, `ca-valencia`, `en`. Por defecto `es`. |
+| `icalTokenHash` | string | Opcional. |
+
+Índices: `email` único.
+
+## courses
+
+| Campo | Tipo | Reglas |
+| --- | --- | --- |
+| `name` | string | Por ejemplo "1º DAW". |
+| `cycle` | string | Por ejemplo "DAW", "SMR". |
+| `level` | enum | `medio`, `superior`. Sirve para ofrecer objetos de Legado a todos los grados de un nivel. |
+| `academicYear` | string | Formato `2026-2027`. |
+| `tutorId` | ObjectId | Profesor. Opcional. |
+| `delegateId`, `subdelegateId` | ObjectId | Alumnos matriculados en el curso. Opcionales. |
+| `archived` | boolean | `true` al cerrar el año académico. |
+
+Índices: `{ name, academicYear }` único.
+
+## subjects
+
+| Campo | Tipo | Reglas |
+| --- | --- | --- |
+| `name` | string | Por ejemplo "Bases de Datos", "IPE II". |
+| `courseIds` | ObjectId[] | Una asignatura común como IPE puede estar en muchos cursos. |
+| `teacherIds` | ObjectId[] | Profesorado que la imparte. |
+| `academicYear` | string | |
+
+Índices: `courseIds`, `teacherIds`.
+
+## enrollments
+
+| Campo | Tipo | Reglas |
+| --- | --- | --- |
+| `studentId` | ObjectId | |
+| `courseId` | ObjectId | |
+| `subjectIds` | ObjectId[] | Asignaturas que cursa en ese curso. |
+
+Índices: `{ studentId, courseId }` único; `courseId`.
+
+## entries
+
+Exámenes, entregas, eventos y notas comparten colección para pintar el calendario con una sola consulta.
+
+| Campo | Tipo | Reglas |
+| --- | --- | --- |
+| `type` | enum | `exam`, `assignment`, `event`, `personal_note`, `group_note`. |
+| `title` | string | 1 a 120 caracteres. |
+| `description` | string | Hasta 2.000 caracteres, texto plano. |
+| `date`, `endDate` | string | `YYYY-MM-DD`. `endDate` opcional, igual o posterior a `date`. |
+| `time` | string | `HH:mm`, opcional. |
+| `courseId` | ObjectId | Obligatorio salvo en notas personales. |
+| `subjectId` | ObjectId | Obligatorio en exámenes y entregas. |
+| `authorId` | ObjectId | |
+| `visibility` | enum | `course` (curso y profesorado), `teachers` (solo profesorado del curso), `private` (solo el autor). |
+| `hidden` | boolean | Un profesor del curso puede ocultar una nota del grupo inadecuada. |
+| `deletedAt` | date | Borrado lógico, para conservar el historial. |
+
+Reglas que valida el servicio:
+- `exam` y `assignment`: solo los crea un profesor que imparte `subjectId` en `courseId`; visibilidad `course`.
+- `event`: lo crea un profesor del curso; visibilidad `course`.
+- `personal_note`: la crea cualquier usuario para sí mismo; visibilidad `private`; sin `courseId`.
+- `group_note`: solo el delegado o subdelegado del curso; visibilidad `course` o `teachers`.
+
+Índices: `{ courseId, date }`, `{ authorId, type, date }`.
+
+## entry_history
+
+Registro de cada alta, cambio y borrado de exámenes, entregas, eventos y notas del grupo: `entryId`, `actorId`, `action`, `changes` (campos antes y después), `at`. Las notas personales no se registran aquí para no guardar su contenido más veces de las necesarias.
+
+## settings
+
+Documento único con los límites que cambia el administrador: `maxExamsPerWeek` (3), `maxExamsPerDay` (2), `maxActiveLoans` (3, para la especificación 002). Cada cambio guarda quién y cuándo, para poder deshacerlo (P7).
+
+## sessions, invitations, rate_limits
+
+| Colección | Campos clave | Caducidad |
+| --- | --- | --- |
+| `sessions` | `tokenHash`, `userId`, `csrfToken`, `expiresAt`, `lastSeenAt` | Índice TTL en `expiresAt`. |
+| `invitations` | `tokenHash`, `userId`, `expiresAt`, `usedAt`, `sentAt` | 7 días; índice TTL a los 30 días. |
+| `rate_limits` | `key`, `count`, `resetAt` | Índice TTL en `resetAt`. |
+
+## Vista de carga
+
+No se guarda: se calcula con una agregación sobre `entries` filtrando `courseId`, `type` en `exam` y `assignment`, sin borrar, y agrupando por semana ISO de `date`. Con 30 cursos y un año académico son unos pocos miles de documentos, bien dentro de los límites del clúster gratuito.
