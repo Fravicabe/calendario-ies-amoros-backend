@@ -61,17 +61,25 @@ export const updateEntryBody = z
     endDate: isoDate.nullable().optional().openapi({ description: '`null`: un solo día.' }),
     time: time.nullable().optional().openapi({ description: '`null` la quita.' }),
     visibility: z.enum(VISIBILITIES).optional(),
+    hidden: z.boolean().optional().openapi({
+      description:
+        'Ocultar (`true`) o volver a mostrar una nota del grupo. Solo el profesorado del curso, y sin otros campos.',
+    }),
     ...confirmations,
   })
   .refine(
     ({ confirmOverload: _o, confirmNonLective: _n, ...e }) =>
       Object.values(e).some((v) => v !== undefined),
-    {
-      error: 'No hay nada que cambiar',
-    },
+    { error: 'No hay nada que cambiar' },
+  )
+  .refine(
+    ({ hidden, confirmOverload: _o, confirmNonLective: _n, ...e }) =>
+      hidden === undefined || Object.values(e).every((v) => v === undefined),
+    { error: 'Ocultar una nota no se combina con otros cambios' },
   )
   .openapi('UpdateEntryRequest', {
-    description: 'El tipo, el curso y la asignatura no cambian: para eso se borra y se crea otra.',
+    description:
+      'El tipo, el curso y la asignatura no cambian: para eso se borra y se crea otra. `hidden` va solo.',
   });
 
 export const calendarQuery = z
@@ -99,6 +107,9 @@ export const entryResponse = z
     visibility: z.enum(VISIBILITIES),
     hidden: z.boolean(),
     canEdit: z.boolean().openapi({ description: 'Si quien pregunta puede editarla y borrarla.' }),
+    canHide: z
+      .boolean()
+      .openapi({ description: 'Si quien pregunta puede ocultarla o mostrarla (notas del grupo).' }),
   })
   .openapi('Entry');
 

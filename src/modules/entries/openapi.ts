@@ -54,9 +54,9 @@ export function registerEntryPaths(registry: OpenAPIRegistry): void {
     method: 'patch',
     path: '/entries/{id}',
     tags,
-    summary: 'Edita una entrada propia',
+    summary: 'Edita una entrada propia u oculta una nota del grupo',
     description:
-      'Solo su autor, mientras conserve el papel con el que la creó. Queda en el historial. Si otra persona la cambió a la vez: `ENTRY_CHANGED`.',
+      'Solo su autor, mientras conserve el papel con el que la creó. Queda en el historial. Si otra persona la cambió a la vez: `ENTRY_CHANGED`. Con `hidden` (y nada más), el profesorado del curso oculta o vuelve a mostrar una nota del grupo.',
     security: SESSION_AND_CSRF,
     request: { params: idParams, ...jsonBody(updateEntryBody) },
     responses: {

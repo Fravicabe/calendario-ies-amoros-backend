@@ -82,10 +82,10 @@ description: "Tareas del backend para la especificación 001"
 **Objetivo**: notas personales privadas y notas del grupo.
 **Prueba independiente**: una nota personal no es visible para nadie más, ni para el administrador; una nota "solo profesorado" no la ve ningún alumno.
 
-- [ ] T032 [P] 🅾 [P5] Tests de privacidad de notas personales (autor, otros alumnos, profesorado, administración, iCal, historial) en `tests/authz/notes.test.ts`.
-- [ ] T033 [P] 🆂 [P6] Tests de notas del grupo: solo delegado o subdelegado, visibilidad, ocultar por el profesorado, exclusión del recuento de carga.
-- [ ] T034 🆂 [P5] Notas personales con rango de días en `src/modules/entries`.
-- [ ] T035 🆂 [P6] Notas del grupo y `PATCH /entries/:id` para ocultar.
+- [x] T032 [P] 🅾 [P5] Tests de privacidad de notas personales (autor, otros alumnos, profesorado, administración, iCal, historial) en `tests/authz/notes.test.ts`. La parte de iCal queda como `it.todo` hasta T036.
+- [x] T033 [P] 🆂 [P6] Tests de notas del grupo: solo delegado o subdelegado, visibilidad, ocultar por el profesorado, exclusión del recuento de carga.
+- [x] T034 🆂 [P5] Notas personales con rango de días en `src/modules/entries`.
+- [x] T035 🆂 [P6] Notas del grupo y `PATCH /entries/:id` para ocultar.
 
 ## Fase 7: RF-06 y cierre
 
