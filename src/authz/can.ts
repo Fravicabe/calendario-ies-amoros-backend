@@ -33,8 +33,8 @@ export type CourseAction =
 
 export interface NewEntry {
   type: EntryType;
-  courseId?: string;
-  subjectId?: string;
+  courseId?: string | undefined;
+  subjectId?: string | undefined;
   visibility: Visibility;
 }
 

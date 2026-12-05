@@ -3,6 +3,7 @@ import { z } from '../lib/zod.js';
 import { registerAuthPaths } from '../modules/auth/openapi.js';
 import { registerCoursePaths } from '../modules/courses/openapi.js';
 import { registerEnrollmentPaths } from '../modules/enrollments/openapi.js';
+import { registerEntryPaths } from '../modules/entries/openapi.js';
 import { registerSchoolCalendarPaths } from '../modules/school-calendar/openapi.js';
 import { registerSettingsPaths } from '../modules/settings/openapi.js';
 import { registerSubjectPaths } from '../modules/subjects/openapi.js';
@@ -47,6 +48,7 @@ export function buildOpenApiDocument(version: string) {
   registerSettingsPaths(registry);
   registerEnrollmentPaths(registry);
   registerSchoolCalendarPaths(registry);
+  registerEntryPaths(registry);
 
   return new OpenApiGeneratorV31(registry.definitions).generateDocument({
     openapi: '3.1.0',

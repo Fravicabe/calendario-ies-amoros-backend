@@ -4,6 +4,7 @@ import { createAuthRouter } from '../../src/modules/auth/routes.js';
 import { MemoryMailer } from '../../src/lib/mailer.js';
 import { createCoursesRouter } from '../../src/modules/courses/routes.js';
 import { createEnrollmentsRouter } from '../../src/modules/enrollments/routes.js';
+import { createEntriesRouter } from '../../src/modules/entries/routes.js';
 import { createSchoolCalendarRouter } from '../../src/modules/school-calendar/routes.js';
 import { createSettingsRouter } from '../../src/modules/settings/routes.js';
 import { createSubjectsRouter } from '../../src/modules/subjects/routes.js';
@@ -47,7 +48,7 @@ describe('contrato OpenAPI (T018)', () => {
     expect(documented('/auth/').sort()).toEqual(routesOf(router).sort());
   });
 
-  it('documenta exactamente las rutas de organización, ajustes y alumnado', () => {
+  it('documenta exactamente las rutas de organización, ajustes, alumnado y calendario', () => {
     const invitationDeps = {
       pepper: 'p'.repeat(32),
       appOrigin: 'https://calendario.example.test',
@@ -61,6 +62,7 @@ describe('contrato OpenAPI (T018)', () => {
       createSubjectsRouter(),
       createTeachersRouter(invitationDeps),
       createEnrollmentsRouter(invitationDeps),
+      createEntriesRouter(),
     ];
     const documentedPaths = [
       '/courses',
@@ -69,6 +71,8 @@ describe('contrato OpenAPI (T018)', () => {
       '/settings',
       '/invitations',
       '/school-calendar',
+      '/calendar',
+      '/entries',
     ].flatMap(documented);
     expect(documentedPaths.sort()).toEqual(routers.flatMap(routesOf).sort());
   });

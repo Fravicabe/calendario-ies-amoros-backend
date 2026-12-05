@@ -1,0 +1,383 @@
+import { Types, trusted } from 'mongoose';
+import { authorize, can, type Actor, type EntryRef, type NewEntry } from '../../authz/index.js';
+import { academicYearBounds, daysBetween } from '../../lib/dates.js';
+import { AppError } from '../../lib/errors.js';
+import { eq } from '../../lib/mongo.js';
+import { afterCursor, toPage, type Page } from '../../lib/pagination.js';
+import { Course } from '../courses/model.js';
+import { Enrollment } from '../enrollments/model.js';
+import { Subject } from '../subjects/model.js';
+import { User } from '../users/model.js';
+import {
+  Entry,
+  EntryChange,
+  GRADED_TYPES,
+  TRACKED_FIELDS,
+  type EntryFields,
+  type HistoryAction,
+  type TrackedField,
+} from './model.js';
+import {
+  MAX_RANGE_DAYS,
+  type CalendarQuery,
+  type CreateEntryInput,
+  type EntryResponse,
+  type UpdateEntryInput,
+} from './schemas.js';
+
+type StoredEntry = EntryFields & { _id: Types.ObjectId };
+type Visibility = EntryFields['visibility'];
+
+/** Mismo error si no existe o si no tiene acceso: no se revela qué entradas hay. */
+const notFound = () => new AppError(404, 'NOT_FOUND', 'Recurso no encontrado');
+
+const str = (id: Types.ObjectId | null | undefined) => (id ? id.toString() : undefined);
+
+function toRef(e: StoredEntry): EntryRef {
+  return {
+    type: e.type,
+    courseId: str(e.courseId),
+    subjectId: str(e.subjectId),
+    visibility: e.visibility,
+    authorId: e.authorId.toString(),
+    hidden: e.hidden,
+    deleted: e.deletedAt !== null && e.deletedAt !== undefined,
+  };
+}
+
+function toResponse(e: StoredEntry, actor: Actor): EntryResponse {
+  return {
+    id: e._id.toString(),
+    type: e.type,
+    title: e.title,
+    ...(e.description ? { description: e.description } : {}),
+    date: e.date,
+    endDate: e.endDate,
+    ...(e.time ? { time: e.time } : {}),
+    ...(e.courseId ? { courseId: e.courseId.toString() } : {}),
+    ...(e.subjectId ? { subjectId: e.subjectId.toString() } : {}),
+    authorId: e.authorId.toString(),
+    visibility: e.visibility,
+    hidden: e.hidden,
+    canEdit: can(actor, { action: 'entry:update', entry: toRef(e) }),
+  };
+}
+
+/**
+ * Reglas de forma de cada tipo (modelo de datos). Son errores de datos (400), no de
+ * permisos: quién puede crear qué lo decide `authorize` después.
+ */
+function assertShape(entry: NewEntry): void {
+  const invalid = () => new AppError(400, 'VALIDATION_ERROR', 'Datos no válidos');
+  if (entry.type === 'personal_note') {
+    if (entry.courseId !== undefined || entry.subjectId !== undefined) throw invalid();
+    if (entry.visibility !== 'private') throw invalid();
+    return;
+  }
+  if (entry.courseId === undefined) throw invalid();
+  if (entry.visibility === 'private') throw invalid();
+  if (entry.visibility === 'teachers' && entry.type !== 'group_note') throw invalid();
+  if ((GRADED_TYPES as readonly string[]).includes(entry.type) && entry.subjectId === undefined) {
+    throw invalid();
+  }
+}
+
+/**
+ * Comprobaciones que dependen del curso: que no esté archivado, que las fechas caigan en su
+ * año académico y que la asignatura se imparta en él.
+ */
+async function assertCourseContext(
+  courseId: string,
+  subjectId: string | undefined,
+  dates: readonly string[],
+): Promise<void> {
+  const course = await Course.findById(new Types.ObjectId(courseId), {
+    academicYear: 1,
+    archived: 1,
+  }).lean();
+  if (!course) throw notFound();
+  if (course.archived) {
+    throw new AppError(409, 'COURSE_ARCHIVED', 'El curso está archivado y no admite cambios');
+  }
+  const { first, last } = academicYearBounds(course.academicYear);
+  if (dates.some((d) => d < first || d > last)) {
+    throw new AppError(
+      400,
+      'OUT_OF_ACADEMIC_YEAR',
+      `Las fechas deben estar entre ${first} y ${last}`,
+    );
+  }
+  if (subjectId !== undefined) {
+    const taught = await Subject.exists({
+      _id: new Types.ObjectId(subjectId),
+      courseIds: new Types.ObjectId(courseId),
+    });
+    if (!taught) {
+      throw new AppError(400, 'INVALID_SUBJECT', 'La asignatura no se imparte en este curso');
+    }
+  }
+}
+
+/** Texto vacío o `null`: el campo se quita. */
+const emptyToUndefined = (v: string | null) => (v === null || v === '' ? undefined : v);
+
+type Tracked = Partial<Record<TrackedField, string | null | undefined>>;
+
+function diff(before: Tracked, after: Tracked) {
+  return TRACKED_FIELDS.flatMap((field) => {
+    const from = before[field] ?? null;
+    const to = after[field] ?? null;
+    return from === to ? [] : [{ field, from, to }];
+  });
+}
+
+/** Las notas personales no van al historial: su contenido solo lo guarda la propia nota. */
+async function record(
+  entry: Pick<StoredEntry, '_id' | 'type'>,
+  actorId: string,
+  action: HistoryAction,
+  changes: ReturnType<typeof diff>,
+  at: Date,
+): Promise<void> {
+  if (entry.type === 'personal_note') return;
+  await EntryChange.create({ entryId: entry._id, actorId, action, changes, at });
+}
+
+/** Crea una entrada. Responde 404 si no puede crearla en ese curso o asignatura. */
+export async function createEntry(
+  actor: Actor,
+  input: CreateEntryInput,
+  now: Date = new Date(),
+): Promise<EntryResponse> {
+  const visibility: Visibility =
+    input.visibility ?? (input.type === 'personal_note' ? 'private' : 'course');
+  const ref: NewEntry = {
+    type: input.type,
+    courseId: input.courseId?.toLowerCase(),
+    subjectId: input.subjectId?.toLowerCase(),
+    visibility,
+  };
+  assertShape(ref);
+  authorize(actor, { action: 'entry:create', entry: ref });
+  const endDate = input.endDate ?? input.date;
+  if (ref.courseId !== undefined) {
+    await assertCourseContext(ref.courseId, ref.subjectId, [input.date, endDate]);
+  }
+
+  const created = await Entry.create({
+    type: input.type,
+    title: input.title,
+    ...(input.description ? { description: input.description } : {}),
+    date: input.date,
+    endDate,
+    ...(input.time ? { time: input.time } : {}),
+    ...(ref.courseId ? { courseId: new Types.ObjectId(ref.courseId) } : {}),
+    ...(ref.subjectId ? { subjectId: new Types.ObjectId(ref.subjectId) } : {}),
+    authorId: new Types.ObjectId(actor.id),
+    visibility,
+  });
+  const entry = created.toObject() as StoredEntry;
+  await record(entry, actor.id, 'create', diff({}, entry), now);
+  return toResponse(entry, actor);
+}
+
+async function findLive(id: Types.ObjectId): Promise<StoredEntry> {
+  const entry = await Entry.findOne({ _id: id, deletedAt: null }).lean();
+  if (!entry) throw notFound();
+  return entry;
+}
+
+/**
+ * Edita una entrada propia. Si otra petición la cambió a la vez, 409 `ENTRY_CHANGED` en
+ * lugar de pisar el cambio. El tipo, el curso y la asignatura no cambian.
+ */
+export async function updateEntry(
+  actor: Actor,
+  id: Types.ObjectId,
+  input: UpdateEntryInput,
+  now: Date = new Date(),
+): Promise<EntryResponse> {
+  const entry = await findLive(id);
+  const ref = toRef(entry);
+  authorize(actor, { action: 'entry:update', entry: ref });
+
+  const date = input.date ?? entry.date;
+  // Una entrada de un solo día sigue siéndolo al moverla; si tenía varios días, se mantiene
+  // su final salvo que se cambie o se quite (`null`).
+  const singleDay = entry.endDate === entry.date;
+  const endDate =
+    input.endDate === null
+      ? date
+      : (input.endDate ?? (singleDay && input.date !== undefined ? date : entry.endDate));
+  if (endDate < date) throw new AppError(400, 'VALIDATION_ERROR', 'Datos no válidos');
+  const visibility = input.visibility ?? entry.visibility;
+  assertShape({ ...ref, visibility });
+  if (visibility !== entry.visibility) {
+    authorize(actor, { action: 'entry:create', entry: { ...ref, visibility } });
+  }
+  if (ref.courseId !== undefined)
+    await assertCourseContext(ref.courseId, undefined, [date, endDate]);
+
+  const next: Tracked = {
+    title: input.title ?? entry.title,
+    description:
+      input.description === undefined ? entry.description : emptyToUndefined(input.description),
+    date,
+    endDate,
+    time: input.time === undefined ? entry.time : (input.time ?? undefined),
+    visibility,
+  };
+  const changes = diff(entry, next);
+  if (changes.length === 0) return toResponse(entry, actor);
+
+  const $set: Record<string, string> = {};
+  const $unset: Record<string, 1> = {};
+  for (const { field, to } of changes) {
+    if (to === null) $unset[field] = 1;
+    else $set[field] = to;
+  }
+  const updated = await Entry.findOneAndUpdate(
+    { _id: id, deletedAt: null, updatedAt: entry.updatedAt },
+    { $set, ...(Object.keys($unset).length > 0 ? { $unset } : {}) },
+    { returnDocument: 'after', runValidators: true },
+  ).lean();
+  if (!updated) {
+    throw new AppError(409, 'ENTRY_CHANGED', 'Otra persona ha cambiado esta entrada. Recarga');
+  }
+  await record(updated, actor.id, 'update', changes, now);
+  return toResponse(updated, actor);
+}
+
+/** Borrado lógico: desaparece del calendario, pero su historial se conserva. */
+export async function deleteEntry(
+  actor: Actor,
+  id: Types.ObjectId,
+  now: Date = new Date(),
+): Promise<void> {
+  const entry = await findLive(id);
+  authorize(actor, { action: 'entry:delete', entry: toRef(entry) });
+  const result = await Entry.updateOne({ _id: id, deletedAt: null }, { deletedAt: now });
+  if (result.modifiedCount === 0) throw notFound();
+  await record(entry, actor.id, 'delete', [], now);
+}
+
+/**
+ * Entradas visibles para el usuario en un rango de fechas (como mucho `MAX_RANGE_DAYS`).
+ * - Profesorado del curso: todo lo del curso, también notas ocultas o "solo profesorado".
+ * - Alumnado: lo de su curso y sus asignaturas; de las notas ocultas o "solo profesorado",
+ *   solo las que escribió.
+ * - Sin indicar curso, además, sus notas personales.
+ */
+export async function getCalendar(
+  actor: Actor,
+  query: CalendarQuery,
+): Promise<{ from: string; to: string; items: EntryResponse[] }> {
+  const { from, to } = query;
+  if (daysBetween(from, to) + 1 > MAX_RANGE_DAYS) {
+    throw new AppError(
+      400,
+      'RANGE_TOO_LARGE',
+      `Se pueden pedir como mucho ${String(MAX_RANGE_DAYS)} días`,
+    );
+  }
+
+  let courseIds: string[];
+  if (query.courseId === undefined) {
+    courseIds = [
+      ...new Set([...actor.enrolledCourses, ...actor.teachingCourses, ...actor.tutorCourses]),
+    ];
+  } else {
+    const courseId = query.courseId.toLowerCase();
+    authorize(actor, { action: 'calendar:read', courseId });
+    courseIds = [courseId];
+  }
+
+  const clauses: Record<string, unknown>[] = [];
+  const staffCourses = courseIds.filter(
+    (c) => actor.teachingCourses.has(c) || actor.tutorCourses.has(c),
+  );
+  if (staffCourses.length > 0) {
+    clauses.push({ courseId: trusted({ $in: staffCourses.map((c) => new Types.ObjectId(c)) }) });
+  }
+
+  const studentCourses = courseIds.filter((c) => actor.enrolledCourses.has(c));
+  if (studentCourses.length > 0) {
+    const enrollments = await Enrollment.find(
+      {
+        studentId: new Types.ObjectId(actor.id),
+        courseId: trusted({ $in: studentCourses.map((c) => new Types.ObjectId(c)) }),
+      },
+      { courseId: 1, subjectIds: 1 },
+    ).lean();
+    const me = new Types.ObjectId(actor.id);
+    for (const enrollment of enrollments) {
+      // Sin asignaturas concretas en la matrícula: ve todas las del curso.
+      const subjects =
+        enrollment.subjectIds.length > 0
+          ? [{ subjectId: null }, { subjectId: trusted({ $in: enrollment.subjectIds }) }]
+          : [{}];
+      clauses.push({
+        courseId: enrollment.courseId,
+        $and: [
+          { $or: subjects },
+          { $or: [{ hidden: false, visibility: 'course' }, { authorId: me }] },
+        ],
+      });
+    }
+  }
+
+  if (query.courseId === undefined) {
+    clauses.push({ type: 'personal_note', authorId: new Types.ObjectId(actor.id) });
+  }
+  if (clauses.length === 0) return { from, to, items: [] };
+
+  const entries = await Entry.find({
+    deletedAt: null,
+    // Las fechas `YYYY-MM-DD` se comparan como texto: el orden alfabético es el cronológico.
+    date: trusted({ $lte: to }),
+    endDate: trusted({ $gte: from }),
+    $or: clauses,
+    ...(query.subjectId ? { subjectId: new Types.ObjectId(query.subjectId) } : {}),
+    ...(query.type ? { type: eq(query.type) } : {}),
+  })
+    .sort({ date: 1, time: 1, _id: 1 })
+    .lean();
+  return { from, to, items: entries.map((e) => toResponse(e, actor)) };
+}
+
+/** Historial de una entrada (también si está borrada), para el profesorado del curso. */
+export async function getEntryHistory(
+  actor: Actor,
+  id: Types.ObjectId,
+  page: { cursor?: string | undefined; limit: number },
+): Promise<
+  Page<{
+    id: string;
+    action: HistoryAction;
+    actor: { id: string; name: string };
+    changes: { field: TrackedField; from: string | null; to: string | null }[];
+    at: string;
+  }>
+> {
+  const entry = await Entry.findById(id, { courseId: 1 }).lean();
+  if (!entry?.courseId) throw notFound();
+  authorize(actor, { action: 'entry:history', courseId: entry.courseId.toString() });
+
+  const docs = await EntryChange.find({ entryId: id, ...afterCursor(page.cursor) })
+    .sort({ _id: 1 })
+    .limit(page.limit + 1)
+    .lean();
+  const actorIds = [...new Set(docs.map((d) => d.actorId.toString()))];
+  const users = await User.find(
+    { _id: trusted({ $in: actorIds.map((a) => new Types.ObjectId(a)) }) },
+    { name: 1 },
+  ).lean();
+  const names = new Map(users.map((u) => [u._id.toString(), u.name]));
+  return toPage(docs, page.limit, (d) => ({
+    id: d._id.toString(),
+    action: d.action,
+    actor: { id: d.actorId.toString(), name: names.get(d.actorId.toString()) ?? '' },
+    changes: d.changes.map((c) => ({ field: c.field, from: c.from ?? null, to: c.to ?? null })),
+    at: d.at.toISOString(),
+  }));
+}
