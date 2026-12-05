@@ -27,9 +27,10 @@ Leyenda de permisos: **A** administrador, **P** profesor, **T** tutor del curso,
 | PATCH | `/subjects/:id` | A | Cambia cursos o profesorado. |
 | GET | `/teachers` | A | Lista el profesorado, para elegir tutores y docentes de cada asignatura. |
 | POST | `/teachers` | A | Da de alta un profesor y le envía invitación. |
-| POST | `/courses/:id/students` | PC | Admite alumnos por correo (uno o una lista) y les asigna asignaturas. |
+| GET | `/courses/:id/students` | PC, T | Lista el alumnado del curso con su estado (invitado o activo). |
+| POST | `/courses/:id/students` | PC | Admite alumnos por correo (uno o una lista) y les asigna asignaturas. Responde con un informe por correo: invitado, matriculado, ya matriculado o rechazado. |
 | DELETE | `/courses/:id/students/:studentId` | PC | Retira a un alumno del curso; pierde el acceso al instante. |
-| POST | `/invitations/:id/resend` | PC, A | Reenvía o devuelve el enlace de invitación. |
+| POST | `/invitations/:id/resend` | PC, A | Reenvía o devuelve el enlace de invitación del usuario `:id`; el enlace anterior deja de valer. |
 | GET, PATCH | `/settings` | A | Lee y cambia los límites; cada cambio se puede deshacer. |
 | POST | `/settings/undo` | A | Deshace el último cambio de límites. |
 

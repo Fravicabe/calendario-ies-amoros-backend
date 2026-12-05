@@ -97,6 +97,11 @@ const MATRIX: [string, Check, Name[]][] = [
   // Curso
   ['nombrar delegados de DAW', { action: 'course:setDelegates', courseId: DAW }, ['tutorDAW']],
   ['nombrar delegados de SMR (sin tutor)', { action: 'course:setDelegates', courseId: SMR }, []],
+  [
+    'ver alumnado de DAW',
+    { action: 'student:list', courseId: DAW },
+    ['profeBD', 'profeIPE', 'tutorDAW'],
+  ],
   ['admitir alumnos en DAW', { action: 'student:admit', courseId: DAW }, ['profeBD', 'profeIPE']],
   ['retirar alumnos de SMR', { action: 'student:remove', courseId: SMR }, ['profeIPE', 'tutorDAW']],
   [
