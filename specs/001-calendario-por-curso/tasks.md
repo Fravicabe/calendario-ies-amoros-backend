@@ -61,11 +61,11 @@ description: "Tareas del backend para la especificación 001"
 **Objetivo**: el profesorado publica fechas y el alumnado las ve.
 **Prueba independiente**: un profesor crea un examen en su asignatura; un alumno del curso lo ve y uno de otro curso no.
 
-- [ ] T025 [P] 🆂 [P1] Tests de `GET /calendar` (rango máximo de 92 días, filtros por asignatura y tipo, visibilidad por curso) en `tests/integration/calendar.test.ts`.
-- [ ] T026 [P] 🆂 [P2] Tests de `POST/PATCH/DELETE /entries` para examen, entrega y evento, con permisos y borrado lógico.
-- [ ] T027 🆂 [P2] `src/modules/entries`: servicio, esquemas Zod y rutas; historial en `entry_history`.
-- [ ] T028 🆂 [P1] `src/modules/entries/calendar.ts`: consulta del calendario con los índices del modelo de datos.
-- [ ] T029 🆂 [P2] `GET /entries/:id/history`.
+- [x] T025 [P] 🆂 [P1] Tests de `GET /calendar` (rango máximo de 92 días, filtros por asignatura y tipo, visibilidad por curso) en `tests/integration/calendar.test.ts`.
+- [x] T026 [P] 🆂 [P2] Tests de `POST/PATCH/DELETE /entries` para examen, entrega y evento, con permisos y borrado lógico.
+- [x] T027 🆂 [P2] `src/modules/entries`: servicio, esquemas Zod y rutas; historial en `entry_history`.
+- [x] T028 🆂 [P1] `src/modules/entries/calendar.ts`: consulta del calendario con los índices del modelo de datos.
+- [x] T029 🆂 [P2] `GET /entries/:id/history`.
 
 ## Fase 5: P3, carga del curso
 

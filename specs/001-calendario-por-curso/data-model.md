@@ -73,7 +73,7 @@ Exámenes, entregas, eventos y notas comparten colección para pintar el calenda
 | `type` | enum | `exam`, `assignment`, `event`, `personal_note`, `group_note`. |
 | `title` | string | 1 a 120 caracteres. |
 | `description` | string | Hasta 2.000 caracteres, texto plano. |
-| `date`, `endDate` | string | `YYYY-MM-DD`. `endDate` opcional, igual o posterior a `date`. |
+| `date`, `endDate` | string | `YYYY-MM-DD`. `endDate` igual o posterior a `date`; se guarda siempre (igual a `date` si es un solo día) para buscar por rango sin casos especiales. |
 | `time` | string | `HH:mm`, opcional. |
 | `courseId` | ObjectId | Obligatorio salvo en notas personales. |
 | `subjectId` | ObjectId | Obligatorio en exámenes y entregas. |
@@ -93,7 +93,7 @@ Reglas que valida el servicio:
 
 ## entry_history
 
-Registro de cada alta, cambio y borrado de exámenes, entregas, eventos y notas del grupo: `entryId`, `actorId`, `action`, `changes` (campos antes y después), `at`. Las notas personales no se registran aquí para no guardar su contenido más veces de las necesarias.
+Registro de cada alta, cambio y borrado de exámenes, entregas, eventos y notas del grupo: `entryId`, `actorId`, `action` (`create`, `update`, `delete`, `hide`, `unhide`), `changes` (`{ field, from, to }` de título, descripción, fechas, hora y visibilidad; `null` si no tenía valor), `at`. Las notas personales no se registran aquí para no guardar su contenido más veces de las necesarias.
 
 ## settings
 

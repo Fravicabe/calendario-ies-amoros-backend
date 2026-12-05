@@ -1,0 +1,40 @@
+import express, { type Router } from 'express';
+import { getActor } from '../../authz/index.js';
+import { parseIdParam } from '../../lib/ids.js';
+import { parseBody, parseQuery } from '../../lib/validation.js';
+import { calendarQuery, createEntryBody, historyQuery, updateEntryBody } from './schemas.js';
+import { createEntry, deleteEntry, getCalendar, getEntryHistory, updateEntry } from './service.js';
+
+export function createEntriesRouter(): Router {
+  const router = express.Router();
+
+  router.get('/calendar', async (req, res) => {
+    const actor = await getActor(req);
+    res.json(await getCalendar(actor, parseQuery(calendarQuery, req.query)));
+  });
+
+  router.post('/entries', async (req, res) => {
+    const actor = await getActor(req);
+    res.status(201).json(await createEntry(actor, parseBody(createEntryBody, req.body)));
+  });
+
+  router.patch('/entries/:id', async (req, res) => {
+    const actor = await getActor(req);
+    const id = parseIdParam(req.params.id);
+    res.json(await updateEntry(actor, id, parseBody(updateEntryBody, req.body)));
+  });
+
+  router.delete('/entries/:id', async (req, res) => {
+    const actor = await getActor(req);
+    await deleteEntry(actor, parseIdParam(req.params.id));
+    res.status(204).end();
+  });
+
+  router.get('/entries/:id/history', async (req, res) => {
+    const actor = await getActor(req);
+    const id = parseIdParam(req.params.id);
+    res.json(await getEntryHistory(actor, id, parseQuery(historyQuery, req.query)));
+  });
+
+  return router;
+}

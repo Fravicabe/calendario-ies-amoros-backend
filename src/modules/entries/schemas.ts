@@ -1,0 +1,116 @@
+import { isIsoDate } from '../../lib/dates.js';
+import { objectIdSchema } from '../../lib/ids.js';
+import { pageQuery, pageSchema } from '../../lib/pagination.js';
+import { z } from '../../lib/zod.js';
+import {
+  ENTRY_TYPES,
+  HISTORY_ACTIONS,
+  TIME_PATTERN,
+  TRACKED_FIELDS,
+  VISIBILITIES,
+} from './model.js';
+
+/** Rango máximo que se puede pedir de una vez (un trimestre largo). */
+export const MAX_RANGE_DAYS = 92;
+
+const isoDate = z.string().refine(isIsoDate).openapi({ example: '2026-11-17' });
+const title = z.string().trim().min(1).max(120);
+const description = z.string().trim().max(2000);
+const time = z.string().regex(TIME_PATTERN).openapi({ example: '09:30' });
+
+export const createEntryBody = z
+  .strictObject({
+    type: z.enum(ENTRY_TYPES),
+    title,
+    description: description.optional(),
+    date: isoDate,
+    endDate: isoDate.optional().openapi({ description: 'Último día; sin indicar, un solo día.' }),
+    time: time.optional(),
+    courseId: objectIdSchema
+      .optional()
+      .openapi({ description: 'Obligatorio salvo en notas personales.' }),
+    subjectId: objectIdSchema
+      .optional()
+      .openapi({ description: 'Obligatorio en exámenes y entregas; opcional en el resto.' }),
+    visibility: z.enum(VISIBILITIES).optional().openapi({
+      description:
+        'Por defecto `private` en notas personales y `course` en el resto. Solo las notas del grupo pueden ser `teachers`.',
+    }),
+  })
+  .refine((e) => e.endDate === undefined || e.date <= e.endDate, {
+    error: 'El final va antes del inicio',
+  })
+  .openapi('CreateEntryRequest');
+
+export const updateEntryBody = z
+  .strictObject({
+    title: title.optional(),
+    description: description.nullable().optional().openapi({ description: '`null` la quita.' }),
+    date: isoDate.optional(),
+    endDate: isoDate.nullable().optional().openapi({ description: '`null`: un solo día.' }),
+    time: time.nullable().optional().openapi({ description: '`null` la quita.' }),
+    visibility: z.enum(VISIBILITIES).optional(),
+  })
+  .refine((e) => Object.values(e).some((v) => v !== undefined), {
+    error: 'No hay nada que cambiar',
+  })
+  .openapi('UpdateEntryRequest', {
+    description: 'El tipo, el curso y la asignatura no cambian: para eso se borra y se crea otra.',
+  });
+
+export const calendarQuery = z
+  .object({
+    from: isoDate,
+    to: isoDate,
+    courseId: objectIdSchema.optional(),
+    subjectId: objectIdSchema.optional(),
+    type: z.enum(ENTRY_TYPES).optional(),
+  })
+  .refine((q) => q.from <= q.to, { error: 'El final va antes del inicio' });
+
+export const entryResponse = z
+  .object({
+    id: z.string(),
+    type: z.enum(ENTRY_TYPES),
+    title: z.string(),
+    description: z.string().optional(),
+    date: z.string(),
+    endDate: z.string(),
+    time: z.string().optional(),
+    courseId: z.string().optional(),
+    subjectId: z.string().optional(),
+    authorId: z.string(),
+    visibility: z.enum(VISIBILITIES),
+    hidden: z.boolean(),
+    canEdit: z.boolean().openapi({ description: 'Si quien pregunta puede editarla y borrarla.' }),
+  })
+  .openapi('Entry');
+
+export const calendarResponse = z
+  .object({ from: z.string(), to: z.string(), items: z.array(entryResponse) })
+  .openapi('Calendar');
+
+export const historyQuery = pageQuery;
+
+export const historyItem = z
+  .object({
+    id: z.string(),
+    action: z.enum(HISTORY_ACTIONS),
+    actor: z.object({ id: z.string(), name: z.string() }),
+    changes: z.array(
+      z.object({
+        field: z.enum(TRACKED_FIELDS),
+        from: z.string().nullable(),
+        to: z.string().nullable(),
+      }),
+    ),
+    at: z.string(),
+  })
+  .openapi('EntryChange');
+
+export const historyResponse = pageSchema(historyItem).openapi('EntryHistoryPage');
+
+export type CreateEntryInput = z.infer<typeof createEntryBody>;
+export type UpdateEntryInput = z.infer<typeof updateEntryBody>;
+export type CalendarQuery = z.infer<typeof calendarQuery>;
+export type EntryResponse = z.infer<typeof entryResponse>;

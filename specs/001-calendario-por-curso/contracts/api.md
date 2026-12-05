@@ -38,10 +38,10 @@ Leyenda de permisos: **A** administrador, **P** profesor, **T** tutor del curso,
 
 | Método | Ruta | Quién | Qué hace |
 | --- | --- | --- | --- |
-| GET | `/calendar?from=&to=&courseId=&subjectId=&type=` | AL, PC, D | Entradas visibles para el usuario en el rango (máximo 92 días). Incluye sus notas personales. |
+| GET | `/calendar?from=&to=&courseId=&subjectId=&type=` | AL, PC, D | Entradas visibles para el usuario en el rango (máximo 92 días, si no `RANGE_TOO_LARGE`), incluidas las de varios días que se solapan. El alumnado ve solo las asignaturas de su matrícula (todas si no tiene ninguna concreta). Sin `courseId`, incluye sus notas personales. Cada entrada lleva `canEdit`. |
 | POST | `/entries` | Según tipo (ver modelo de datos) | Crea una entrada. Si es un examen o una entrega que supera los límites (por semana, por día o elementos por día), responde 409 con `WORKLOAD_LIMIT_EXCEEDED` y el detalle; se reenvía con `confirmOverload: true` para guardarlo igualmente. Si cae en un día no lectivo responde 409 con `NON_LECTIVE_DAY`; se reenvía con `confirmNonLective: true`. |
-| PATCH, DELETE | `/entries/:id` | Autor; PC puede ocultar notas del grupo | Edita o borra (borrado lógico). |
-| GET | `/entries/:id/history` | PC | Historial de cambios. |
+| PATCH, DELETE | `/entries/:id` | Autor; PC puede ocultar notas del grupo | Edita o borra (borrado lógico). El tipo, el curso y la asignatura no cambian. Edición simultánea: 409 `ENTRY_CHANGED`. Errores de alta y edición: `COURSE_ARCHIVED`, `OUT_OF_ACADEMIC_YEAR`, `INVALID_SUBJECT`. Sin permiso: 404. |
+| GET | `/entries/:id/history` | PC | Historial de cambios, paginado, también de entradas borradas. Las notas personales no tienen historial. |
 | GET | `/courses/:id/workload?from=&to=` | PC, T | Exámenes y entregas por semana y por día, con las notas del grupo como contexto. |
 
 ## Calendario escolar
