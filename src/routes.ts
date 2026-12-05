@@ -8,13 +8,14 @@ import { createAuthRouter } from './modules/auth/routes.js';
 import { createCoursesRouter } from './modules/courses/routes.js';
 import { createEnrollmentsRouter } from './modules/enrollments/routes.js';
 import { createEntriesRouter } from './modules/entries/routes.js';
+import { createIcalRouter, type IcalDeps } from './modules/ical/routes.js';
 import { createWorkloadRouter } from './modules/workload/routes.js';
 import { createSchoolCalendarRouter } from './modules/school-calendar/routes.js';
 import { createSettingsRouter } from './modules/settings/routes.js';
 import { createSubjectsRouter } from './modules/subjects/routes.js';
 import { createTeachersRouter } from './modules/users/routes.js';
 
-export interface ApiDeps extends AccountDeps, InvitationDeps {
+export interface ApiDeps extends AccountDeps, InvitationDeps, IcalDeps {
   /** Origen del frontend: protección CSRF y enlaces de invitación. */
   appOrigin: string;
   /** Conecta con MongoDB (la conexión se reutiliza entre peticiones). */
@@ -40,5 +41,6 @@ export function createApiRouter(deps: ApiDeps): Router {
   router.use(createSchoolCalendarRouter());
   router.use(createEntriesRouter());
   router.use(createWorkloadRouter());
+  router.use(createIcalRouter(deps));
   return router;
 }

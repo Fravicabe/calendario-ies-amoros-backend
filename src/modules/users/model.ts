@@ -44,6 +44,9 @@ const userSchema = new Schema(
   },
 );
 
+// El feed iCal busca al usuario por el hash de su enlace; `sparse`: quien no tiene enlace no ocupa.
+userSchema.index({ icalTokenHash: 1 }, { unique: true, sparse: true });
+
 // El alumnado usa el dominio @alu.edu.gva.es y el personal del centro @edu.gva.es.
 userSchema.path('email').validate(function (this: { role?: Role }, email: string) {
   const domain = this.role === 'student' ? STUDENT_EMAIL_DOMAIN : STAFF_EMAIL_DOMAIN;

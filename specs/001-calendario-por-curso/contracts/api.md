@@ -59,6 +59,9 @@ Leyenda de permisos: **A** administrador, **P** profesor, **T** tutor del curso,
 
 | Método | Ruta | Quién | Qué hace |
 | --- | --- | --- | --- |
-| POST | `/ical/token` | Yo | Crea o regenera el enlace secreto; el anterior deja de funcionar. |
-| DELETE | `/ical/token` | Yo | Revoca el enlace. |
-| GET | `/ical/:token.ics` | Quien tenga el enlace | Calendario del usuario en formato iCalendar. |
+| GET | `/ical/token` | Yo | `{ active }`: si tengo un enlace en uso (la URL no se puede volver a mostrar). |
+| POST | `/ical/token` | Yo | Crea o regenera el enlace secreto (201 `{ url }`); el anterior deja de funcionar. Solo se guarda el hash del token. |
+| DELETE | `/ical/token` | Yo | Revoca el enlace (204). |
+| GET | `/ical/:token.ics` | Quien tenga el enlace | Calendario del usuario en formato iCalendar (`text/calendar`), sin sesión. Enlace no válido, revocado o de una cuenta desactivada: 404. |
+
+El feed incluye exámenes, entregas, eventos y notas del grupo visibles para todo el curso, de 60 días atrás a 365 días adelante. Por si el enlace se filtra, **nunca** incluye notas personales, notas "solo profesorado" ni notas ocultas, aunque su dueño pueda verlas en la web. El token no aparece en los logs.

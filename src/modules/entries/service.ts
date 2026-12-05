@@ -27,7 +27,7 @@ import {
   type UpdateEntryInput,
 } from './schemas.js';
 
-type StoredEntry = EntryFields & { _id: Types.ObjectId };
+export type StoredEntry = EntryFields & { _id: Types.ObjectId };
 type Visibility = EntryFields['visibility'];
 
 /** Mismo error si no existe o si no tiene acceso: no se revela qué entradas hay. */
@@ -381,7 +381,26 @@ export async function getCalendar(
       `Se pueden pedir como mucho ${String(MAX_RANGE_DAYS)} días`,
     );
   }
+  const entries = await findVisibleEntries(actor, {
+    ...query,
+    // Las notas personales no tienen curso: solo salen sin filtrar por curso.
+    includePersonal: query.courseId === undefined,
+  });
+  return { from, to, items: entries.map((e) => toResponse(e, actor)) };
+}
 
+/**
+ * Entradas sin borrar que el usuario puede ver en un rango, sin límite de días. La usan el
+ * calendario y el feed iCal. `courseId` se autoriza aquí (404 si no es de sus cursos).
+ */
+export async function findVisibleEntries(
+  actor: Actor,
+  query: Omit<CalendarQuery, 'courseId'> & {
+    courseId?: string | undefined;
+    includePersonal: boolean;
+  },
+): Promise<StoredEntry[]> {
+  const { from, to } = query;
   let courseIds: string[];
   if (query.courseId === undefined) {
     courseIds = [
@@ -427,12 +446,12 @@ export async function getCalendar(
     }
   }
 
-  if (query.courseId === undefined) {
+  if (query.includePersonal) {
     clauses.push({ type: 'personal_note', authorId: new Types.ObjectId(actor.id) });
   }
-  if (clauses.length === 0) return { from, to, items: [] };
+  if (clauses.length === 0) return [];
 
-  const entries = await Entry.find({
+  return Entry.find({
     deletedAt: null,
     // Las fechas `YYYY-MM-DD` se comparan como texto: el orden alfabético es el cronológico.
     date: trusted({ $lte: to }),
@@ -443,7 +462,6 @@ export async function getCalendar(
   })
     .sort({ date: 1, time: 1, _id: 1 })
     .lean();
-  return { from, to, items: entries.map((e) => toResponse(e, actor)) };
 }
 
 /** Historial de una entrada (también si está borrada), para el profesorado del curso. */

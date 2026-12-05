@@ -7,6 +7,7 @@ import { Error as MongooseError } from 'mongoose';
 import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
 import { AppError, errorBody } from './lib/errors.js';
+import { redactRequest } from './lib/logger.js';
 import { SERVICE_NAME } from './lib/version.js';
 
 // `helmet` publica tipos distintos para ESM y CommonJS, y el compilador de Vercel interpreta
@@ -40,6 +41,7 @@ export function createApp({ logger, extraRoutes, app = express() }: AppDeps): ex
         res.setHeader('X-Request-Id', id);
         return id;
       },
+      serializers: { req: redactRequest },
     }),
   );
 

@@ -4,6 +4,7 @@ import { registerAuthPaths } from '../modules/auth/openapi.js';
 import { registerCoursePaths } from '../modules/courses/openapi.js';
 import { registerEnrollmentPaths } from '../modules/enrollments/openapi.js';
 import { registerEntryPaths } from '../modules/entries/openapi.js';
+import { registerIcalPaths } from '../modules/ical/openapi.js';
 import { registerWorkloadPaths } from '../modules/workload/openapi.js';
 import { registerSchoolCalendarPaths } from '../modules/school-calendar/openapi.js';
 import { registerSettingsPaths } from '../modules/settings/openapi.js';
@@ -51,6 +52,7 @@ export function buildOpenApiDocument(version: string) {
   registerSchoolCalendarPaths(registry);
   registerEntryPaths(registry);
   registerWorkloadPaths(registry);
+  registerIcalPaths(registry);
 
   return new OpenApiGeneratorV31(registry.definitions).generateDocument({
     openapi: '3.1.0',
