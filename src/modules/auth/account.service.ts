@@ -1,6 +1,6 @@
 import type { Types } from 'mongoose';
 import { AppError, tooManyRequests } from '../../lib/errors.js';
-import { checkLimit, consumeLimit, RATE_LIMITS, resetLimit } from '../../lib/rate-limit.js';
+import { attemptLimit, RATE_LIMITS, resetLimit } from '../../lib/rate-limit.js';
 import { User } from '../users/model.js';
 import { TOO_MANY_ATTEMPTS_MESSAGE } from './login.service.js';
 import {
@@ -39,7 +39,8 @@ export async function changePassword(
 ): Promise<{ token: string; csrfToken: string; expiresAt: Date }> {
   const now = (deps.now ?? (() => new Date()))();
   const key = `password:user:${userId.toString()}`;
-  const limit = await checkLimit(key, RATE_LIMITS.loginAccount, now);
+  // Se cuenta antes de comprobar, para que intentos simultáneos no se salten el límite.
+  const limit = await attemptLimit(key, RATE_LIMITS.loginAccount, now);
   if (limit.limited) {
     throw tooManyRequests('TOO_MANY_ATTEMPTS', TOO_MANY_ATTEMPTS_MESSAGE, limit.retryAfterSeconds);
   }
@@ -47,12 +48,12 @@ export async function changePassword(
   // La sesión acaba de comprobar que el usuario existe y está activo.
   const user = await User.findById(userId).select('+passwordHash').orFail();
   if (!(await verifyPassword(user.passwordHash, passwords.currentPassword))) {
-    await consumeLimit(key, RATE_LIMITS.loginAccount, now);
     throw new AppError(400, 'WRONG_CURRENT_PASSWORD', 'La contraseña actual no es correcta');
   }
 
-  await assertPasswordPolicy(passwords.newPassword, deps);
+  // La actual es correcta: lo que falle a partir de aquí no es adivinar contraseñas.
   await resetLimit(key);
+  await assertPasswordPolicy(passwords.newPassword, deps);
   user.passwordHash = await hashPassword(passwords.newPassword);
   await user.save();
   await revokeAllSessions(user._id);

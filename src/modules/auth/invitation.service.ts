@@ -3,7 +3,7 @@ import type { Logger } from 'pino';
 import { generateToken, hashToken } from '../../lib/crypto.js';
 import { AppError, tooManyRequests } from '../../lib/errors.js';
 import type { Mailer } from '../../lib/mailer.js';
-import { checkLimit, consumeLimit, RATE_LIMITS } from '../../lib/rate-limit.js';
+import { attemptLimit, RATE_LIMITS } from '../../lib/rate-limit.js';
 import { User, type Locale } from '../users/model.js';
 import { assertPasswordPolicy, type AccountDeps } from './account.service.js';
 import { invitationEmail } from './invitation-email.js';
@@ -55,7 +55,7 @@ export async function createInvitation(
   const now = (deps.now ?? (() => new Date()))();
   if (!options.skipLimit) {
     const key = invitationLimitKey(createdBy);
-    const limit = await checkLimit(key, RATE_LIMITS.invitationsPerTeacher, now);
+    const limit = await attemptLimit(key, RATE_LIMITS.invitationsPerTeacher, now);
     if (limit.limited) {
       throw tooManyRequests(
         'TOO_MANY_INVITATIONS',
@@ -63,7 +63,6 @@ export async function createInvitation(
         limit.retryAfterSeconds,
       );
     }
-    await consumeLimit(key, RATE_LIMITS.invitationsPerTeacher, now);
   }
 
   const token = generateToken();

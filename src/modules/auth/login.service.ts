@@ -1,6 +1,6 @@
 import { hashToken } from '../../lib/crypto.js';
 import { AppError, tooManyRequests } from '../../lib/errors.js';
-import { checkLimit, consumeLimit, RATE_LIMITS, resetLimit } from '../../lib/rate-limit.js';
+import { attemptLimit, decrementLimit, RATE_LIMITS, resetLimit } from '../../lib/rate-limit.js';
 import { User } from '../users/model.js';
 import { getDummyHash, verifyPassword } from './password.js';
 import { createSession, toAuthUser, type AuthUser, type SessionDeps } from './session.service.js';
@@ -47,10 +47,13 @@ export function loginLimitKeys(email: string, ip: string, pepper: string) {
 
 /**
  * Comprueba credenciales y crea la sesión.
- * 1. Si la cuenta o la IP han agotado los intentos, responde 429 sin mirar la contraseña.
+ * 1. Cada intento suma, de forma atómica, en el contador de la cuenta y en el de la IP antes
+ *    de mirar la contraseña. Si alguno se pasa del límite, 429 sin mirarla: ni con muchas
+ *    peticiones simultáneas se prueban más contraseñas de las permitidas.
  * 2. Siempre se ejecuta Argon2 (con un hash ficticio si no hay cuenta válida), para que el
  *    tiempo de respuesta no revele si el correo existe.
- * 3. Un fallo suma en ambos contadores; un acierto borra el de la cuenta.
+ * 3. Un acierto borra el contador de la cuenta y devuelve su intento a la IP: solo cuentan
+ *    los fallos.
  */
 export async function login(input: LoginInput, deps: SessionDeps): Promise<LoginResult> {
   const now = (deps.now ?? (() => new Date()))();
@@ -58,8 +61,8 @@ export async function login(input: LoginInput, deps: SessionDeps): Promise<Login
   const keys = loginLimitKeys(email, input.ip, deps.pepper);
 
   const [account, ip] = await Promise.all([
-    checkLimit(keys.account, RATE_LIMITS.loginAccount, now),
-    checkLimit(keys.ip, RATE_LIMITS.loginIp, now),
+    attemptLimit(keys.account, RATE_LIMITS.loginAccount, now),
+    attemptLimit(keys.ip, RATE_LIMITS.loginIp, now),
   ]);
   if (account.limited || ip.limited) {
     throw tooManyAttempts(Math.max(account.retryAfterSeconds, ip.retryAfterSeconds));
@@ -69,15 +72,9 @@ export async function login(input: LoginInput, deps: SessionDeps): Promise<Login
   const hash = user?.status === 'active' ? user.passwordHash : null;
   const valid = await verifyPassword(hash ?? (await getDummyHash()), input.password);
 
-  if (!user || !hash || !valid) {
-    await Promise.all([
-      consumeLimit(keys.account, RATE_LIMITS.loginAccount, now),
-      consumeLimit(keys.ip, RATE_LIMITS.loginIp, now),
-    ]);
-    throw invalidCredentials();
-  }
+  if (!user || !hash || !valid) throw invalidCredentials();
 
-  await resetLimit(keys.account);
+  await Promise.all([resetLimit(keys.account), decrementLimit(keys.ip)]);
   const session = await createSession(user, deps);
   return { user: toAuthUser(user), ...session };
 }
