@@ -3,7 +3,7 @@ import { authorize, type Actor } from '../../authz/index.js';
 import { mapWithLimit } from '../../lib/concurrency.js';
 import { AppError } from '../../lib/errors.js';
 import { toObjectIds } from '../../lib/ids.js';
-import { isDuplicateKeyError } from '../../lib/mongo.js';
+import { eq, isDuplicateKeyError } from '../../lib/mongo.js';
 import { afterCursor, toPage, type Page } from '../../lib/pagination.js';
 import { isInstitutionalEmail, STUDENT_EMAIL_DOMAIN } from '../../lib/validators.js';
 import {
@@ -125,7 +125,7 @@ async function admitNew(email: string, ctx: AdmissionContext): Promise<Admission
   } catch (error) {
     // Otra petición lo acaba de crear: se trata como existente.
     if (!isDuplicateKeyError(error)) throw error;
-    const existing = await User.findOne({ email }).lean();
+    const existing = await User.findOne({ email: eq(email) }).lean();
     if (!existing) throw error;
     return admitExisting(email, existing, ctx);
   }
