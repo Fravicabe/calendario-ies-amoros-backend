@@ -53,6 +53,7 @@ describe('sesiones (T010)', () => {
       role: 'student',
       name: user.name,
       email: user.email,
+      locale: 'es',
     });
     expect(session?.csrfToken).toBe(csrfToken);
   });

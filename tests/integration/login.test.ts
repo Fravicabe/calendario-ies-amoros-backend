@@ -4,6 +4,7 @@ import { RateLimit } from '../../src/lib/rate-limit.model.js';
 import {
   checkLimit,
   consumeLimit,
+  decrementLimit,
   RATE_LIMITS,
   resetLimit,
   type RateLimitRule,
@@ -76,10 +77,10 @@ describe('contadores de intentos en MongoDB (T015)', () => {
 
   it('cuenta intentos y bloquea al llegar al límite, con el tiempo de espera', async () => {
     expect(await checkLimit('k', rule, now)).toEqual({ limited: false, retryAfterSeconds: 0 });
-    expect(await consumeLimit('k', rule, now)).toBe(1);
-    expect(await consumeLimit('k', rule, new Date(now.getTime() + MIN))).toBe(2);
+    expect((await consumeLimit('k', rule, now)).count).toBe(1);
+    expect((await consumeLimit('k', rule, new Date(now.getTime() + MIN))).count).toBe(2);
     expect((await checkLimit('k', rule, now)).limited).toBe(false);
-    expect(await consumeLimit('k', rule, now)).toBe(3);
+    expect((await consumeLimit('k', rule, now)).count).toBe(3);
     expect(await checkLimit('k', rule, new Date(now.getTime() + 4 * MIN))).toEqual({
       limited: true,
       retryAfterSeconds: 6 * 60,
@@ -90,15 +91,25 @@ describe('contadores de intentos en MongoDB (T015)', () => {
     for (let i = 0; i < 3; i++) await consumeLimit('k', rule, new Date(now.getTime() + i * MIN));
     const end = new Date(now.getTime() + 10 * MIN);
     expect((await checkLimit('k', rule, end)).limited).toBe(false);
-    expect(await consumeLimit('k', rule, end)).toBe(1);
-    const entry = await RateLimit.findOne({ key: 'k' }).lean();
-    expect(entry?.resetAt).toEqual(new Date(end.getTime() + 10 * MIN));
+    expect(await consumeLimit('k', rule, end)).toEqual({
+      count: 1,
+      resetAt: new Date(end.getTime() + 10 * MIN),
+    });
   });
 
   it('es atómico: intentos simultáneos no se pierden', async () => {
     await Promise.all(Array.from({ length: 10 }, () => consumeLimit('k', rule, now)));
     const entry = await RateLimit.findOne({ key: 'k' }).lean();
     expect(entry?.count).toBe(10);
+    expect(await RateLimit.countDocuments()).toBe(1);
+  });
+
+  it('se puede restar un intento, sin bajar de cero', async () => {
+    await consumeLimit('k', rule, now);
+    await decrementLimit('k');
+    await decrementLimit('k');
+    await decrementLimit('no-existe');
+    expect((await RateLimit.findOne({ key: 'k' }).lean())?.count).toBe(0);
     expect(await RateLimit.countDocuments()).toBe(1);
   });
 

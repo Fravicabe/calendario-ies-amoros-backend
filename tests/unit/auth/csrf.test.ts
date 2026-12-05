@@ -24,7 +24,13 @@ function app() {
         token: 't',
         csrfToken: CSRF,
         expiresAt: new Date(),
-        user: { id: new Types.ObjectId(), role: 'student', name: 'A', email: 'a@alu.edu.gva.es' },
+        user: {
+          id: new Types.ObjectId(),
+          role: 'student',
+          name: 'A',
+          email: 'a@alu.edu.gva.es',
+          locale: 'es',
+        },
       };
     }
     next();
