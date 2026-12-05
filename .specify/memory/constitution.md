@@ -1,4 +1,4 @@
-# Constitución del Calendario IES Amorós
+# Constitución del Calendario IES Hermanos Amorós
 
 Siete principios que todo cambio debe cumplir. Un PR que incumpla uno no se fusiona, aunque funcione.
 Esta constitución es idéntica en los repositorios `calendario-ies-amoros-backend` y `calendario-ies-amoros-frontend`.
@@ -36,7 +36,7 @@ Esta constitución es idéntica en los repositorios `calendario-ies-amoros-backe
 
 - Cumple WCAG 2.1 nivel AA: contraste, teclado, lectores de pantalla.
 - Diseño mobile-first, porque el alumnado lo consultará sobre todo desde el móvil.
-- Identidad visual inspirada en la web del IES Amorós (colores, tipografía, tono), sin copiar logotipos sin permiso.
+- Identidad visual inspirada en la web del IES Hermanos Amorós (colores, tipografía, tono), sin copiar logotipos sin permiso.
 
 ### VI. Coste cero y simplicidad
 

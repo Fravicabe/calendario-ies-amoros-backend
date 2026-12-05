@@ -1,6 +1,6 @@
-# Calendario IES Amorós · Backend
+# Calendario IES Hermanos Amorós · Backend
 
-API en Node.js del calendario interactivo por curso y de Legado (préstamo solidario de material) del IES Amorós.
+API en Node.js del calendario interactivo por curso y de Legado (préstamo solidario de material) del IES Hermanos Amorós.
 
 > Estado: fase de especificación. Todavía no hay código.
 
@@ -30,3 +30,7 @@ La constitución y las especificaciones son idénticas en los dos repositorios; 
 
 - [001 · Calendario compartido por curso](specs/001-calendario-por-curso/spec.md)
 - [002 · Legado](specs/002-legado/spec.md) (pendiente de validar con el profesorado)
+
+## Licencia
+
+Código visible públicamente, pero **todos los derechos reservados**. No se permite copiarlo, reutilizarlo ni desplegarlo sin permiso. Consulta [LICENSE](LICENSE).

@@ -104,7 +104,7 @@ Como jefe de estudios, aunque no maneje mucho la tecnología, quiero configurar 
 
 - Los profesores usan correos `@edu.gva.es` y sus cuentas las crea un administrador; no se registran solos.
 - El código, los nombres de variables y los commits van en inglés; la documentación y la interfaz, en los idiomas de RF-07.
-- Hay un único centro (IES Amorós).
+- Hay un único centro (IES Hermanos Amorós).
 - Los cursos se renuevan cada año académico y los datos del año anterior se archivan, no se borran.
 
 ## Fuera de alcance
