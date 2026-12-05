@@ -1,0 +1,29 @@
+/** Fecha de calendario `YYYY-MM-DD`, sin hora ni zona horaria. */
+export const DATE_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/** ¿Es una fecha `YYYY-MM-DD` que existe de verdad (no 2027-02-30)? */
+export function isIsoDate(value: string): boolean {
+  const match = DATE_PATTERN.exec(value);
+  if (!match) return false;
+  const [, y, m, d] = match.map(Number) as [number, number, number, number];
+  const date = new Date(Date.UTC(y, m - 1, d));
+  return date.getUTCFullYear() === y && date.getUTCMonth() === m - 1 && date.getUTCDate() === d;
+}
+
+/** Día de la semana de una fecha `YYYY-MM-DD`: 0 domingo … 6 sábado. */
+export function weekday(date: string): number {
+  return new Date(`${date}T00:00:00Z`).getUTCDay();
+}
+
+/** Curso académico al que pertenece una fecha: de septiembre a agosto. */
+export function academicYearOf(date: Date): string {
+  const year = date.getUTCFullYear();
+  const start = date.getUTCMonth() >= 8 ? year : year - 1;
+  return `${String(start)}-${String(start + 1)}`;
+}
+
+/** Primer y último día que puede tener un curso académico (1 de septiembre a 31 de agosto). */
+export function academicYearBounds(academicYear: string): { first: string; last: string } {
+  const [start, end] = academicYear.split('-');
+  return { first: `${String(start)}-09-01`, last: `${String(end)}-08-31` };
+}
