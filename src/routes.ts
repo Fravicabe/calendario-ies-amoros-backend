@@ -6,6 +6,7 @@ import type { InvitationDeps } from './modules/auth/invitation.service.js';
 import { csrfProtection, loadSession } from './modules/auth/middleware.js';
 import { createAuthRouter } from './modules/auth/routes.js';
 import { createCoursesRouter } from './modules/courses/routes.js';
+import { createEnrollmentsRouter } from './modules/enrollments/routes.js';
 import { createSettingsRouter } from './modules/settings/routes.js';
 import { createSubjectsRouter } from './modules/subjects/routes.js';
 import { createTeachersRouter } from './modules/users/routes.js';
@@ -32,5 +33,6 @@ export function createApiRouter(deps: ApiDeps): Router {
   router.use(createSubjectsRouter());
   router.use(createTeachersRouter(deps));
   router.use(createSettingsRouter());
+  router.use(createEnrollmentsRouter(deps));
   return router;
 }

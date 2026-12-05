@@ -43,6 +43,8 @@ export async function createInvitation(
   user: { _id: Types.ObjectId; name: string; email: string; locale: Locale },
   createdBy: Types.ObjectId,
   deps: InvitationDeps,
+  /** `false`: no envía el correo; el enlace se entrega a mano (por ejemplo, con un QR). */
+  options: { send?: boolean } = {},
 ): Promise<InvitationResult> {
   const now = (deps.now ?? (() => new Date()))();
   const key = invitationLimitKey(createdBy);
@@ -68,8 +70,10 @@ export async function createInvitation(
 
   let sent = false;
   try {
-    await deps.mailer.send(invitationEmail(user, link, expiresAt));
-    sent = true;
+    if (options.send !== false) {
+      await deps.mailer.send(invitationEmail(user, link, expiresAt));
+      sent = true;
+    }
   } catch (error) {
     // Nunca se registra el enlace: contiene el token.
     deps.logger.warn(
@@ -83,6 +87,21 @@ export async function createInvitation(
   }
 
   return { invitationId: invitation._id, link, expiresAt, sent };
+}
+
+/**
+ * Anula los enlaces pendientes de un usuario salvo `except` (al reenviar, solo vale el último).
+ * Se marcan como caducados en lugar de borrarlos para conservar el registro.
+ */
+export async function expirePendingInvitations(
+  userId: Types.ObjectId,
+  now: Date,
+  except: Types.ObjectId,
+): Promise<void> {
+  await Invitation.updateMany(
+    { userId, _id: trusted({ $ne: except }), usedAt: null, expiresAt: trusted({ $gt: now }) },
+    { $set: { expiresAt: now } },
+  );
 }
 
 /** Mismo error si el token no existe, ya se usó, caducó o la cuenta no está pendiente. */

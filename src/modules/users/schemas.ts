@@ -1,5 +1,5 @@
 import { pageSchema } from '../../lib/pagination.js';
-import { STAFF_EMAIL_DOMAIN } from '../../lib/validators.js';
+import { isInstitutionalEmail, STAFF_EMAIL_DOMAIN } from '../../lib/validators.js';
 import { z } from '../../lib/zod.js';
 import { LOCALES, USER_STATUSES } from './model.js';
 
@@ -21,10 +21,7 @@ export const staffEmailSchema = z
   .trim()
   .toLowerCase()
   .max(254)
-  .refine((email) => {
-    const local = email.slice(0, -STAFF_EMAIL_DOMAIN.length);
-    return email.endsWith(STAFF_EMAIL_DOMAIN) && /^[a-z0-9._%+-]+$/.test(local);
-  })
+  .refine((email) => isInstitutionalEmail(email, STAFF_EMAIL_DOMAIN))
   .openapi({ example: 'luis.martinez@edu.gva.es' });
 
 export const createTeacherBody = z

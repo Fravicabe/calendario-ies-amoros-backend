@@ -23,6 +23,7 @@ export type GlobalAction =
 /** Acciones sobre un curso concreto. */
 export type CourseAction =
   | 'course:setDelegates'
+  | 'student:list'
   | 'student:admit'
   | 'student:remove'
   | 'calendar:read'
@@ -86,6 +87,7 @@ function canCourse(actor: Actor, action: CourseAction, courseId: string): boolea
       return actor.teachingCourses.has(courseId);
     case 'calendar:read':
       return isCourseMember(actor, courseId);
+    case 'student:list':
     case 'workload:read':
     case 'entry:history':
       return isCourseStaff(actor, courseId);
