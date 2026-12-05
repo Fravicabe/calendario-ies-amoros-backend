@@ -52,7 +52,7 @@ description: "Tareas del backend para la especificación 001"
 - [x] T021 [P] 🆂 [P4] Tests de `POST /courses/:id/students` (lista de hasta 100 correos, dominio `@alu.edu.gva.es`, duplicados), retirada de alumno con efecto inmediato y reenvío de invitación.
 - [x] T022 🆂 [P7] `src/modules/courses`, `subjects`, `users`: alta de cursos, asignaturas multicurso, profesores y tutor; `PUT /courses/:id/delegates`.
 - [x] T023 🆂 [P7] `src/modules/settings`: límites (3 exámenes por semana, 2 por día, 3 préstamos) con historial y deshacer.
-- [x] T024 🆂 [P4] `src/modules/enrollments`: admisión masiva, informe por correo (enviado, rechazado, ya existe) y retirada.
+- [ ] T024 🆂 [P4] `src/modules/enrollments`: admisión masiva, informe por correo (enviado, rechazado, ya existe) y retirada.
 - [ ] T041 [P] 🆂 [P8] Tests de `school-calendar` en `tests/integration/school-calendar.test.ts`: lectura por curso académico, edición solo del administrador, deshacer, importación sin pisar fechas manuales.
 - [ ] T042 🆂 [P8] `src/modules/school-calendar` y `data/school-calendar-2026-2027.json`: modelo `school_calendars`, rutas del contrato y precarga con las fechas oficiales de la Comunitat Valenciana y de Villena, con su fuente enlazada. Antes de fusionar, contrastar cada fecha con la resolución oficial de la Conselleria y con el calendario del centro.
 

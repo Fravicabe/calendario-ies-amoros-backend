@@ -2,7 +2,6 @@ import { OpenAPIRegistry, OpenApiGeneratorV31 } from '@asteasolutions/zod-to-ope
 import { z } from '../lib/zod.js';
 import { registerAuthPaths } from '../modules/auth/openapi.js';
 import { registerCoursePaths } from '../modules/courses/openapi.js';
-import { registerEnrollmentPaths } from '../modules/enrollments/openapi.js';
 import { registerSettingsPaths } from '../modules/settings/openapi.js';
 import { registerSubjectPaths } from '../modules/subjects/openapi.js';
 import { registerTeacherPaths } from '../modules/users/openapi.js';
@@ -44,7 +43,6 @@ export function buildOpenApiDocument(version: string) {
   registerSubjectPaths(registry);
   registerTeacherPaths(registry);
   registerSettingsPaths(registry);
-  registerEnrollmentPaths(registry);
 
   return new OpenApiGeneratorV31(registry.definitions).generateDocument({
     openapi: '3.1.0',
