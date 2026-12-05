@@ -1,0 +1,62 @@
+import { Schema, model, type InferSchemaType } from 'mongoose';
+import { STAFF_EMAIL_DOMAIN, STUDENT_EMAIL_DOMAIN } from '../../lib/validators.js';
+
+export const ROLES = ['admin', 'teacher', 'student'] as const;
+export type Role = (typeof ROLES)[number];
+
+export const USER_STATUSES = ['invited', 'active', 'disabled'] as const;
+export type UserStatus = (typeof USER_STATUSES)[number];
+
+export const LOCALES = ['es', 'ca-valencia', 'en'] as const;
+export type Locale = (typeof LOCALES)[number];
+
+/** Campos que nunca deben salir de la API, aunque alguien olvide filtrarlos. */
+const SECRET_FIELDS = ['passwordHash', 'icalTokenHash'] as const;
+
+const userSchema = new Schema(
+  {
+    email: {
+      type: String,
+      required: true,
+      unique: true,
+      lowercase: true,
+      trim: true,
+      maxlength: 254,
+    },
+    name: { type: String, required: true, trim: true, minlength: 1, maxlength: 100 },
+    // Tutor, delegado y responsable de Legado no son roles: se derivan de los cursos.
+    role: { type: String, enum: ROLES, required: true },
+    status: { type: String, enum: USER_STATUSES, required: true, default: 'invited' },
+    // `select: false`: hay que pedirlos explícitamente con `.select('+passwordHash')`.
+    passwordHash: { type: String, select: false },
+    locale: { type: String, enum: LOCALES, required: true, default: 'es' },
+    icalTokenHash: { type: String, select: false },
+  },
+  {
+    timestamps: true,
+    toJSON: {
+      versionKey: false,
+      transform: (_doc, ret: Record<string, unknown>) => {
+        for (const field of SECRET_FIELDS) Reflect.deleteProperty(ret, field);
+        return ret;
+      },
+    },
+  },
+);
+
+// El alumnado usa el dominio @alu.edu.gva.es y el personal del centro @edu.gva.es.
+userSchema.path('email').validate(function (this: { role?: Role }, email: string) {
+  const domain = this.role === 'student' ? STUDENT_EMAIL_DOMAIN : STAFF_EMAIL_DOMAIN;
+  const local = email.slice(0, -domain.length);
+  return email.endsWith(domain) && /^[a-z0-9._%+-]+$/.test(local);
+}, 'El correo no pertenece al dominio que corresponde a su rol');
+
+// Un usuario activo siempre tiene contraseña; uno invitado aún no.
+userSchema.pre('validate', function () {
+  if (this.status === 'active' && !this.passwordHash) {
+    this.invalidate('passwordHash', 'Un usuario activo necesita contraseña');
+  }
+});
+
+export type UserFields = InferSchemaType<typeof userSchema>;
+export const User = model('User', userSchema);

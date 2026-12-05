@@ -32,7 +32,7 @@ description: "Tareas del backend para la especificación 001"
 
 ### Implementación
 
-- [ ] T012 [P] 🆂 Modelos Mongoose de `users`, `courses`, `subjects`, `enrollments`, `settings`, `sessions`, `invitations`, `rate_limits` con sus índices en `src/modules/*/model.ts`.
+- [x] T012 [P] 🆂 Modelos Mongoose de `users`, `courses`, `subjects`, `enrollments`, `settings`, `sessions`, `invitations`, `rate_limits` con sus índices en `src/modules/*/model.ts`.
 - [ ] T013 🅾 `src/authz/`: función `can(actor, acción, recurso)` y derivación de roles contextuales (tutor, profesor del curso, delegado) hasta que pasen los tests T009.
 - [ ] T014 🅾 `src/lib/crypto.ts`, `src/modules/auth/`: Argon2id, contraseñas filtradas con Have I Been Pwned, sesiones opacas con hash y TTL, token CSRF.
 - [ ] T015 🅾 `src/lib/rate-limit.ts`: contadores persistentes en MongoDB para login e invitaciones.

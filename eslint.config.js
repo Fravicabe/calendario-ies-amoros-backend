@@ -26,5 +26,11 @@ export default defineConfig(
       'no-console': 'error',
     },
   },
+  {
+    // Mongoose declara las opciones de esquema como clase, pero su uso documentado son
+    // objetos literales: esta regla daría un falso positivo en cada campo.
+    files: ['src/**/*model.ts', 'tests/**/*.ts'],
+    rules: { '@typescript-eslint/no-unsafe-class-instance-assignment': 'off' },
+  },
   prettier,
 );
