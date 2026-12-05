@@ -1,14 +1,23 @@
 import { randomUUID } from 'node:crypto';
 import express from 'express';
 import type { ErrorRequestHandler, RequestHandler, Router } from 'express';
-import helmet from 'helmet';
+import * as helmetModule from 'helmet';
+import type { HelmetOptions } from 'helmet';
 import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
 import { AppError, errorBody } from './lib/errors.js';
 import { SERVICE_NAME } from './lib/version.js';
 
+// `helmet` publica tipos distintos para ESM y CommonJS, y el compilador de Vercel interpreta
+// su `default` como el módulo entero. En tiempo de ejecución `.default` es siempre la función
+// (tanto en ESM como en CommonJS), así que fijamos el tipo a mano.
+type Helmet = (options?: HelmetOptions) => RequestHandler;
+const helmet = helmetModule.default as unknown as Helmet;
+
 export interface AppDeps {
   logger: Logger;
+  /** Instancia de Express sobre la que montar todo. Por defecto se crea una nueva. */
+  app?: express.Express;
   /** Rutas adicionales montadas bajo /api/v1 (módulos y tests). */
   extraRoutes?: Router;
 }
@@ -16,9 +25,7 @@ export interface AppDeps {
 /** Tamaño máximo de un cuerpo JSON. Las entradas del calendario son pequeñas. */
 const JSON_LIMIT = '100kb';
 
-export function createApp({ logger, extraRoutes }: AppDeps): express.Express {
-  const app = express();
-
+export function createApp({ logger, extraRoutes, app = express() }: AppDeps): express.Express {
   // Vercel pone un proxy delante: confiamos solo en ese salto para obtener la IP real.
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
