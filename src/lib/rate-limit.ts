@@ -1,3 +1,4 @@
+import { trusted } from 'mongoose';
 import { RateLimit } from './rate-limit.model.js';
 
 /** Un límite: como mucho `limit` intentos por ventana de `windowMs`. */
@@ -96,7 +97,8 @@ export async function consumeLimit(
 
 /** Resta un intento (lo usa express-rate-limit si decide no contar una petición). */
 export async function decrementLimit(key: string): Promise<void> {
-  await RateLimit.updateOne({ key, count: { $gt: 0 } }, { $inc: { count: -1 } });
+  // `trusted`: el operador es nuestro, no del cliente (sanitizeFilter lo bloquearía).
+  await RateLimit.updateOne({ key, count: trusted({ $gt: 0 }) }, { $inc: { count: -1 } });
 }
 
 /** Borra el contador, por ejemplo tras un login correcto. */
