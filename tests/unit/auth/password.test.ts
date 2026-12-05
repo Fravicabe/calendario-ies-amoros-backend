@@ -1,4 +1,3 @@
-import { createHash } from 'node:crypto';
 import { describe, expect, it, vi } from 'vitest';
 import {
   checkPasswordPolicy,
@@ -14,9 +13,17 @@ function hibpReturning(body: string, status = 200) {
   return vi.fn<typeof fetch>(() => Promise.resolve(new Response(body, { status })));
 }
 
-function suffixOf(password: string) {
-  return createHash('sha1').update(password).digest('hex').toUpperCase().slice(5);
-}
+// Vectores SHA-1 precalculados (sha1sum) de contraseñas inventadas: el test no reimplementa
+// el cálculo que comprueba. SHA-1 lo exige la API de HIBP; no se usa para guardar contraseñas.
+const INVENTADA = {
+  pwd: 'contraseña inventada',
+  prefix: '80A29',
+  suffix: '5C90484B02D232D0A42E323EBA85D425992',
+};
+const FILTRADA = {
+  pwd: 'contraseña filtrada inventada',
+  suffix: '7007634673A1EFA39E912C8BAE68B7D1B37',
+};
 
 describe('hash de contraseñas', () => {
   it('usa Argon2id con los parámetros mínimos de OWASP', async () => {
@@ -40,18 +47,17 @@ describe('hash de contraseñas', () => {
 describe('Have I Been Pwned (k-anonimato)', () => {
   it('solo envía los 5 primeros caracteres del SHA-1', async () => {
     const fetch = hibpReturning('');
-    await isPwnedPassword('contraseña inventada', { fetch, logger });
+    await isPwnedPassword(INVENTADA.pwd, { fetch, logger });
     const url = fetch.mock.calls[0]?.[0] as string;
-    expect(url).toMatch(/\/range\/[0-9A-F]{5}$/);
-    expect(url).not.toContain(suffixOf('contraseña inventada'));
+    expect(url).toBe(`https://api.pwnedpasswords.com/range/${INVENTADA.prefix}`);
+    expect(url).not.toContain(INVENTADA.suffix);
   });
 
   it('detecta una contraseña filtrada e ignora el relleno con recuento 0', async () => {
-    const pwd = 'contraseña filtrada inventada';
-    const filtered = hibpReturning(`AAAAA:3\r\n${suffixOf(pwd)}:12\r\n`);
-    expect(await isPwnedPassword(pwd, { fetch: filtered, logger })).toBe(true);
-    const padding = hibpReturning(`${suffixOf(pwd)}:0\r\n`);
-    expect(await isPwnedPassword(pwd, { fetch: padding, logger })).toBe(false);
+    const filtered = hibpReturning(`AAAAA:3\r\n${FILTRADA.suffix}:12\r\n`);
+    expect(await isPwnedPassword(FILTRADA.pwd, { fetch: filtered, logger })).toBe(true);
+    const padding = hibpReturning(`${FILTRADA.suffix}:0\r\n`);
+    expect(await isPwnedPassword(FILTRADA.pwd, { fetch: padding, logger })).toBe(false);
   });
 
   it('si el servicio falla, deja pasar y registra un aviso', async () => {
@@ -74,8 +80,7 @@ describe('política de contraseñas', () => {
   });
 
   it('rechaza contraseñas filtradas', async () => {
-    const pwd = 'contraseña filtrada inventada';
-    const fetch = hibpReturning(`${suffixOf(pwd)}:5`);
-    expect(await checkPasswordPolicy(pwd, { fetch, logger })).toBe('PWNED');
+    const fetch = hibpReturning(`${FILTRADA.suffix}:5`);
+    expect(await checkPasswordPolicy(FILTRADA.pwd, { fetch, logger })).toBe('PWNED');
   });
 });

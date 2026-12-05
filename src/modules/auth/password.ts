@@ -49,6 +49,8 @@ const HIBP_RANGE_URL = 'https://api.pwnedpasswords.com/range/';
  * Si el servicio no responde, se deja pasar y se registra un aviso (no bloquear el alta).
  */
 export async function isPwnedPassword(password: string, deps: PwnedCheckDeps): Promise<boolean> {
+  // SHA-1 lo exige la API de rangos de HIBP. No es almacenamiento: las contraseñas se guardan
+  // con Argon2id (hashPassword). Solo sale del servidor el prefijo de 5 caracteres.
   const sha1 = createHash('sha1').update(password).digest('hex').toUpperCase();
   const prefix = sha1.slice(0, 5);
   const suffix = sha1.slice(5);
