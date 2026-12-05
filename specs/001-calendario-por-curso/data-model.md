@@ -107,7 +107,9 @@ Uno por curso académico.
 | --- | --- | --- |
 | `academicYear` | string | `2026-2027`. Único. |
 | `startDate`, `endDate` | string | Primer y último día lectivo, `YYYY-MM-DD`. |
-| `nonLectiveDays` | objeto[] | `{ from, to, name: {es, ca, en}, scope, source }`. `to` es igual a `from` si es un solo día. `scope`: `national`, `regional`, `local`, `school`. `source`: `official` (precargado) o `manual`. |
+| `nonLectiveDays` | objeto[] | `{ from, to, name: {es, ca, en}, scope, source }`. `to` es igual a `from` si es un solo día. `scope`: `national`, `regional`, `local`, `school`. `source`: `official` (precargado) o `manual`. `reference`: enlace a la fuente (opcional). |
+
+Cada cambio guarda una copia del estado anterior en `school_calendar_history` para poder deshacerlo. Las fechas oficiales precargadas viven en `src/modules/school-calendar/official/` (un archivo por curso académico, con la fuente de cada fecha).
 
 Los días no lectivos y los fines de semana se excluyen al agregar la vista de carga. Un examen o una entrega en uno de ellos devuelve el aviso `NON_LECTIVE_DAY` (409, confirmable con `confirmNonLective: true`).
 

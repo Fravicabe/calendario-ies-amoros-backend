@@ -51,6 +51,7 @@ Leyenda de permisos: **A** administrador, **P** profesor, **T** tutor del curso,
 | GET | `/school-calendar?academicYear=` | Cualquier usuario con sesión | Fechas de clase y días no lectivos. |
 | PUT | `/school-calendar/:academicYear` | A | Sustituye el calendario del curso; se puede deshacer. |
 | POST | `/school-calendar/:academicYear/import` | A | Recarga las fechas oficiales precargadas sin tocar las manuales. |
+| POST | `/school-calendar/:academicYear/undo` | A | Deshace el último cambio del calendario escolar. |
 
 ## iCal
 

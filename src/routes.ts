@@ -7,6 +7,7 @@ import { csrfProtection, loadSession } from './modules/auth/middleware.js';
 import { createAuthRouter } from './modules/auth/routes.js';
 import { createCoursesRouter } from './modules/courses/routes.js';
 import { createEnrollmentsRouter } from './modules/enrollments/routes.js';
+import { createSchoolCalendarRouter } from './modules/school-calendar/routes.js';
 import { createSettingsRouter } from './modules/settings/routes.js';
 import { createSubjectsRouter } from './modules/subjects/routes.js';
 import { createTeachersRouter } from './modules/users/routes.js';
@@ -34,5 +35,6 @@ export function createApiRouter(deps: ApiDeps): Router {
   router.use(createTeachersRouter(deps));
   router.use(createSettingsRouter());
   router.use(createEnrollmentsRouter(deps));
+  router.use(createSchoolCalendarRouter());
   return router;
 }
