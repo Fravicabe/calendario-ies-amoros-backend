@@ -22,15 +22,12 @@ export default defineConfig(
         'error',
         { argsIgnorePattern: '^_', varsIgnorePattern: '^_' },
       ],
+      // Da falsos positivos con Mongoose (opciones de esquema y fechas), que declara como
+      // clases tipos que se usan como objetos literales.
+      '@typescript-eslint/no-unsafe-class-instance-assignment': 'off',
       eqeqeq: ['error', 'always'],
       'no-console': 'error',
     },
-  },
-  {
-    // Mongoose declara las opciones de esquema como clase, pero su uso documentado son
-    // objetos literales: esta regla daría un falso positivo en cada campo.
-    files: ['src/**/*model.ts', 'tests/**/*.ts'],
-    rules: { '@typescript-eslint/no-unsafe-class-instance-assignment': 'off' },
   },
   prettier,
 );

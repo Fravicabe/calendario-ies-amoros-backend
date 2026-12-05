@@ -27,14 +27,14 @@ description: "Tareas del backend para la especificación 001"
 ### Tests primero
 
 - [ ] T009 [P] 🅾 Tests de `authz` en `tests/authz/matrix.test.ts`: matriz de cada rol (administrador, profesor, tutor, profesor del curso, alumno, delegado) contra cada acción del contrato.
-- [ ] T010 [P] 🅾 Tests de sesiones y CSRF en `tests/integration/session.test.ts`: caducidad, inactividad, cierre global al cambiar contraseña, rechazo sin token CSRF o con `Origin` ajeno.
+- [x] T010 [P] 🅾 Tests de sesiones y CSRF en `tests/integration/session.test.ts`: caducidad, inactividad, cierre global al cambiar contraseña, rechazo sin token CSRF o con `Origin` ajeno.
 - [ ] T011 [P] 🅾 Tests de límites de intentos y de login sin enumeración de usuarios en `tests/integration/login.test.ts`.
 
 ### Implementación
 
 - [x] T012 [P] 🆂 Modelos Mongoose de `users`, `courses`, `subjects`, `enrollments`, `settings`, `sessions`, `invitations`, `rate_limits` con sus índices en `src/modules/*/model.ts`.
 - [ ] T013 🅾 `src/authz/`: función `can(actor, acción, recurso)` y derivación de roles contextuales (tutor, profesor del curso, delegado) hasta que pasen los tests T009.
-- [ ] T014 🅾 `src/lib/crypto.ts`, `src/modules/auth/`: Argon2id, contraseñas filtradas con Have I Been Pwned, sesiones opacas con hash y TTL, token CSRF.
+- [x] T014 🅾 `src/lib/crypto.ts`, `src/modules/auth/`: Argon2id, contraseñas filtradas con Have I Been Pwned, sesiones opacas con hash y TTL, token CSRF.
 - [ ] T015 🅾 `src/lib/rate-limit.ts`: contadores persistentes en MongoDB para login e invitaciones.
 - [ ] T016 🆂 `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/password`.
 - [ ] T017 🆂 `src/lib/mailer.ts`: interfaz `Mailer` con implementación SMTP (Gmail) y una de pruebas; `POST /auth/activate` e invitaciones con token de un solo uso y caducidad de 7 días.
