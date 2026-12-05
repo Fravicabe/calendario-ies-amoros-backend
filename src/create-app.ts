@@ -9,6 +9,8 @@ import { SERVICE_NAME } from './lib/version.js';
 
 export interface AppDeps {
   logger: Logger;
+  /** Instancia de Express sobre la que montar todo. Por defecto se crea una nueva. */
+  app?: express.Express;
   /** Rutas adicionales montadas bajo /api/v1 (módulos y tests). */
   extraRoutes?: Router;
 }
@@ -16,9 +18,7 @@ export interface AppDeps {
 /** Tamaño máximo de un cuerpo JSON. Las entradas del calendario son pequeñas. */
 const JSON_LIMIT = '100kb';
 
-export function createApp({ logger, extraRoutes }: AppDeps): express.Express {
-  const app = express();
-
+export function createApp({ logger, extraRoutes, app = express() }: AppDeps): express.Express {
   // Vercel pone un proxy delante: confiamos solo en ese salto para obtener la IP real.
   app.set('trust proxy', 1);
   app.disable('x-powered-by');
