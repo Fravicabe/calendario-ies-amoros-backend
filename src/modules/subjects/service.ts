@@ -50,7 +50,7 @@ async function assertCourses(ids: readonly Types.ObjectId[], academicYear: strin
   if (ids.length === 0) return;
   const found = await Course.countDocuments({
     _id: trusted({ $in: ids }),
-    academicYear,
+    academicYear: eq(academicYear),
     archived: false,
   });
   if (found !== ids.length) {
