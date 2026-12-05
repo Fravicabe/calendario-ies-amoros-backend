@@ -6,3 +6,5 @@ coverage/
 !.env.example
 *.log
 .DS_Store
+# Se genera con npm run openapi y se publica como artefacto del CI.
+openapi.json

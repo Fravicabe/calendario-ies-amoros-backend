@@ -16,6 +16,7 @@
     "format:check": "prettier --check .",
     "test": "vitest run",
     "test:cov": "vitest run --coverage",
+    "openapi": "tsx src/openapi/generate.ts",
     "prepare": "husky",
     "dev": "tsx watch --env-file=.env src/server.ts",
     "start": "node --env-file=.env dist/server.js"
@@ -41,6 +42,7 @@
     "vitest": "^5.1.2"
   },
   "dependencies": {
+    "@asteasolutions/zod-to-openapi": "^9.1.0",
     "@node-rs/argon2": "^2.2.2",
     "express": "^5.3.0",
     "express-rate-limit": "^8.7.5",

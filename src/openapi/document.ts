@@ -1,0 +1,49 @@
+import { OpenAPIRegistry, OpenApiGeneratorV31 } from '@asteasolutions/zod-to-openapi';
+import { z } from '../lib/zod.js';
+import { registerAuthPaths } from '../modules/auth/openapi.js';
+import { json } from './common.js';
+
+/**
+ * Contrato OpenAPI 3.1 generado desde los mismos esquemas Zod que validan las peticiones,
+ * así que no puede quedarse desactualizado. Es la fuente de verdad para el frontend.
+ */
+export function buildOpenApiDocument(version: string) {
+  const registry = new OpenAPIRegistry();
+  registry.registerComponent('securitySchemes', 'session', {
+    type: 'apiKey',
+    in: 'cookie',
+    name: '__Host-sid',
+    description: 'Cookie de sesión HttpOnly que fija el login.',
+  });
+  registry.registerComponent('securitySchemes', 'csrf', {
+    type: 'apiKey',
+    in: 'header',
+    name: 'X-CSRF-Token',
+    description: 'Token CSRF de la sesión, obligatorio en POST, PUT, PATCH y DELETE.',
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/health',
+    tags: ['Sistema'],
+    summary: 'Estado del servicio',
+    responses: {
+      200: json(
+        'El servicio responde.',
+        z.object({ status: z.literal('ok'), service: z.string() }).openapi('Health'),
+      ),
+    },
+  });
+  registerAuthPaths(registry);
+
+  return new OpenApiGeneratorV31(registry.definitions).generateDocument({
+    openapi: '3.1.0',
+    info: {
+      title: 'API del calendario del IES Hermanos Amorós',
+      version,
+      description:
+        'Errores con la forma `{ "error": { "code", "message" } }`. Las peticiones que modifican datos exigen el origen del frontend y la cabecera `X-CSRF-Token`.',
+    },
+    servers: [{ url: '/api/v1' }],
+  });
+}
