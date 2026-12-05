@@ -35,3 +35,10 @@ jobs:
       - run: npm run format:check
       - run: npm run test:cov
       - run: npm audit --audit-level=high
+      # Contrato OpenAPI generado desde los esquemas Zod, descargable desde el resumen del CI.
+      - run: npm run openapi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: openapi
+          path: openapi.json
+          if-no-files-found: error
