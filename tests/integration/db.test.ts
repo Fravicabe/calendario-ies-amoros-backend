@@ -21,7 +21,9 @@ describe('MongoDB en memoria', () => {
   it('bloquea la inyección NoSQL: un operador enviado por el cliente no filtra', async () => {
     await Usuario.create({ correo: 'alumno.inventado@example.test' });
     // Un atacante envía {"correo": {"$ne": null}} para saltarse la comprobación.
+    // Con sanitizeFilter el objeto se trata como un valor literal ($eq), que no es un
+    // texto válido: la consulta se rechaza y nunca devuelve el documento.
     const hostil = JSON.parse('{"correo": {"$ne": null}}') as Record<string, unknown>;
-    expect(await Usuario.findOne(hostil)).toBeNull();
+    await expect(Usuario.findOne(hostil)).rejects.toThrow(/Cast to string failed/);
   });
 });
