@@ -1,0 +1,320 @@
+import { describe, expect, it } from 'vitest';
+import {
+  authorize,
+  can,
+  deriveActor,
+  type Actor,
+  type ActorData,
+  type Check,
+  type EntryRef,
+} from '../../src/authz/index.js';
+import { AppError } from '../../src/lib/errors.js';
+import type { Role } from '../../src/modules/users/model.js';
+
+// Centro inventado: dos cursos y tres asignaturas (IPE se imparte en los dos).
+const DAW = 'curso-1daw';
+const SMR = 'curso-2smr';
+
+const data: ActorData = {
+  enrollments: [],
+  subjects: [
+    { id: 'bd', courseIds: [DAW], teacherIds: ['profeBD', 'alumnoColado'] },
+    { id: 'ipe', courseIds: [DAW, SMR], teacherIds: ['profeIPE'] },
+    { id: 'so', courseIds: [SMR], teacherIds: ['tutorDAW'] },
+  ],
+  courses: [
+    {
+      id: DAW,
+      tutorId: 'tutorDAW',
+      delegateId: 'delegadoDAW',
+      subdelegateId: 'exDelegado',
+    },
+    { id: SMR, delegateId: 'profeBD' },
+  ],
+};
+
+function persona(id: string, role: Role, enrolledIn: string[] = []): Actor {
+  return deriveActor(
+    { id, role },
+    { ...data, enrollments: enrolledIn.map((courseId) => ({ courseId })) },
+  );
+}
+
+const personas = {
+  admin: persona('admin', 'admin'),
+  profeBD: persona('profeBD', 'teacher'),
+  profeIPE: persona('profeIPE', 'teacher'),
+  tutorDAW: persona('tutorDAW', 'teacher'),
+  alumnoDAW: persona('alumnoDAW', 'student', [DAW]),
+  delegadoDAW: persona('delegadoDAW', 'student', [DAW]),
+  alumnoSMR: persona('alumnoSMR', 'student', [SMR]),
+  // Datos incoherentes que no deben dar permisos: un alumno puesto como profesor de BD y un
+  // subdelegado que ya no está matriculado en el curso.
+  alumnoColado: persona('alumnoColado', 'student', [SMR]),
+  exDelegado: persona('exDelegado', 'student', [SMR]),
+};
+type Name = keyof typeof personas;
+const ALL = Object.keys(personas) as Name[];
+const STAFF: Name[] = ['admin', 'profeBD', 'profeIPE', 'tutorDAW'];
+
+function entry(partial: Partial<EntryRef> & Pick<EntryRef, 'type' | 'authorId'>): EntryRef {
+  return { courseId: DAW, visibility: 'course', hidden: false, deleted: false, ...partial };
+}
+
+const examBD = entry({ type: 'exam', subjectId: 'bd', authorId: 'profeBD' });
+const eventDAW = entry({ type: 'event', authorId: 'tutorDAW' });
+const noteForTeachers = entry({
+  type: 'group_note',
+  authorId: 'delegadoDAW',
+  visibility: 'teachers',
+});
+const noteForCourse = entry({ type: 'group_note', authorId: 'delegadoDAW' });
+const hiddenNote = { ...noteForCourse, hidden: true };
+const personalNote: EntryRef = {
+  type: 'personal_note',
+  authorId: 'alumnoDAW',
+  visibility: 'private',
+  hidden: false,
+  deleted: false,
+};
+
+/** Cada fila: comprobación y quién tiene permiso. El resto debe recibir un "no". */
+const MATRIX: [string, Check, Name[]][] = [
+  // Administración
+  ['crear curso', { action: 'course:create' }, ['admin']],
+  ['editar curso', { action: 'course:update' }, ['admin']],
+  ['crear asignatura', { action: 'subject:create' }, ['admin']],
+  ['editar asignatura', { action: 'subject:update' }, ['admin']],
+  ['dar de alta profesor', { action: 'teacher:create' }, ['admin']],
+  ['leer límites', { action: 'settings:read' }, ['admin']],
+  ['cambiar límites', { action: 'settings:update' }, ['admin']],
+  ['cambiar calendario escolar', { action: 'schoolCalendar:update' }, ['admin']],
+  ['listar cursos', { action: 'course:list' }, STAFF],
+  ['listar asignaturas', { action: 'subject:list' }, STAFF],
+  ['ver calendario escolar', { action: 'schoolCalendar:read' }, ALL],
+  ['gestionar enlace iCal', { action: 'ical:manage' }, ALL],
+  // Curso
+  ['nombrar delegados de DAW', { action: 'course:setDelegates', courseId: DAW }, ['tutorDAW']],
+  ['nombrar delegados de SMR (sin tutor)', { action: 'course:setDelegates', courseId: SMR }, []],
+  ['admitir alumnos en DAW', { action: 'student:admit', courseId: DAW }, ['profeBD', 'profeIPE']],
+  ['retirar alumnos de SMR', { action: 'student:remove', courseId: SMR }, ['profeIPE', 'tutorDAW']],
+  [
+    'ver calendario de DAW',
+    { action: 'calendar:read', courseId: DAW },
+    ['profeBD', 'profeIPE', 'tutorDAW', 'alumnoDAW', 'delegadoDAW'],
+  ],
+  [
+    'ver carga de DAW',
+    { action: 'workload:read', courseId: DAW },
+    ['profeBD', 'profeIPE', 'tutorDAW'],
+  ],
+  [
+    'ver historial de DAW',
+    { action: 'entry:history', courseId: DAW },
+    ['profeBD', 'profeIPE', 'tutorDAW'],
+  ],
+  // Invitaciones
+  [
+    'reenviar invitación de alumno de DAW',
+    { action: 'invitation:resend', courseIds: [DAW] },
+    ['admin', 'profeBD', 'profeIPE'],
+  ],
+  ['reenviar invitación de profesor', { action: 'invitation:resend', courseIds: [] }, ['admin']],
+  // Crear entradas
+  [
+    'crear examen de BD en DAW',
+    {
+      action: 'entry:create',
+      entry: { type: 'exam', courseId: DAW, subjectId: 'bd', visibility: 'course' },
+    },
+    ['profeBD'],
+  ],
+  [
+    'crear entrega de IPE en SMR',
+    {
+      action: 'entry:create',
+      entry: { type: 'assignment', courseId: SMR, subjectId: 'ipe', visibility: 'course' },
+    },
+    ['profeIPE'],
+  ],
+  [
+    'crear examen sin asignatura',
+    { action: 'entry:create', entry: { type: 'exam', courseId: DAW, visibility: 'course' } },
+    [],
+  ],
+  [
+    'crear examen solo para profesorado',
+    {
+      action: 'entry:create',
+      entry: { type: 'exam', courseId: DAW, subjectId: 'bd', visibility: 'teachers' },
+    },
+    [],
+  ],
+  [
+    'crear examen sin curso',
+    { action: 'entry:create', entry: { type: 'exam', subjectId: 'bd', visibility: 'course' } },
+    [],
+  ],
+  [
+    'crear evento en DAW',
+    { action: 'entry:create', entry: { type: 'event', courseId: DAW, visibility: 'course' } },
+    ['profeBD', 'profeIPE', 'tutorDAW'],
+  ],
+  [
+    'crear evento privado en DAW',
+    { action: 'entry:create', entry: { type: 'event', courseId: DAW, visibility: 'private' } },
+    [],
+  ],
+  [
+    'crear nota del grupo en DAW',
+    {
+      action: 'entry:create',
+      entry: { type: 'group_note', courseId: DAW, visibility: 'teachers' },
+    },
+    ['delegadoDAW'],
+  ],
+  [
+    'crear nota del grupo privada',
+    { action: 'entry:create', entry: { type: 'group_note', courseId: DAW, visibility: 'private' } },
+    [],
+  ],
+  [
+    'crear nota del grupo en SMR',
+    { action: 'entry:create', entry: { type: 'group_note', courseId: SMR, visibility: 'course' } },
+    [],
+  ],
+  [
+    'crear nota personal',
+    { action: 'entry:create', entry: { type: 'personal_note', visibility: 'private' } },
+    ALL,
+  ],
+  [
+    'crear nota personal en un curso',
+    {
+      action: 'entry:create',
+      entry: { type: 'personal_note', courseId: DAW, visibility: 'private' },
+    },
+    [],
+  ],
+  [
+    'crear nota personal visible',
+    { action: 'entry:create', entry: { type: 'personal_note', visibility: 'course' } },
+    [],
+  ],
+  // Leer entradas
+  [
+    'ver examen de DAW',
+    { action: 'entry:read', entry: examBD },
+    ['profeBD', 'profeIPE', 'tutorDAW', 'alumnoDAW', 'delegadoDAW'],
+  ],
+  ['ver examen borrado', { action: 'entry:read', entry: { ...examBD, deleted: true } }, []],
+  [
+    'ver nota solo profesorado',
+    { action: 'entry:read', entry: noteForTeachers },
+    ['profeBD', 'profeIPE', 'tutorDAW', 'delegadoDAW'],
+  ],
+  [
+    'ver nota del grupo para el curso',
+    { action: 'entry:read', entry: noteForCourse },
+    ['profeBD', 'profeIPE', 'tutorDAW', 'alumnoDAW', 'delegadoDAW'],
+  ],
+  [
+    'ver nota del grupo oculta',
+    { action: 'entry:read', entry: hiddenNote },
+    ['profeBD', 'profeIPE', 'tutorDAW', 'delegadoDAW'],
+  ],
+  ['ver nota personal ajena', { action: 'entry:read', entry: personalNote }, ['alumnoDAW']],
+  // Cambiar entradas
+  ['editar examen de BD', { action: 'entry:update', entry: examBD }, ['profeBD']],
+  ['borrar evento de DAW', { action: 'entry:delete', entry: eventDAW }, ['tutorDAW']],
+  ['editar nota del grupo', { action: 'entry:update', entry: noteForTeachers }, ['delegadoDAW']],
+  ['editar nota personal', { action: 'entry:update', entry: personalNote }, ['alumnoDAW']],
+  ['editar entrada borrada', { action: 'entry:update', entry: { ...examBD, deleted: true } }, []],
+  [
+    'ocultar nota del grupo',
+    { action: 'entry:hide', entry: noteForCourse },
+    ['profeBD', 'profeIPE', 'tutorDAW'],
+  ],
+  [
+    'ocultar nota borrada',
+    { action: 'entry:hide', entry: { ...noteForCourse, deleted: true } },
+    [],
+  ],
+  ['ocultar un examen', { action: 'entry:hide', entry: examBD }, []],
+  ['ocultar nota personal', { action: 'entry:hide', entry: personalNote }, []],
+];
+
+describe('matriz de permisos (T009)', () => {
+  for (const [label, check, allowed] of MATRIX) {
+    it(label, () => {
+      const result = Object.fromEntries(ALL.map((name) => [name, can(personas[name], check)]));
+      const expected = Object.fromEntries(ALL.map((name) => [name, allowed.includes(name)]));
+      expect(result).toEqual(expected);
+    });
+  }
+});
+
+describe('papeles contextuales', () => {
+  it('un alumno nunca recibe papeles de profesor, aunque los datos lo digan', () => {
+    expect(personas.alumnoColado.teachingCourses.size).toBe(0);
+    expect(personas.alumnoColado.teachingSubjects.size).toBe(0);
+  });
+
+  it('un profesor nunca es delegado ni alumno', () => {
+    expect(personas.profeBD.delegateCourses.size).toBe(0);
+    expect(personas.profeBD.enrolledCourses.size).toBe(0);
+  });
+
+  it('un delegado que ya no está matriculado pierde el papel', () => {
+    expect(personas.exDelegado.delegateCourses.has(DAW)).toBe(false);
+  });
+
+  it('el tutor lo es aunque no imparta en el curso', () => {
+    expect([...personas.tutorDAW.tutorCourses]).toEqual([DAW]);
+    expect(personas.tutorDAW.teachingCourses.has(DAW)).toBe(false);
+  });
+
+  it('la administración no pertenece a ningún curso', () => {
+    const { admin } = personas;
+    const sizes = [admin.enrolledCourses, admin.teachingCourses, admin.tutorCourses].map(
+      (s) => s.size,
+    );
+    expect(sizes).toEqual([0, 0, 0]);
+  });
+});
+
+describe('authorize', () => {
+  const thrown = (fn: () => void) => {
+    try {
+      fn();
+    } catch (error) {
+      return error as AppError;
+    }
+    throw new Error('no lanzó');
+  };
+
+  it('no hace nada si está permitido', () => {
+    expect(() => {
+      authorize(personas.admin, { action: 'course:create' });
+    }).not.toThrow();
+  });
+
+  it('acción general no permitida → 403 FORBIDDEN', () => {
+    const error = thrown(() => {
+      authorize(personas.profeBD, { action: 'course:create' });
+    });
+    expect(error).toMatchObject({ status: 403, code: 'FORBIDDEN' });
+  });
+
+  it.each<Check>([
+    { action: 'calendar:read', courseId: SMR },
+    { action: 'entry:read', entry: personalNote },
+    { action: 'invitation:resend', courseIds: [SMR] },
+  ])('recurso ajeno → 404 NOT_FOUND, como si no existiera (%j)', (check) => {
+    const error = thrown(() => {
+      authorize(personas.profeBD, check);
+    });
+    expect(error).toBeInstanceOf(AppError);
+    expect(error).toMatchObject({ status: 404, code: 'NOT_FOUND' });
+  });
+});

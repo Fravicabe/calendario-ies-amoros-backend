@@ -1,0 +1,164 @@
+import { AppError } from '../lib/errors.js';
+import { subjectKey, type Actor } from './actor.js';
+
+export type EntryType = 'exam' | 'assignment' | 'event' | 'personal_note' | 'group_note';
+export type Visibility = 'course' | 'teachers' | 'private';
+
+/** Acciones que solo dependen del rol (panel de administración y listas generales). */
+export type GlobalAction =
+  | 'course:list'
+  | 'course:create'
+  | 'course:update'
+  | 'subject:list'
+  | 'subject:create'
+  | 'subject:update'
+  | 'teacher:create'
+  | 'settings:read'
+  | 'settings:update'
+  | 'schoolCalendar:read'
+  | 'schoolCalendar:update'
+  | 'ical:manage';
+
+/** Acciones sobre un curso concreto. */
+export type CourseAction =
+  | 'course:setDelegates'
+  | 'student:admit'
+  | 'student:remove'
+  | 'calendar:read'
+  | 'workload:read'
+  | 'entry:history';
+
+export interface NewEntry {
+  type: EntryType;
+  courseId?: string;
+  subjectId?: string;
+  visibility: Visibility;
+}
+
+export interface EntryRef extends NewEntry {
+  authorId: string;
+  hidden: boolean;
+  deleted: boolean;
+}
+
+export type Check =
+  | { action: GlobalAction }
+  | { action: CourseAction; courseId: string }
+  | { action: 'entry:create'; entry: NewEntry }
+  | { action: 'entry:read' | 'entry:update' | 'entry:delete' | 'entry:hide'; entry: EntryRef }
+  /** Reenviar una invitación: `courseIds` son los cursos del alumno (vacío si es profesor). */
+  | { action: 'invitation:resend'; courseIds: readonly string[] };
+
+const ADMIN_ONLY: ReadonlySet<GlobalAction> = new Set([
+  'course:create',
+  'course:update',
+  'subject:create',
+  'subject:update',
+  'teacher:create',
+  'settings:read',
+  'settings:update',
+  'schoolCalendar:update',
+]);
+
+/** Profesor que imparte en el curso o es su tutor. */
+const isCourseStaff = (actor: Actor, courseId: string) =>
+  actor.teachingCourses.has(courseId) || actor.tutorCourses.has(courseId);
+
+/** Cualquiera que pertenece al curso: su alumnado, su profesorado y su tutor. */
+const isCourseMember = (actor: Actor, courseId: string) =>
+  actor.enrolledCourses.has(courseId) || isCourseStaff(actor, courseId);
+
+function canGlobal(actor: Actor, action: GlobalAction): boolean {
+  if (ADMIN_ONLY.has(action)) return actor.role === 'admin';
+  if (action === 'course:list' || action === 'subject:list') return actor.role !== 'student';
+  // schoolCalendar:read e ical:manage: cualquier usuario con sesión.
+  return true;
+}
+
+function canCourse(actor: Actor, action: CourseAction, courseId: string): boolean {
+  switch (action) {
+    case 'course:setDelegates':
+      return actor.tutorCourses.has(courseId);
+    case 'student:admit':
+    case 'student:remove':
+      return actor.teachingCourses.has(courseId);
+    case 'calendar:read':
+      return isCourseMember(actor, courseId);
+    case 'workload:read':
+    case 'entry:history':
+      return isCourseStaff(actor, courseId);
+  }
+}
+
+/** ¿Puede crear esta entrada? Reglas del modelo de datos (`entries`). */
+function canCreateEntry(actor: Actor, entry: NewEntry): boolean {
+  if (entry.type === 'personal_note') {
+    return entry.courseId === undefined && entry.visibility === 'private';
+  }
+  if (entry.courseId === undefined) return false;
+  switch (entry.type) {
+    case 'exam':
+    case 'assignment':
+      return (
+        entry.visibility === 'course' &&
+        entry.subjectId !== undefined &&
+        actor.teachingSubjects.has(subjectKey(entry.courseId, entry.subjectId))
+      );
+    case 'event':
+      return entry.visibility === 'course' && isCourseStaff(actor, entry.courseId);
+    case 'group_note':
+      return entry.visibility !== 'private' && actor.delegateCourses.has(entry.courseId);
+  }
+}
+
+function canReadEntry(actor: Actor, entry: EntryRef): boolean {
+  if (entry.deleted) return false;
+  const isAuthor = entry.authorId === actor.id;
+  if (entry.visibility === 'private' || entry.courseId === undefined) return isAuthor;
+  const staff = isCourseStaff(actor, entry.courseId);
+  // Una nota oculta o "solo profesorado" la ven el profesorado del curso y quien la escribió.
+  if (entry.hidden || entry.visibility === 'teachers') return staff || isAuthor;
+  return isCourseMember(actor, entry.courseId);
+}
+
+/** Editar o borrar: solo su autor, y solo mientras conserve el papel con el que la creó. */
+function canChangeEntry(actor: Actor, entry: EntryRef): boolean {
+  return !entry.deleted && entry.authorId === actor.id && canCreateEntry(actor, entry);
+}
+
+export function can(actor: Actor, check: Check): boolean {
+  switch (check.action) {
+    case 'entry:create':
+      return canCreateEntry(actor, check.entry);
+    case 'entry:read':
+      return canReadEntry(actor, check.entry);
+    case 'entry:update':
+    case 'entry:delete':
+      return canChangeEntry(actor, check.entry);
+    case 'entry:hide':
+      return (
+        !check.entry.deleted &&
+        check.entry.type === 'group_note' &&
+        check.entry.courseId !== undefined &&
+        isCourseStaff(actor, check.entry.courseId)
+      );
+    case 'invitation:resend':
+      return actor.role === 'admin' || check.courseIds.some((id) => actor.teachingCourses.has(id));
+    default:
+      return 'courseId' in check
+        ? canCourse(actor, check.action, check.courseId)
+        : canGlobal(actor, check.action);
+  }
+}
+
+/**
+ * Lanza un error si no está permitido. Sobre recursos concretos responde 404, como si no
+ * existieran, para no revelar cursos o entradas ajenos. En acciones generales, 403.
+ */
+export function authorize(actor: Actor, check: Check): void {
+  if (can(actor, check)) return;
+  if ('courseId' in check || 'entry' in check || 'courseIds' in check) {
+    throw new AppError(404, 'NOT_FOUND', 'Recurso no encontrado');
+  }
+  throw new AppError(403, 'FORBIDDEN', 'No tienes permiso para hacer esto');
+}
