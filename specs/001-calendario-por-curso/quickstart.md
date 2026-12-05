@@ -1,0 +1,27 @@
+# Arranque rápido: backend
+
+Requisitos: Node.js 24 y npm. No hace falta instalar MongoDB: los tests usan uno en memoria.
+
+```bash
+git clone https://github.com/Fravicabe/calendario-ies-amoros-backend.git
+cd calendario-ies-amoros-backend
+npm ci
+cp .env.example .env      # rellena los valores; nunca subas .env
+npm test                  # tests con cobertura
+npm run dev               # API en http://localhost:3000
+```
+
+Variables de entorno (se validan al arrancar):
+
+| Variable | Para qué |
+| --- | --- |
+| `MONGODB_URI` | Conexión a MongoDB (Atlas en producción). |
+| `APP_ORIGIN` | Dominio del frontend; se comprueba en la cabecera `Origin`. |
+| `SESSION_PEPPER` | Secreto adicional para los hashes de tokens. |
+| `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` | Envío de invitaciones. |
+| `CRON_SECRET` | Protege las rutas que llama Vercel Cron. |
+
+Comprobación manual mínima tras arrancar:
+1. `npm run seed` crea un administrador, un curso, un profesor y tres alumnos inventados.
+2. Inicia sesión como profesor, crea un examen y comprueba que el alumno lo ve en `/api/v1/calendar`.
+3. Crea un cuarto examen en la misma semana y comprueba que la API responde 409 con `WORKLOAD_LIMIT_EXCEEDED`.
