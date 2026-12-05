@@ -1,5 +1,6 @@
 import express from 'express';
 import request from 'supertest';
+import { Error as MongooseError } from 'mongoose';
 import { describe, expect, it, vi } from 'vitest';
 import { createApp } from '../../src/create-app.js';
 import { AppError, type ErrorBody } from '../../src/lib/errors.js';
@@ -70,6 +71,22 @@ describe('errores con forma única { error: { code, message } }', () => {
     expect(res.body).toEqual({
       error: { code: 'WORKLOAD_LIMIT_EXCEEDED', message: 'Demasiados exámenes' },
     });
+  });
+
+  it('error de validación del modelo → 400 sin detalles internos', async () => {
+    const app = appWithExtraRoutes((r) =>
+      r.get('/modelo', () => {
+        const error = new MongooseError.ValidationError();
+        error.addError(
+          'name',
+          new MongooseError.ValidatorError({ message: 'detalle interno', path: 'name' }),
+        );
+        throw error;
+      }),
+    );
+    const res = await request(app).get('/api/v1/modelo');
+    expect(res.status).toBe(400);
+    expect(res.body).toEqual({ error: { code: 'VALIDATION_ERROR', message: 'Datos no válidos' } });
   });
 
   it('AppError con cabeceras → las añade a la respuesta', async () => {

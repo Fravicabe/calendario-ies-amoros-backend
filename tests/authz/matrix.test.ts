@@ -85,6 +85,7 @@ const MATRIX: [string, Check, Name[]][] = [
   ['editar curso', { action: 'course:update' }, ['admin']],
   ['crear asignatura', { action: 'subject:create' }, ['admin']],
   ['editar asignatura', { action: 'subject:update' }, ['admin']],
+  ['listar profesorado', { action: 'teacher:list' }, ['admin']],
   ['dar de alta profesor', { action: 'teacher:create' }, ['admin']],
   ['leer límites', { action: 'settings:read' }, ['admin']],
   ['cambiar límites', { action: 'settings:update' }, ['admin']],

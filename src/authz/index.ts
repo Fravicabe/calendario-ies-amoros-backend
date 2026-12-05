@@ -10,3 +10,4 @@ export {
   type NewEntry,
   type Visibility,
 } from './can.js';
+export { getActor, loadActor, loadActorData } from './load-actor.js';

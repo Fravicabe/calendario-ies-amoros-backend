@@ -50,7 +50,7 @@ description: "Tareas del backend para la especificación 001"
 
 - [ ] T020 [P] 🆂 [P7] Tests de contrato y de integración para `/courses`, `/subjects`, `/teachers`, `/settings` y `/settings/undo` en `tests/integration/`.
 - [ ] T021 [P] 🆂 [P4] Tests de `POST /courses/:id/students` (lista de hasta 100 correos, dominio `@alu.edu.gva.es`, duplicados), retirada de alumno con efecto inmediato y reenvío de invitación.
-- [ ] T022 🆂 [P7] `src/modules/courses`, `subjects`, `users`: alta de cursos, asignaturas multicurso, profesores y tutor; `PUT /courses/:id/delegates`.
+- [x] T022 🆂 [P7] `src/modules/courses`, `subjects`, `users`: alta de cursos, asignaturas multicurso, profesores y tutor; `PUT /courses/:id/delegates`.
 - [ ] T023 🆂 [P7] `src/modules/settings`: límites (3 exámenes por semana, 2 por día, 3 préstamos) con historial y deshacer.
 - [ ] T024 🆂 [P4] `src/modules/enrollments`: admisión masiva, informe por correo (enviado, rechazado, ya existe) y retirada.
 - [ ] T041 [P] 🆂 [P8] Tests de `school-calendar` en `tests/integration/school-calendar.test.ts`: lectura por curso académico, edición solo del administrador, deshacer, importación sin pisar fechas manuales.

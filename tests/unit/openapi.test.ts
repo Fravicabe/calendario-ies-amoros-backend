@@ -1,15 +1,22 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { Router } from 'express';
 import { createAuthRouter } from '../../src/modules/auth/routes.js';
+import { MemoryMailer } from '../../src/lib/mailer.js';
+import { createCoursesRouter } from '../../src/modules/courses/routes.js';
+import { createSubjectsRouter } from '../../src/modules/subjects/routes.js';
+import { createTeachersRouter } from '../../src/modules/users/routes.js';
 import { buildOpenApiDocument } from '../../src/openapi/document.js';
 
 const doc = buildOpenApiDocument('1.2.3');
 
 /** Rutas reales del router de Express: `GET /auth/me`, etc. */
-function routesOf(router: ReturnType<typeof createAuthRouter>): string[] {
+function routesOf(router: Router): string[] {
   return router.stack.flatMap((layer) => {
     const route = layer.route as { path: string; methods: Record<string, boolean> } | undefined;
     if (!route) return [];
-    return Object.keys(route.methods).map((m) => `${m.toUpperCase()} ${route.path}`);
+    return Object.keys(route.methods).map(
+      (m) => `${m.toUpperCase()} ${route.path.replace(/:(\w+)/g, '{$1}')}`,
+    );
   });
 }
 
@@ -35,6 +42,21 @@ describe('contrato OpenAPI (T018)', () => {
       logger: { warn: vi.fn() },
     });
     expect(documented('/auth/').sort()).toEqual(routesOf(router).sort());
+  });
+
+  it('documenta exactamente las rutas de organización del centro', () => {
+    const routers = [
+      createCoursesRouter(),
+      createSubjectsRouter(),
+      createTeachersRouter({
+        pepper: 'p'.repeat(32),
+        appOrigin: 'https://calendario.example.test',
+        mailer: new MemoryMailer(),
+        logger: { warn: vi.fn() },
+      }),
+    ];
+    const documentedPaths = ['/courses', '/subjects', '/teachers'].flatMap(documented);
+    expect(documentedPaths.sort()).toEqual(routers.flatMap(routesOf).sort());
   });
 
   it('los cuerpos son estrictos: rechazan campos que no están en el contrato', () => {
