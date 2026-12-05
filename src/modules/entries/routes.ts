@@ -3,7 +3,14 @@ import { getActor } from '../../authz/index.js';
 import { parseIdParam } from '../../lib/ids.js';
 import { parseBody, parseQuery } from '../../lib/validation.js';
 import { calendarQuery, createEntryBody, historyQuery, updateEntryBody } from './schemas.js';
-import { createEntry, deleteEntry, getCalendar, getEntryHistory, updateEntry } from './service.js';
+import {
+  createEntry,
+  deleteEntry,
+  getCalendar,
+  getEntryHistory,
+  setHidden,
+  updateEntry,
+} from './service.js';
 
 export function createEntriesRouter(): Router {
   const router = express.Router();
@@ -21,7 +28,12 @@ export function createEntriesRouter(): Router {
   router.patch('/entries/:id', async (req, res) => {
     const actor = await getActor(req);
     const id = parseIdParam(req.params.id);
-    res.json(await updateEntry(actor, id, parseBody(updateEntryBody, req.body)));
+    const input = parseBody(updateEntryBody, req.body);
+    res.json(
+      input.hidden === undefined
+        ? await updateEntry(actor, id, input)
+        : await setHidden(actor, id, input.hidden),
+    );
   });
 
   router.delete('/entries/:id', async (req, res) => {

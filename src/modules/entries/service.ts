@@ -62,6 +62,7 @@ function toResponse(e: StoredEntry, actor: Actor): EntryResponse {
     visibility: e.visibility,
     hidden: e.hidden,
     canEdit: can(actor, { action: 'entry:update', entry: toRef(e) }),
+    canHide: can(actor, { action: 'entry:hide', entry: toRef(e) }),
   };
 }
 
@@ -321,6 +322,30 @@ export async function updateEntry(
     throw new AppError(409, 'ENTRY_CHANGED', 'Otra persona ha cambiado esta entrada. Recarga');
   }
   await record(updated, actor.id, 'update', changes, now);
+  return toResponse(updated, actor);
+}
+
+/**
+ * Oculta o vuelve a mostrar una nota del grupo (P6). Solo el profesorado del curso; queda
+ * en el historial. Una nota oculta la siguen viendo el profesorado y quien la escribió.
+ */
+export async function setHidden(
+  actor: Actor,
+  id: Types.ObjectId,
+  hidden: boolean,
+  now: Date = new Date(),
+): Promise<EntryResponse> {
+  const entry = await findLive(id);
+  authorize(actor, { action: 'entry:hide', entry: toRef(entry) });
+  if (entry.hidden === hidden) return toResponse(entry, actor);
+  const updated = await Entry.findOneAndUpdate(
+    { _id: id, deletedAt: null, hidden: !hidden },
+    { $set: { hidden } },
+    { returnDocument: 'after' },
+  ).lean();
+  // Otra persona hizo lo mismo a la vez: ya está como se pedía.
+  if (!updated) return toResponse(await findLive(id), actor);
+  await record(updated, actor.id, hidden ? 'hide' : 'unhide', [], now);
   return toResponse(updated, actor);
 }
 

@@ -121,6 +121,8 @@ function canCreateEntry(actor: Actor, entry: NewEntry): boolean {
 function canReadEntry(actor: Actor, entry: EntryRef): boolean {
   if (entry.deleted) return false;
   const isAuthor = entry.authorId === actor.id;
+  // Una nota personal es privada pase lo que pase con sus otros campos.
+  if (entry.type === 'personal_note') return isAuthor;
   if (entry.visibility === 'private' || entry.courseId === undefined) return isAuthor;
   const staff = isCourseStaff(actor, entry.courseId);
   // Una nota oculta o "solo profesorado" la ven el profesorado del curso y quien la escribió.
