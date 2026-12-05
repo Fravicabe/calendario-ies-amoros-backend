@@ -198,12 +198,14 @@ describe('GET /cron/invitations: reintento de correos fallidos', () => {
     await User.updateOne({ email: email(3) }, { $set: { status: 'active' } });
     mailer.sent.length = 0;
 
+    // La cuenta que ya se activó cuenta como candidata (su invitación falló), pero no se envía nada.
     expect((await cron('invitations')).body).toEqual({
-      candidates: 0,
+      candidates: 1,
       sent: 0,
       failed: 0,
       aborted: false,
     });
     expect(mailer.sent).toHaveLength(0);
+    expect((await cron('invitations')).body).toMatchObject({ candidates: 0 });
   });
 });
