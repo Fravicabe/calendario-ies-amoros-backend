@@ -2,15 +2,17 @@ import { randomUUID } from 'node:crypto';
 import express from 'express';
 import type { ErrorRequestHandler, RequestHandler, Router } from 'express';
 import * as helmetModule from 'helmet';
+import type { HelmetOptions } from 'helmet';
 import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
 import { AppError, errorBody } from './lib/errors.js';
 import { SERVICE_NAME } from './lib/version.js';
 
-// `helmet` publica tipos distintos para ESM y CommonJS. Con el import de espacio de nombres,
-// `.default` es la función en ambos casos, así que compila igual en cualquier configuración
-// de módulos (Vercel compiló este archivo como CommonJS y falló con el import por defecto).
-const helmet = helmetModule.default;
+// `helmet` publica tipos distintos para ESM y CommonJS, y el compilador de Vercel interpreta
+// su `default` como el módulo entero. En tiempo de ejecución `.default` es siempre la función
+// (tanto en ESM como en CommonJS), así que fijamos el tipo a mano.
+type Helmet = (options?: HelmetOptions) => RequestHandler;
+const helmet = helmetModule.default as unknown as Helmet;
 
 export interface AppDeps {
   logger: Logger;
