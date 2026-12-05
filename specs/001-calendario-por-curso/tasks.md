@@ -72,10 +72,10 @@ description: "Tareas del backend para la especificación 001"
 **Objetivo**: aviso de sobrecarga y vista de carga por semana.
 **Prueba independiente**: con 3 exámenes en una semana, el cuarto devuelve 409 `WORKLOAD_LIMIT_EXCEEDED` y se guarda con `confirmOverload: true`.
 
-- [ ] T030 [P] 🆂 [P3] Tests de la agregación semanal y diaria y del aviso (semana ISO, cambio de año, límites cambiados desde el panel) en `tests/integration/workload.test.ts`.
-- [ ] T031 🆂 [P3] `src/modules/workload`: agregación y `GET /courses/:id/workload`; integrar el aviso en `POST /entries`.
-- [ ] T043 [P] 🆂 [P3][P8] Tests del límite de elementos por día (2 exámenes y 1 entrega al límite, un cuarto avisa), del marcador "día cargado" y de que los días no lectivos y los fines de semana no cuentan, en `tests/integration/workload.test.ts`.
-- [ ] T044 🆂 [P3][P8] Añadir `maxItemsPerDay` a los ajustes, la etiqueta de día cargado en la respuesta de carga y el aviso `NON_LECTIVE_DAY` en `POST /entries`.
+- [x] T030 [P] 🆂 [P3] Tests de la agregación semanal y diaria y del aviso (semana ISO, cambio de año, límites cambiados desde el panel) en `tests/integration/workload.test.ts`.
+- [x] T031 🆂 [P3] `src/modules/workload`: agregación y `GET /courses/:id/workload`; integrar el aviso en `POST /entries`.
+- [x] T043 [P] 🆂 [P3][P8] Tests del límite de elementos por día (2 exámenes y 1 entrega al límite, un cuarto avisa), del marcador "día cargado" y de que los días no lectivos y los fines de semana no cuentan, en `tests/integration/workload.test.ts`.
+- [x] T044 🆂 [P3][P8] Añadir `maxItemsPerDay` a los ajustes, la etiqueta de día cargado en la respuesta de carga y el aviso `NON_LECTIVE_DAY` en `POST /entries`.
 
 ## Fase 6: P5 y P6, notas
 

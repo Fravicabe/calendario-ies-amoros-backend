@@ -316,3 +316,39 @@ export async function removeNonLectiveDay(
   await recordVersion(academicYear, before, actor.id, now);
   return respond(academicYear);
 }
+
+export interface LectiveCalendarDays {
+  startDate: string;
+  endDate: string;
+  nonLectiveDays: { from: string; to: string; name: string }[];
+}
+
+/**
+ * Lo necesario para saber qué días hay clase en un curso académico, o `null` si no hay
+ * calendario (entonces solo cuentan los fines de semana). La primera vez que se pide un
+ * curso con datos oficiales, se crea a partir de ellos.
+ */
+export async function lectiveCalendarFor(
+  academicYear: string,
+): Promise<LectiveCalendarDays | null> {
+  const read = () =>
+    SchoolCalendar.findOne(
+      { academicYear: eq(academicYear) },
+      { startDate: 1, endDate: 1, nonLectiveDays: 1 },
+    ).lean();
+  let calendar = await read();
+  if (!calendar && OFFICIAL_CALENDARS.has(academicYear)) {
+    await getSchoolCalendar(academicYear);
+    calendar = await read();
+  }
+  if (!calendar) return null;
+  return {
+    startDate: calendar.startDate,
+    endDate: calendar.endDate,
+    nonLectiveDays: calendar.nonLectiveDays.map((d) => ({
+      from: d.from,
+      to: d.to,
+      name: d.name?.es ?? '',
+    })),
+  };
+}

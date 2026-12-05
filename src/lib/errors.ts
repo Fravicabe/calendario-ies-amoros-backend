@@ -9,6 +9,8 @@ export class AppError extends Error {
     message: string,
     /** Cabeceras extra de la respuesta, por ejemplo `Retry-After`. */
     public readonly headers: Readonly<Record<string, string>> = {},
+    /** Datos estructurados para el frontend (por ejemplo, qué límite se supera). Sin datos internos. */
+    public readonly details?: unknown,
   ) {
     super(message);
     this.name = 'AppError';
@@ -16,11 +18,11 @@ export class AppError extends Error {
 }
 
 export interface ErrorBody {
-  error: { code: string; message: string };
+  error: { code: string; message: string; details?: unknown };
 }
 
-export function errorBody(code: string, message: string): ErrorBody {
-  return { error: { code, message } };
+export function errorBody(code: string, message: string, details?: unknown): ErrorBody {
+  return { error: { code, message, ...(details === undefined ? {} : { details }) } };
 }
 
 /** 429 con `Retry-After` (segundos), para cualquier límite de intentos. */

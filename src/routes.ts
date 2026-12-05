@@ -8,6 +8,7 @@ import { createAuthRouter } from './modules/auth/routes.js';
 import { createCoursesRouter } from './modules/courses/routes.js';
 import { createEnrollmentsRouter } from './modules/enrollments/routes.js';
 import { createEntriesRouter } from './modules/entries/routes.js';
+import { createWorkloadRouter } from './modules/workload/routes.js';
 import { createSchoolCalendarRouter } from './modules/school-calendar/routes.js';
 import { createSettingsRouter } from './modules/settings/routes.js';
 import { createSubjectsRouter } from './modules/subjects/routes.js';
@@ -38,5 +39,6 @@ export function createApiRouter(deps: ApiDeps): Router {
   router.use(createEnrollmentsRouter(deps));
   router.use(createSchoolCalendarRouter());
   router.use(createEntriesRouter());
+  router.use(createWorkloadRouter());
   return router;
 }

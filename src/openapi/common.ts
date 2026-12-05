@@ -6,6 +6,9 @@ export const errorSchema = z
     error: z.object({
       code: z.string().openapi({ example: 'VALIDATION_ERROR' }),
       message: z.string(),
+      details: z.unknown().optional().openapi({
+        description: 'Solo en algunos errores, como `WORKLOAD_LIMIT_EXCEEDED` o `NON_LECTIVE_DAY`.',
+      }),
     }),
   })
   .openapi('Error');

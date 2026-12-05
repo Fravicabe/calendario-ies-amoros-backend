@@ -39,3 +39,16 @@ export function addDays(date: string, days: number): string {
 export function daysBetween(from: string, to: string): number {
   return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / 86_400_000);
 }
+
+/** Lunes de la semana ISO de una fecha `YYYY-MM-DD`. */
+export function mondayOf(date: string): string {
+  return addDays(date, -((weekday(date) + 6) % 7));
+}
+
+/** Semana ISO, por ejemplo `2026-W46`. La semana 1 es la que contiene el primer jueves. */
+export function isoWeek(date: string): string {
+  const thursday = addDays(mondayOf(date), 3);
+  const year = Number(thursday.slice(0, 4));
+  const week = Math.floor(daysBetween(`${String(year)}-01-01`, thursday) / 7) + 1;
+  return `${String(year)}-W${String(week).padStart(2, '0')}`;
+}
