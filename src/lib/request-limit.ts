@@ -37,13 +37,18 @@ export class MongoRateLimitStore implements Store {
  * Límite general de peticiones por IP. Responde 429 `TOO_MANY_REQUESTS` con las cabeceras
  * estándar `RateLimit` y `Retry-After`.
  */
-export function createRequestLimiter(rule: RateLimitRule, pepper: string): RequestHandler {
+export function createRequestLimiter(
+  rule: RateLimitRule,
+  pepper: string,
+  /** Prefijo del contador: cada limitador debe tener el suyo para no sumar en el mismo. */
+  keyPrefix = 'req:ip:',
+): RequestHandler {
   return rateLimit({
     windowMs: rule.windowMs,
     limit: rule.limit,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
-    store: new MongoRateLimitStore(rule, pepper),
+    store: new MongoRateLimitStore(rule, pepper, keyPrefix),
     handler: (_req, _res, next) => {
       next(new AppError(429, 'TOO_MANY_REQUESTS', 'Demasiadas peticiones. Espera un momento'));
     },

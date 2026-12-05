@@ -49,6 +49,18 @@ describe('límite general de peticiones por IP', () => {
     expect(JSON.stringify(stored)).not.toMatch(/127\.0\.0\.1|::1/);
   });
 
+  it('cada limitador cuenta aparte según su prefijo', async () => {
+    const router = express.Router();
+    router.use(createRequestLimiter(RULE, PEPPER));
+    router.get('/alumnado', createRequestLimiter(RULE, PEPPER, 'req:students:ip:'), (_req, res) => {
+      res.json({ ok: true });
+    });
+    const app = createApp({ logger: createLogger({ level: 'silent' }), extraRoutes: router });
+    expect((await request(app).get('/api/v1/alumnado')).status).toBe(200);
+    const keys = (await RateLimit.find().lean()).map((r) => r.key.split(/[0-9a-f]{64}$/)[0]);
+    expect(keys.sort()).toEqual(['req:ip:', 'req:students:ip:']);
+  });
+
   it('el almacén permite restar y reiniciar un cliente', async () => {
     const store = new MongoRateLimitStore(RULE, PEPPER);
     expect((await store.increment('203.0.113.5')).totalHits).toBe(1);
