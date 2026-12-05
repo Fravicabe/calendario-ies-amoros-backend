@@ -14,6 +14,23 @@ export const REDACT_PATHS = [
   '*.email',
 ];
 
+/** El token de un enlace iCal es una credencial: no puede quedar en los logs. */
+const ICAL_TOKEN_IN_URL = /(\/ical\/)(?!token(?:[/?#]|$))[^/?#]+?(\.ics)?(?=[/?#]|$)/g;
+
+/** Quita de una URL los secretos que viajan en la ruta (enlaces iCal). */
+export function redactUrl(url: string): string {
+  return url.replace(ICAL_TOKEN_IN_URL, '$1[REDACTADO]$2');
+}
+
+/**
+ * Serializador de la petición para pino-http: la URL sin secretos y sin `params`
+ * (repetirían el token). Recibe la petición ya serializada por pino.
+ */
+export function redactRequest(req: Record<string, unknown>): Record<string, unknown> {
+  const { params: _params, ...rest } = req;
+  return typeof rest.url === 'string' ? { ...rest, url: redactUrl(rest.url) } : rest;
+}
+
 export interface LoggerOptions {
   level: LevelWithSilent;
 }

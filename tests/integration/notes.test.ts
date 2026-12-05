@@ -160,8 +160,6 @@ describe('notas personales (P5): privacidad', () => {
       400,
     );
   });
-
-  it.todo('no aparece en el enlace iCal (se comprueba con el feed iCal, T036)');
 });
 
 describe('notas personales (P5): varios días', () => {
