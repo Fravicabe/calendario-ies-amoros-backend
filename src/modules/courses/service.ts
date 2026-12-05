@@ -1,7 +1,7 @@
 import { trusted, Types } from 'mongoose';
 import { AppError } from '../../lib/errors.js';
 import { toObjectIds } from '../../lib/ids.js';
-import { isDuplicateKeyError } from '../../lib/mongo-errors.js';
+import { eq, isDuplicateKeyError } from '../../lib/mongo.js';
 import { afterCursor, toPage, type Page } from '../../lib/pagination.js';
 import { Enrollment } from '../enrollments/model.js';
 import { assertTeachers } from '../users/teachers.service.js';
@@ -54,7 +54,7 @@ export async function listCourses(query: {
 }): Promise<Page<CourseResponse>> {
   const filter = {
     archived: query.archived === 'true',
-    ...(query.academicYear ? { academicYear: query.academicYear } : {}),
+    ...(query.academicYear ? { academicYear: eq(query.academicYear) } : {}),
     ...afterCursor(query.cursor),
   };
   const docs = await Course.find(filter)

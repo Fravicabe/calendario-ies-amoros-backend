@@ -2,7 +2,7 @@ import { Types } from 'mongoose';
 import { describe, expect, it } from 'vitest';
 import { AppError } from '../../src/lib/errors.js';
 import { parseIdParam, toObjectIds, uniqueIds } from '../../src/lib/ids.js';
-import { isDuplicateKeyError } from '../../src/lib/mongo-errors.js';
+import { eq, isDuplicateKeyError } from '../../src/lib/mongo.js';
 import { afterCursor, pageQuery, toPage } from '../../src/lib/pagination.js';
 
 const ID = '665f1c2a9b1e8a0012345678';
@@ -58,7 +58,11 @@ describe('paginación', () => {
   });
 });
 
-describe('errores de MongoDB', () => {
+describe('consultas a MongoDB', () => {
+  it('eq compara por igualdad explícita', () => {
+    expect(eq('2026-2027')).toMatchObject({ $eq: '2026-2027' });
+  });
+
   it('reconoce la clave duplicada (11000) y nada más', () => {
     expect(isDuplicateKeyError({ code: 11000 })).toBe(true);
     expect(isDuplicateKeyError({ code: 121 })).toBe(false);

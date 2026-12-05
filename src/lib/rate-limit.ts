@@ -1,5 +1,5 @@
 import { trusted } from 'mongoose';
-import { isDuplicateKeyError } from './mongo-errors.js';
+import { isDuplicateKeyError } from './mongo.js';
 import { RateLimit } from './rate-limit.model.js';
 
 /** Un límite: como mucho `limit` intentos por ventana de `windowMs`. */

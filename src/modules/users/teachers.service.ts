@@ -2,7 +2,7 @@ import { trusted, type Types } from 'mongoose';
 import type { Logger } from 'pino';
 import { AppError } from '../../lib/errors.js';
 import { uniqueIds } from '../../lib/ids.js';
-import { isDuplicateKeyError } from '../../lib/mongo-errors.js';
+import { eq, isDuplicateKeyError } from '../../lib/mongo.js';
 import { afterCursor, toPage, type Page } from '../../lib/pagination.js';
 import { createInvitation, type InvitationDeps } from '../auth/invitation.service.js';
 import { User, type Locale, type UserStatus } from './model.js';
@@ -76,7 +76,7 @@ export async function createTeacher(
   createdBy: Types.ObjectId,
   deps: InvitationDeps & { logger: Pick<Logger, 'warn'> },
 ): Promise<NewTeacherResult> {
-  if (await User.exists({ email: input.email })) throw emailInUse();
+  if (await User.exists({ email: eq(input.email) })) throw emailInUse();
   let teacher;
   try {
     teacher = await User.create({ ...input, role: 'teacher', status: 'invited' });

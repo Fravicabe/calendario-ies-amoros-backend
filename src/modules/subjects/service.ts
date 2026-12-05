@@ -1,6 +1,7 @@
 import { trusted, type Types } from 'mongoose';
 import { AppError } from '../../lib/errors.js';
 import { toObjectIds } from '../../lib/ids.js';
+import { eq } from '../../lib/mongo.js';
 import { afterCursor, toPage, type Page } from '../../lib/pagination.js';
 import { Course } from '../courses/model.js';
 import { assertTeachers } from '../users/teachers.service.js';
@@ -31,9 +32,9 @@ export async function listSubjects(query: {
   limit: number;
 }): Promise<Page<SubjectResponse>> {
   const filter = {
-    ...(query.academicYear ? { academicYear: query.academicYear } : {}),
-    ...(query.courseId ? { courseIds: query.courseId } : {}),
-    ...(query.teacherId ? { teacherIds: query.teacherId } : {}),
+    ...(query.academicYear ? { academicYear: eq(query.academicYear) } : {}),
+    ...(query.courseId ? { courseIds: eq(query.courseId) } : {}),
+    ...(query.teacherId ? { teacherIds: eq(query.teacherId) } : {}),
     ...afterCursor(query.cursor),
   };
   const docs = await Subject.find(filter)
