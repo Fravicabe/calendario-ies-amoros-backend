@@ -24,6 +24,12 @@ jobs:
           node-version-file: .nvmrc
           cache: npm
       - run: npm ci
+      # Binario de MongoDB para los tests (mongodb-memory-server): se guarda en caché
+      # para no descargarlo en cada ejecución.
+      - uses: actions/cache@v4
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('package-lock.json') }}
       - run: npm run lint
       - run: npm run typecheck
       - run: npm run format:check
