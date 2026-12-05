@@ -1,6 +1,6 @@
 import type { Types } from 'mongoose';
 import { generateToken, hashToken } from '../../lib/crypto.js';
-import { User, type Role } from '../users/model.js';
+import { User, type Locale, type Role } from '../users/model.js';
 import { Session } from './session.model.js';
 
 const MINUTE = 60_000;
@@ -31,12 +31,24 @@ export interface AuthUser {
   role: Role;
   name: string;
   email: string;
+  locale: Locale;
 }
 
 export interface ActiveSession {
   user: AuthUser;
   csrfToken: string;
   expiresAt: Date;
+}
+
+/** Datos del usuario que viajan con la sesión. Nunca incluye el hash de la contraseña. */
+export function toAuthUser(user: {
+  _id: Types.ObjectId;
+  role: Role;
+  name: string;
+  email: string;
+  locale: Locale;
+}): AuthUser {
+  return { id: user._id, role: user.role, name: user.name, email: user.email, locale: user.locale };
 }
 
 const clock = (deps: SessionDeps) => (deps.now ?? (() => new Date()))();
@@ -88,7 +100,7 @@ export async function resolveSession(
   }
 
   return {
-    user: { id: user._id, role: user.role, name: user.name, email: user.email },
+    user: toAuthUser(user),
     csrfToken: session.csrfToken,
     expiresAt: session.expiresAt,
   };

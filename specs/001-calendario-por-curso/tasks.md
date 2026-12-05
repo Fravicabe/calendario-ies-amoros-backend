@@ -36,7 +36,7 @@ description: "Tareas del backend para la especificación 001"
 - [ ] T013 🅾 `src/authz/`: función `can(actor, acción, recurso)` y derivación de roles contextuales (tutor, profesor del curso, delegado) hasta que pasen los tests T009.
 - [x] T014 🅾 `src/lib/crypto.ts`, `src/modules/auth/`: Argon2id, contraseñas filtradas con Have I Been Pwned, sesiones opacas con hash y TTL, token CSRF.
 - [x] T015 🅾 `src/lib/rate-limit.ts`: contadores persistentes en MongoDB para login e invitaciones.
-- [ ] T016 🆂 `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/password`.
+- [x] T016 🆂 `POST /auth/login`, `POST /auth/logout`, `GET /auth/me`, `POST /auth/password`.
 - [ ] T017 🆂 `src/lib/mailer.ts`: interfaz `Mailer` con implementación SMTP (Gmail) y una de pruebas; `POST /auth/activate` e invitaciones con token de un solo uso y caducidad de 7 días.
 - [ ] T018 🆂 `src/openapi/`: generar `openapi.json` desde los esquemas Zod y publicarlo como artefacto en CI.
 - [ ] T019 🆂 `npm run seed`: administrador, curso, profesor y alumnos con datos inventados (`tests/fixtures`).
