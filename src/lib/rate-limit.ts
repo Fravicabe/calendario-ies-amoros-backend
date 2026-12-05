@@ -21,6 +21,11 @@ export const RATE_LIMITS = {
   loginIp: { limit: 20, windowMs: 15 * MINUTE },
   /** Peticiones a la API por IP y minuto: frena abusos y ataques de denegación de servicio. */
   apiRequestsPerIp: { limit: 300, windowMs: MINUTE },
+  /**
+   * Gestión del alumnado (admitir, retirar, listar, reenviar) por IP y minuto. Más estricto
+   * que el general porque admitir y reenviar envían correos.
+   */
+  studentManagementPerIp: { limit: 60, windowMs: MINUTE },
   /** Invitaciones enviadas por cada profesor al día. */
   invitationsPerTeacher: { limit: 200, windowMs: 24 * 60 * MINUTE },
 } as const satisfies Record<string, RateLimitRule>;
