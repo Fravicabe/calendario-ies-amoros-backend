@@ -37,10 +37,18 @@ Leyenda de permisos: **A** administrador, **P** profesor, **T** tutor del curso,
 | Método | Ruta | Quién | Qué hace |
 | --- | --- | --- | --- |
 | GET | `/calendar?from=&to=&courseId=&subjectId=&type=` | AL, PC, D | Entradas visibles para el usuario en el rango (máximo 92 días). Incluye sus notas personales. |
-| POST | `/entries` | Según tipo (ver modelo de datos) | Crea una entrada. Si es un examen que supera los límites, responde 409 con `WORKLOAD_LIMIT_EXCEEDED` y el detalle; se reenvía con `confirmOverload: true` para guardarlo igualmente. |
+| POST | `/entries` | Según tipo (ver modelo de datos) | Crea una entrada. Si es un examen o una entrega que supera los límites (por semana, por día o elementos por día), responde 409 con `WORKLOAD_LIMIT_EXCEEDED` y el detalle; se reenvía con `confirmOverload: true` para guardarlo igualmente. Si cae en un día no lectivo responde 409 con `NON_LECTIVE_DAY`; se reenvía con `confirmNonLective: true`. |
 | PATCH, DELETE | `/entries/:id` | Autor; PC puede ocultar notas del grupo | Edita o borra (borrado lógico). |
 | GET | `/entries/:id/history` | PC | Historial de cambios. |
 | GET | `/courses/:id/workload?from=&to=` | PC, T | Exámenes y entregas por semana y por día, con las notas del grupo como contexto. |
+
+## Calendario escolar
+
+| Método | Ruta | Quién | Qué hace |
+| --- | --- | --- | --- |
+| GET | `/school-calendar?academicYear=` | Cualquier usuario con sesión | Fechas de clase y días no lectivos. |
+| PUT | `/school-calendar/:academicYear` | A | Sustituye el calendario del curso; se puede deshacer. |
+| POST | `/school-calendar/:academicYear/import` | A | Recarga las fechas oficiales precargadas sin tocar las manuales. |
 
 ## iCal
 

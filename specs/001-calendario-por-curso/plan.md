@@ -87,6 +87,7 @@ src/
 │   ├── entries/            # exámenes, entregas, eventos y notas
 │   ├── workload/           # vista de carga y avisos de sobrecarga
 │   ├── settings/           # límites configurables por el administrador
+│   ├── school-calendar/    # festivos, vacaciones y días de libre disposición
 │   └── ical/               # feed iCal con token
 ├── lib/                    # db, logger, mailer, crypto, rate-limit, errores
 └── openapi/                # generación de openapi.json a partir de Zod
@@ -113,7 +114,7 @@ Cada módulo contiene `routes.ts`, `schemas.ts` (Zod), `service.ts` y `model.ts`
 
 1. **Arranque**: proyecto TypeScript, lint, tests, CI, ruleset y despliegue vacío en Vercel.
 2. **Autenticación y permisos**: usuarios, invitaciones, activación, login, sesiones, CSRF, límites de intentos y matriz de autorización.
-3. **Organización del centro**: cursos, asignaturas, profesorado, tutores, delegados y matrículas (P4, P7).
+3. **Organización del centro**: cursos, asignaturas, profesorado, tutores, delegados, matrículas y calendario escolar (P4, P7, P8).
 4. **Calendario**: entradas de examen, entrega y evento con historial de cambios (P1, P2).
 5. **Carga del curso**: agregación semanal y aviso de sobrecarga con límites configurables (P3).
 6. **Notas**: personales y del grupo (P5, P6).

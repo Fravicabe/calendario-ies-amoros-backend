@@ -83,6 +83,7 @@ Exámenes, entregas, eventos y notas comparten colección para pintar el calenda
 | `deletedAt` | date | Borrado lógico, para conservar el historial. |
 
 Reglas que valida el servicio:
+- Un día está "cargado" cuando suma `maxExamsPerDay` exámenes o `maxItemsPerDay` elementos entre exámenes y entregas.
 - `exam` y `assignment`: solo los crea un profesor que imparte `subjectId` en `courseId`; visibilidad `course`.
 - `event`: lo crea un profesor del curso; visibilidad `course`.
 - `personal_note`: la crea cualquier usuario para sí mismo; visibilidad `private`; sin `courseId`.
@@ -96,7 +97,19 @@ Registro de cada alta, cambio y borrado de exámenes, entregas, eventos y notas 
 
 ## settings
 
-Documento único con los límites que cambia el administrador: `maxExamsPerWeek` (3), `maxExamsPerDay` (2), `maxActiveLoans` (3, para la especificación 002). Cada cambio guarda quién y cuándo, para poder deshacerlo (P7).
+Documento único con los límites que cambia el administrador: `maxExamsPerWeek` (3), `maxExamsPerDay` (2), `maxItemsPerDay` (3, exámenes y entregas juntos), `maxActiveLoans` (3, para la especificación 002). Cada cambio guarda quién y cuándo, para poder deshacerlo (P7).
+
+## school_calendars
+
+Uno por curso académico.
+
+| Campo | Tipo | Reglas |
+| --- | --- | --- |
+| `academicYear` | string | `2026-2027`. Único. |
+| `startDate`, `endDate` | string | Primer y último día lectivo, `YYYY-MM-DD`. |
+| `nonLectiveDays` | objeto[] | `{ from, to, name: {es, ca, en}, scope, source }`. `to` es igual a `from` si es un solo día. `scope`: `national`, `regional`, `local`, `school`. `source`: `official` (precargado) o `manual`. |
+
+Los días no lectivos y los fines de semana se excluyen al agregar la vista de carga. Un examen o una entrega en uno de ellos devuelve el aviso `NON_LECTIVE_DAY` (409, confirmable con `confirmNonLective: true`).
 
 ## sessions, invitations, rate_limits
 

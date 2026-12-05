@@ -57,3 +57,10 @@ Fecha de la investigación: 2026-12-05. Cada decisión indica lo elegido, por qu
 
 **Decisión**: cada usuario puede generar un enlace secreto `/api/ical/<token>.ics`, revocable, de solo lectura.
 **Por qué**: Google Calendar y Outlook no pueden enviar la cookie de sesión. El token se guarda como hash y se puede regenerar si se filtra.
+
+## 11. Festivos y calendario escolar
+
+**Decisión**: el calendario escolar es un dato editable por curso académico, no un valor fijo en el código. Se precarga con las fechas oficiales y la administración las revisa.
+**Datos de 2026-2027** (fuentes secundarias, a contrastar con la resolución oficial de la Conselleria antes de usarlas): el curso va del 9 de septiembre de 2026 al 18 de junio de 2027 en Bachillerato y FP; vacaciones de Navidad del 22 de diciembre de 2026 al 6 de enero de 2027 y de Pascua del 25 de marzo al 5 de abril de 2027; días no lectivos el 9 y el 12 de octubre, el 8 de diciembre y el 19 de marzo ([El Debate](https://www.eldebate.com/espana/comunidad-valenciana/20260612/curso-escolar-20262027-empezara-9-septiembre-acabara-18-junio-comunidad-valenciana_428112.html)). Cada municipio dispone además de tres días de libre disposición.
+**Villena 2026** ([calendario laboral de Villena](https://www.cuestioneslaborales.es/calendario-laboral/2026/comunidad-valenciana/villena/)): locales el 13 de abril (San Vicente) y el 10 de septiembre (día posterior a las fiestas patronales). Las fiestas locales de 2027 aún no estaban publicadas ([Villena 2027](https://www.cuestioneslaborales.es/calendario-laboral/2027/comunidad-valenciana/villena/)).
+**Consecuencia**: la precarga se hace con un fichero de datos versionado (`data/school-calendar-2026-2027.json`) con su fuente oficial enlazada, y cada año se actualiza con un PR. El día 8 de diciembre de 2026 es no lectivo y el 22 de diciembre empiezan las vacaciones de Navidad.

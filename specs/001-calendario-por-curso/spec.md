@@ -10,7 +10,7 @@ La aplicación permite que alumnado y profesorado de un curso vean en un mismo c
 
 | Rol | Qué puede hacer |
 | --- | --- |
-| Administrador (jefatura de estudios) | Crea cursos, asignaturas y cuentas de profesor. Asigna profesores a asignaturas, nombra tutores y, si quiere, responsables de Legado. Ajusta los límites desde un panel sencillo. |
+| Administrador (jefatura de estudios) | Crea cursos, asignaturas y cuentas de profesor. Asigna profesores a asignaturas, nombra tutores y, si quiere, responsables de Legado. Mantiene el calendario escolar (festivos y vacaciones) y ajusta los límites desde un panel sencillo. |
 | Profesor | Admite alumnos por su correo del centro, los asigna a cursos y asignaturas, crea y edita entradas de sus asignaturas y ve la carga de sus cursos. |
 | Tutor (profesor) | Profesor con un curso asignado como tutoría (por ejemplo, el tutor de 1º DAW, que además imparte Bases de Datos allí y otras asignaturas en otros cursos). Nombra delegado y subdelegado y recibe y aprueba objetos de Legado. |
 | Alumno | Ve el calendario de sus cursos y añade notas personales que solo ve él. |
@@ -38,7 +38,9 @@ Como profesor de Programación en 1º DAW, quiero crear un examen o una entrega 
 Como profesor, antes de fijar un examen quiero ver cuántos exámenes y entregas tiene ya ese curso cada día y cada semana, para no saturar al grupo.
 
 1. Existe una vista de carga por curso que muestra, por semana, el número de exámenes y entregas, con una escala de colores.
-2. Si al crear un examen el curso pasa de 3 exámenes en una semana o de 2 en un mismo día, el sistema avisa antes de guardar. El administrador cambia estos límites desde su panel. El aviso no impide guardar.
+2. Si al crear un examen el curso pasa de 3 exámenes en una semana, de 2 exámenes en un mismo día o de 3 elementos en un mismo día (exámenes y entregas juntos), el sistema avisa antes de guardar. Por ejemplo, un día con 2 exámenes y 1 entrega ya está en el límite, y un cuarto elemento avisa. El administrador cambia estos límites desde su panel. El aviso no impide guardar.
+3. Un día que llega a 2 exámenes, o a 3 elementos entre exámenes y entregas, se marca como "Día cargado" en el calendario y en la vista de carga.
+4. Los días no lectivos (P8) no cuentan como días de clase al calcular la carga.
 
 ### P4. Admitir alumnos (profesor)
 
@@ -73,7 +75,18 @@ Como jefe de estudios, aunque no maneje mucho la tecnología, quiero configurar 
 1. Lenguaje llano, sin términos técnicos. Cada ajuste explica en una frase qué cambia.
 2. Botones grandes, pocas opciones por pantalla y pasos guiados para las tareas largas, como dar de alta un curso.
 3. Toda acción importante pide confirmación y se puede deshacer.
-4. Ajustes disponibles: límite de exámenes por semana (3 por defecto) y por día (2), y préstamos activos de Legado por alumno (3).
+4. Ajustes disponibles: límite de exámenes por semana (3 por defecto), exámenes por día (2), exámenes y entregas juntos por día (3), y préstamos activos de Legado por alumno (3).
+5. En el mismo panel, una pantalla "Calendario escolar" donde se revisan y corrigen las fechas de P8.
+
+### P8. Calendario escolar y festivos (todos los roles; edita la administración)
+
+Como alumno o profesor de Villena, quiero ver en el calendario los festivos y las vacaciones escolares, para no planificar nada en días sin clase.
+
+1. El calendario muestra de forma distinta los días no lectivos: festivos nacionales y autonómicos, festivos locales de Villena, vacaciones de Navidad y de Pascua, y los días de libre disposición del municipio o del centro. Cada uno lleva su nombre escrito, no solo un color.
+2. Cada curso académico trae precargadas las fechas oficiales de la Comunitat Valenciana y de Villena. La administración las revisa y puede añadir, cambiar o quitar días, por ejemplo los días de libre disposición que decida el centro.
+3. Si un profesor crea un examen o una entrega en un día no lectivo, el sistema avisa antes de guardar. El aviso no impide guardar, porque una entrega puede vencer en un fin de semana.
+4. Los fines de semana y los días no lectivos no cuentan al calcular la carga (P3). Las semanas se muestran del lunes al viernes, con los días no lectivos marcados.
+5. Un día no lectivo puede tener eventos, pero no suma al recuento de carga.
 
 ## Requisitos funcionales
 
@@ -83,6 +96,7 @@ Como jefe de estudios, aunque no maneje mucho la tecnología, quiero configurar 
 - **RF-04** Un usuario puede pertenecer a varios cursos (un profesor imparte en varios; un alumno puede tener asignaturas pendientes de otro curso). Asignaturas como IPE se imparten en muchos cursos.
 - **RF-05** La vista de carga agrega exámenes y entregas por curso y semana; los profesores ven la de cualquier curso en el que imparten.
 - **RF-06** Exportar el calendario personal en formato iCal para añadirlo a Google Calendar u Outlook.
+- **RF-08** Calendario escolar por curso académico: inicio y fin de curso, vacaciones, festivos y días de libre disposición, con ámbito (nacional, autonómico, local, centro) y nombre en los tres idiomas.
 - **RF-07** Interfaz en castellano, valenciano e inglés, con selector de idioma. Ningún texto va escrito directamente en el código, para poder añadir idiomas sin tocarlo.
 
 ## Entidades
@@ -91,6 +105,7 @@ Como jefe de estudios, aunque no maneje mucho la tecnología, quiero configurar 
 - **Curso**: nombre (1º DAW, 2º SMR…), ciclo, año académico, tutor.
 - **Asignatura**: nombre, cursos, profesores.
 - **Matrícula**: qué alumno está en qué curso y asignaturas.
+- **Calendario escolar**: curso académico, inicio y fin de las clases y lista de días no lectivos (fecha o rango, nombre, ámbito).
 - **Entrada**: tipo, título, fechas, curso, asignatura, autor, visibilidad (curso, solo profesorado o personal), historial de cambios.
 
 ## Criterios de éxito
@@ -105,6 +120,7 @@ Como jefe de estudios, aunque no maneje mucho la tecnología, quiero configurar 
 - Los profesores usan correos `@edu.gva.es` y sus cuentas las crea un administrador; no se registran solos.
 - El código, los nombres de variables y los commits van en inglés; la documentación y la interfaz, en los idiomas de RF-07.
 - Hay un único centro (IES Hermanos Amorós).
+- Los festivos oficiales se precargan desde la resolución anual de la Conselleria de Educación y desde el calendario de fiestas locales de Villena, que se publica en el diario oficial; los días de libre disposición los decide el municipio o el centro, y la administración los introduce. Antes de cada curso se comprueban las fechas con la fuente oficial.
 - Los cursos se renuevan cada año académico y los datos del año anterior se archivan, no se borran.
 
 ## Fuera de alcance
