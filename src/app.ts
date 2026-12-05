@@ -16,6 +16,7 @@ const logger = createLogger({ level: env.LOG_LEVEL });
 const api = createApiRouter({
   pepper: env.SESSION_PEPPER,
   appOrigin: env.APP_ORIGIN,
+  cronSecret: env.CRON_SECRET,
   fetch: globalThis.fetch,
   logger,
   mailer: createSmtpMailer({ host: env.SMTP_HOST, user: env.SMTP_USER, pass: env.SMTP_PASS }),

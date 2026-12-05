@@ -90,7 +90,7 @@ description: "Tareas del backend para la especificación 001"
 ## Fase 7: RF-06 y cierre
 
 - [x] T036 [P] 🅾 Tests y feed `GET /ical/:token.ics`, `POST/DELETE /ical/token` con token en hash, revocable y sin notas del grupo "solo profesorado".
-- [ ] T037 🆂 Cron diario de Vercel (`CRON_SECRET`) para reenviar invitaciones pendientes y exportar copia de seguridad semanal de los datos.
+- [ ] T037 🆂 Cron diario de Vercel (`CRON_SECRET`) para reenviar invitaciones pendientes y exportar copia de seguridad semanal de los datos. Hecho: cron `/cron/invitations` (reintenta los correos fallidos, 3 intentos, 50 por ejecución). Falta: copia semanal.
 - [ ] T038 🅾 Revisión de seguridad completa: OWASP ASVS nivel 2 punto por punto, pruebas de inyección en MongoDB, cabeceras, enumeración de usuarios, ejecución de `/security-review`.
 - [ ] T039 🆂 Prueba de carga ligera: p95 por debajo de 300 ms en `GET /calendar` con datos de un año completo.
 - [ ] T040 [P] 🅷 Actualizar README, `quickstart.md` y `CHANGELOG` con `release-please`.

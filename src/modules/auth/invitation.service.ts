@@ -44,19 +44,27 @@ export async function createInvitation(
   createdBy: Types.ObjectId,
   deps: InvitationDeps,
   /** `false`: no envía el correo; el enlace se entrega a mano (por ejemplo, con un QR). */
-  options: { send?: boolean } = {},
+  options: {
+    send?: boolean;
+    /** Reintento automático: no gasta el cupo diario del profesor. */
+    skipLimit?: boolean;
+    /** Fallos de envío acumulados por las invitaciones anteriores del mismo usuario. */
+    previousFailures?: number;
+  } = {},
 ): Promise<InvitationResult> {
   const now = (deps.now ?? (() => new Date()))();
-  const key = invitationLimitKey(createdBy);
-  const limit = await checkLimit(key, RATE_LIMITS.invitationsPerTeacher, now);
-  if (limit.limited) {
-    throw tooManyRequests(
-      'TOO_MANY_INVITATIONS',
-      'Has enviado demasiadas invitaciones hoy. Prueba mañana',
-      limit.retryAfterSeconds,
-    );
+  if (!options.skipLimit) {
+    const key = invitationLimitKey(createdBy);
+    const limit = await checkLimit(key, RATE_LIMITS.invitationsPerTeacher, now);
+    if (limit.limited) {
+      throw tooManyRequests(
+        'TOO_MANY_INVITATIONS',
+        'Has enviado demasiadas invitaciones hoy. Prueba mañana',
+        limit.retryAfterSeconds,
+      );
+    }
+    await consumeLimit(key, RATE_LIMITS.invitationsPerTeacher, now);
   }
-  await consumeLimit(key, RATE_LIMITS.invitationsPerTeacher, now);
 
   const token = generateToken();
   const expiresAt = new Date(now.getTime() + INVITATION_TTL_MS);
@@ -80,6 +88,8 @@ export async function createInvitation(
       { err: error, invitationId: invitation._id },
       'No se pudo enviar la invitación por correo',
     );
+    invitation.sendFailures = (options.previousFailures ?? 0) + 1;
+    await invitation.save();
   }
   if (sent) {
     invitation.sentAt = now;

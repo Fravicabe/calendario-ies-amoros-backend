@@ -65,3 +65,11 @@ Leyenda de permisos: **A** administrador, **P** profesor, **T** tutor del curso,
 | GET | `/ical/:token.ics` | Quien tenga el enlace | Calendario del usuario en formato iCalendar (`text/calendar`), sin sesión. Enlace no válido, revocado o de una cuenta desactivada: 404. |
 
 El feed incluye exámenes, entregas, eventos y notas del grupo visibles para todo el curso, de 60 días atrás a 365 días adelante. Por si el enlace se filtra, **nunca** incluye notas personales, notas "solo profesorado" ni notas ocultas, aunque su dueño pueda verlas en la web. El token no aparece en los logs.
+
+## Tareas programadas (Vercel Cron)
+
+Solo las llama Vercel Cron con `Authorization: Bearer <CRON_SECRET>`; sin él, 401. No son para el frontend.
+
+| Método | Ruta | Qué hace |
+| --- | --- | --- |
+| GET | `/cron/invitations` | Cada día reintenta los correos de invitación que fallaron: crea una invitación nueva (la anterior no se anula) para las cuentas aún pendientes. Máximo 50 por ejecución y 3 intentos por cuenta; si fallan 3 envíos seguidos, corta. No gasta el cupo diario del profesor. Devuelve `{ candidates, sent, failed, aborted }`. |
