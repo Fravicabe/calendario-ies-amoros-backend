@@ -16,7 +16,7 @@ description: "Tareas del backend para la especificación 001"
 - [x] T003 [P] 🆂 Configurar Vitest, Supertest y `mongodb-memory-server` con umbrales de cobertura (80 % global, 100 % en `src/auth` y `src/authz`) en `vitest.config.ts`.
 - [x] T004 🆂 Crear `.github/workflows/ci.yml` (lint, tipos, tests con cobertura, `npm audit --audit-level=high`) y activar CodeQL, Dependency Review y Dependabot. Después, el usuario añade el check de CI al ruleset de `main`.
 - [x] T005 🆂 `src/config/env.ts`: validar variables de entorno con Zod y fallar al arrancar si falta alguna; crear `.env.example` sin valores reales.
-- [ ] T006 🅾 `src/app.ts`, `src/server.ts` y `vercel.json`: app Express 5 exportable, Helmet con CSP estricta, manejador de errores con la forma `{ error: { code, message } }`, logger `pino` con redacción de datos sensibles.
+- [x] T006 🅾 `src/app.ts`, `src/server.ts` y `vercel.json`: app Express 5 exportable, Helmet con CSP estricta, manejador de errores con la forma `{ error: { code, message } }`, logger `pino` con redacción de datos sensibles.
 - [ ] T007 🆂 Desplegar a Vercel (proyecto del usuario) con una ruta `/api/v1/health` y variables de entorno en Vercel y Atlas. **Requiere acciones del usuario** (cuentas de Vercel y Atlas).
 - [ ] T008 [P] 🆂 `src/lib/db.ts`: conexión de Mongoose reutilizable entre invocaciones, con `sanitizeFilter` activado, y helper de tests con MongoDB en memoria.
 
