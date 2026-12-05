@@ -3,6 +3,7 @@ import type { Router } from 'express';
 import { createAuthRouter } from '../../src/modules/auth/routes.js';
 import { MemoryMailer } from '../../src/lib/mailer.js';
 import { createCoursesRouter } from '../../src/modules/courses/routes.js';
+import { createSettingsRouter } from '../../src/modules/settings/routes.js';
 import { createSubjectsRouter } from '../../src/modules/subjects/routes.js';
 import { createTeachersRouter } from '../../src/modules/users/routes.js';
 import { buildOpenApiDocument } from '../../src/openapi/document.js';
@@ -44,9 +45,10 @@ describe('contrato OpenAPI (T018)', () => {
     expect(documented('/auth/').sort()).toEqual(routesOf(router).sort());
   });
 
-  it('documenta exactamente las rutas de organización del centro', () => {
+  it('documenta exactamente las rutas de organización del centro y ajustes', () => {
     const routers = [
       createCoursesRouter(),
+      createSettingsRouter(),
       createSubjectsRouter(),
       createTeachersRouter({
         pepper: 'p'.repeat(32),
@@ -55,7 +57,7 @@ describe('contrato OpenAPI (T018)', () => {
         logger: { warn: vi.fn() },
       }),
     ];
-    const documentedPaths = ['/courses', '/subjects', '/teachers'].flatMap(documented);
+    const documentedPaths = ['/courses', '/subjects', '/teachers', '/settings'].flatMap(documented);
     expect(documentedPaths.sort()).toEqual(routers.flatMap(routesOf).sort());
   });
 
