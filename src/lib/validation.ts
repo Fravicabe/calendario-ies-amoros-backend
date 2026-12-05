@@ -13,3 +13,8 @@ export function parseBody<T extends z.ZodType>(schema: T, body: unknown): z.infe
 export function clientIp(req: Request): string {
   return req.ip ?? req.socket.remoteAddress ?? 'desconocida';
 }
+
+/** Valida los parámetros de la URL (`?a=b`). Mismo tratamiento de errores que el cuerpo. */
+export function parseQuery<T extends z.ZodType>(schema: T, query: unknown): z.infer<T> {
+  return parseBody(schema, query);
+}

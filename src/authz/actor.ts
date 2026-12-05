@@ -26,9 +26,9 @@ export interface ActorData {
   subjects: readonly { id: string; courseIds: readonly string[]; teacherIds: readonly string[] }[];
   courses: readonly {
     id: string;
-    tutorId?: string;
-    delegateId?: string;
-    subdelegateId?: string;
+    tutorId?: string | undefined;
+    delegateId?: string | undefined;
+    subdelegateId?: string | undefined;
   }[];
 }
 

@@ -25,6 +25,7 @@ Leyenda de permisos: **A** administrador, **P** profesor, **T** tutor del curso,
 | PUT | `/courses/:id/delegates` | T | Nombra o quita delegado y subdelegado. |
 | GET, POST | `/subjects` | A (escritura); A, P (lectura) | Lista y crea asignaturas con sus cursos y profesores. |
 | PATCH | `/subjects/:id` | A | Cambia cursos o profesorado. |
+| GET | `/teachers` | A | Lista el profesorado, para elegir tutores y docentes de cada asignatura. |
 | POST | `/teachers` | A | Da de alta un profesor y le envía invitación. |
 | POST | `/courses/:id/students` | PC | Admite alumnos por correo (uno o una lista) y les asigna asignaturas. |
 | DELETE | `/courses/:id/students/:studentId` | PC | Retira a un alumno del curso; pierde el acceso al instante. |

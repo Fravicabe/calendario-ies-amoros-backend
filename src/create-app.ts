@@ -3,6 +3,7 @@ import express from 'express';
 import type { ErrorRequestHandler, RequestHandler, Router } from 'express';
 import * as helmetModule from 'helmet';
 import type { HelmetOptions } from 'helmet';
+import { Error as MongooseError } from 'mongoose';
 import type { Logger } from 'pino';
 import { pinoHttp } from 'pino-http';
 import { AppError, errorBody } from './lib/errors.js';
@@ -88,6 +89,13 @@ function errorHandler(logger: Logger): ErrorRequestHandler {
     if (err instanceof AppError) {
       res.set(err.headers);
       res.status(err.status).json(errorBody(err.code, err.message));
+      return;
+    }
+
+    // Red de seguridad: los datos se validan con Zod antes, pero si algo llega al modelo y
+    // no cumple sus reglas es un error del cliente, no un 500. No se devuelve el detalle.
+    if (err instanceof MongooseError.ValidationError) {
+      res.status(400).json(errorBody('VALIDATION_ERROR', 'Datos no válidos'));
       return;
     }
 

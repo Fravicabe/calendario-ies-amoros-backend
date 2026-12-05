@@ -3,6 +3,7 @@ import { loadEnv } from './config/env.js';
 import { createApp } from './create-app.js';
 import { connectDb } from './lib/db.js';
 import { createLogger } from './lib/logger.js';
+import { createSmtpMailer } from './lib/mailer.js';
 import { createApiRouter } from './routes.js';
 
 // Punto de entrada de Vercel: valida el entorno al arrancar y exporta la app.
@@ -17,6 +18,7 @@ const api = createApiRouter({
   appOrigin: env.APP_ORIGIN,
   fetch: globalThis.fetch,
   logger,
+  mailer: createSmtpMailer({ host: env.SMTP_HOST, user: env.SMTP_USER, pass: env.SMTP_PASS }),
   connect: () => connectDb(env.MONGODB_URI),
 });
 export const app = createApp({ logger, app: express(), extraRoutes: api });

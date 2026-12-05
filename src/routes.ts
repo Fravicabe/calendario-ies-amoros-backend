@@ -2,11 +2,15 @@ import express, { type Router } from 'express';
 import { RATE_LIMITS } from './lib/rate-limit.js';
 import { createRequestLimiter } from './lib/request-limit.js';
 import type { AccountDeps } from './modules/auth/account.service.js';
+import type { InvitationDeps } from './modules/auth/invitation.service.js';
 import { csrfProtection, loadSession } from './modules/auth/middleware.js';
 import { createAuthRouter } from './modules/auth/routes.js';
+import { createCoursesRouter } from './modules/courses/routes.js';
+import { createSubjectsRouter } from './modules/subjects/routes.js';
+import { createTeachersRouter } from './modules/users/routes.js';
 
-export interface ApiDeps extends AccountDeps {
-  /** Origen del frontend, para la protección CSRF. */
+export interface ApiDeps extends AccountDeps, InvitationDeps {
+  /** Origen del frontend: protección CSRF y enlaces de invitación. */
   appOrigin: string;
   /** Conecta con MongoDB (la conexión se reutiliza entre peticiones). */
   connect: () => Promise<unknown>;
@@ -23,5 +27,8 @@ export function createApiRouter(deps: ApiDeps): Router {
   router.use(loadSession(deps));
   router.use(csrfProtection(deps.appOrigin));
   router.use(createAuthRouter(deps));
+  router.use(createCoursesRouter());
+  router.use(createSubjectsRouter());
+  router.use(createTeachersRouter(deps));
   return router;
 }

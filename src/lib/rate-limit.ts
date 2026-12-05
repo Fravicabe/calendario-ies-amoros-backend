@@ -1,4 +1,5 @@
 import { trusted } from 'mongoose';
+import { isDuplicateKeyError } from './mongo.js';
 import { RateLimit } from './rate-limit.model.js';
 
 /** Un límite: como mucho `limit` intentos por ventana de `windowMs`. */
@@ -73,10 +74,6 @@ async function increment(key: string, rule: RateLimitRule, now: Date): Promise<R
   return { count: entry.count, resetAt: entry.resetAt };
 }
 
-function isDuplicateKey(error: unknown): boolean {
-  return typeof error === 'object' && error !== null && 'code' in error && error.code === 11000;
-}
-
 /**
  * Suma un intento sin carreras entre instancias y devuelve el estado de la ventana actual.
  * Si la ventana anterior ha caducado o no existe, empieza una nueva con el contador a 1.
@@ -90,7 +87,7 @@ export async function consumeLimit(
     return await increment(key, rule, now);
   } catch (error) {
     // Dos upserts simultáneos de una clave nueva: uno la crea y el otro reintenta sobre ella.
-    if (isDuplicateKey(error)) return increment(key, rule, now);
+    if (isDuplicateKeyError(error)) return increment(key, rule, now);
     throw error;
   }
 }

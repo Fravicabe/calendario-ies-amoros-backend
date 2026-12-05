@@ -36,6 +36,7 @@ const app = createApp({
     appOrigin: ORIGIN,
     fetch: hibp,
     logger: { warn: vi.fn() },
+    mailer: new MemoryMailer(),
     connect,
   }),
 });
