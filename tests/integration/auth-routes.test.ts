@@ -14,6 +14,7 @@ import { Subject } from '../../src/modules/subjects/model.js';
 import { User, type Role } from '../../src/modules/users/model.js';
 import { createApiRouter } from '../../src/routes.js';
 import { clearTestDb, startTestDb, stopTestDb } from '../helpers/mongo.js';
+import { MemoryBackupStore } from '../helpers/backup-store.js';
 
 // Solo datos inventados.
 const ORIGIN = 'https://calendario.example.test';
@@ -35,6 +36,7 @@ const app = createApp({
     pepper: 'p'.repeat(32),
     appOrigin: ORIGIN,
     cronSecret: 'c'.repeat(32),
+    backupStore: new MemoryBackupStore(),
     fetch: hibp,
     logger: { warn: vi.fn() },
     mailer: new MemoryMailer(),

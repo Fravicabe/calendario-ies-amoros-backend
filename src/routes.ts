@@ -17,7 +17,7 @@ import { createSubjectsRouter } from './modules/subjects/routes.js';
 import { createTeachersRouter } from './modules/users/routes.js';
 
 export interface ApiDeps
-  extends AccountDeps, InvitationDeps, IcalDeps, Pick<CronDeps, 'cronSecret'> {
+  extends AccountDeps, InvitationDeps, IcalDeps, Pick<CronDeps, 'cronSecret' | 'backupStore'> {
   /** Origen del frontend: protección CSRF y enlaces de invitación. */
   appOrigin: string;
   /** Conecta con MongoDB (la conexión se reutiliza entre peticiones). */

@@ -11,6 +11,7 @@ import { Enrollment } from '../../src/modules/enrollments/model.js';
 import { Subject } from '../../src/modules/subjects/model.js';
 import { User, type Role } from '../../src/modules/users/model.js';
 import { createApiRouter, type ApiDeps } from '../../src/routes.js';
+import { MemoryBackupStore } from './backup-store.js';
 
 // Solo datos inventados.
 export const ORIGIN = 'https://calendario.example.test';
@@ -25,6 +26,7 @@ export function buildApi(overrides: Partial<ApiDeps> = {}) {
     pepper: PEPPER,
     appOrigin: ORIGIN,
     cronSecret: CRON_SECRET,
+    backupStore: new MemoryBackupStore(),
     fetch: vi.fn<typeof fetch>(() => Promise.resolve(new Response(''))),
     logger: { warn: vi.fn() },
     mailer,
