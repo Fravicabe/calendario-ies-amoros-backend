@@ -7,6 +7,8 @@ export class AppError extends Error {
     public readonly status: number,
     public readonly code: string,
     message: string,
+    /** Cabeceras extra de la respuesta, por ejemplo `Retry-After`. */
+    public readonly headers: Readonly<Record<string, string>> = {},
   ) {
     super(message);
     this.name = 'AppError';

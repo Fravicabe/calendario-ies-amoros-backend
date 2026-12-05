@@ -86,6 +86,7 @@ interface HttpParserError {
 function errorHandler(logger: Logger): ErrorRequestHandler {
   return (err: unknown, _req, res, _next) => {
     if (err instanceof AppError) {
+      res.set(err.headers);
       res.status(err.status).json(errorBody(err.code, err.message));
       return;
     }

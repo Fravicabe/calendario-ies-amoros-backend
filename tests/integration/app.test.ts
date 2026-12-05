@@ -72,6 +72,17 @@ describe('errores con forma única { error: { code, message } }', () => {
     });
   });
 
+  it('AppError con cabeceras → las añade a la respuesta', async () => {
+    const app = appWithExtraRoutes((r) =>
+      r.get('/limit', () => {
+        throw new AppError(429, 'TOO_MANY_ATTEMPTS', 'Espera', { 'Retry-After': '60' });
+      }),
+    );
+    const res = await request(app).get('/api/v1/limit');
+    expect(res.status).toBe(429);
+    expect(res.headers['retry-after']).toBe('60');
+  });
+
   it('error inesperado → 500 sin trazas ni detalles internos, y se registra', async () => {
     const error = vi.fn();
     const spyLogger = createLogger({ level: 'silent' });
