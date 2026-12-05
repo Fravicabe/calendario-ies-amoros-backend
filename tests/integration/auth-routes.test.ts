@@ -6,6 +6,8 @@ import { createLogger } from '../../src/lib/logger.js';
 import { RateLimit } from '../../src/lib/rate-limit.model.js';
 import { Session } from '../../src/modules/auth/session.model.js';
 import { hashPassword } from '../../src/modules/auth/password.js';
+import { MemoryMailer } from '../../src/lib/mailer.js';
+import { createInvitation } from '../../src/modules/auth/invitation.service.js';
 import { Course } from '../../src/modules/courses/model.js';
 import { Enrollment } from '../../src/modules/enrollments/model.js';
 import { Subject } from '../../src/modules/subjects/model.js';
@@ -156,6 +158,59 @@ describe('POST /auth/login', () => {
     expect(res.status).toBe(200);
     expect((await me(first.cookie)).status).toBe(401);
     expect((await me(sessionCookie(res))).status).toBe(200);
+  });
+});
+
+describe('POST /auth/activate', () => {
+  async function invitationToken() {
+    const user = await User.create({
+      name: 'Alumna Invitada',
+      email: 'invitada.inventada@alu.edu.gva.es',
+      role: 'student',
+    });
+    const { link } = await createInvitation(user, user._id, {
+      pepper: 'p'.repeat(32),
+      appOrigin: ORIGIN,
+      mailer: new MemoryMailer(),
+      logger: { warn: vi.fn() },
+    });
+    return link.split('#')[1] ?? '';
+  }
+
+  const activate = (body: Record<string, unknown>) =>
+    request(app).post('/api/v1/auth/activate').set('Origin', ORIGIN).send(body);
+
+  it('activa la cuenta y abre sesión con cookie', async () => {
+    const token = await invitationToken();
+    const res = await activate({ token, password: NEW_PASSWORD });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({
+      user: { email: 'invitada.inventada@alu.edu.gva.es', role: 'student' },
+    });
+    expect((await me(sessionCookie(res))).status).toBe(200);
+  });
+
+  it('si había otra sesión en el navegador, la cierra', async () => {
+    await newUser('student', STUDENT);
+    const previous = await signIn(STUDENT);
+    const token = await invitationToken();
+    const res = await request(app)
+      .post('/api/v1/auth/activate')
+      .set('Origin', ORIGIN)
+      .set('Cookie', previous.cookie)
+      .set('X-CSRF-Token', previous.csrf)
+      .send({ token, password: NEW_PASSWORD });
+    expect(res.status).toBe(200);
+    expect((await me(previous.cookie)).status).toBe(401);
+  });
+
+  it('token con formato no válido → 400 VALIDATION_ERROR; token desconocido → INVALID_INVITATION', async () => {
+    expect(errorOf(await activate({ token: 'corto', password: NEW_PASSWORD })).code).toBe(
+      'VALIDATION_ERROR',
+    );
+    const res = await activate({ token: 'A'.repeat(43), password: NEW_PASSWORD });
+    expect(res.status).toBe(400);
+    expect(errorOf(res).code).toBe('INVALID_INVITATION');
   });
 });
 

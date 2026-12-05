@@ -22,3 +22,12 @@ export interface ErrorBody {
 export function errorBody(code: string, message: string): ErrorBody {
   return { error: { code, message } };
 }
+
+/** 429 con `Retry-After` (segundos), para cualquier límite de intentos. */
+export function tooManyRequests(
+  code: string,
+  message: string,
+  retryAfterSeconds: number,
+): AppError {
+  return new AppError(429, code, message, { 'Retry-After': String(retryAfterSeconds) });
+}

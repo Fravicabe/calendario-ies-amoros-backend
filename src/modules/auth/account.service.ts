@@ -1,7 +1,8 @@
 import type { Types } from 'mongoose';
-import { AppError } from '../../lib/errors.js';
+import { AppError, tooManyRequests } from '../../lib/errors.js';
 import { checkLimit, consumeLimit, RATE_LIMITS, resetLimit } from '../../lib/rate-limit.js';
 import { User } from '../users/model.js';
+import { TOO_MANY_ATTEMPTS_MESSAGE } from './login.service.js';
 import {
   checkPasswordPolicy,
   hashPassword,
@@ -40,12 +41,7 @@ export async function changePassword(
   const key = `password:user:${userId.toString()}`;
   const limit = await checkLimit(key, RATE_LIMITS.loginAccount, now);
   if (limit.limited) {
-    throw new AppError(
-      429,
-      'TOO_MANY_ATTEMPTS',
-      'Demasiados intentos. Espera unos minutos y vuelve a probar',
-      { 'Retry-After': String(limit.retryAfterSeconds) },
-    );
+    throw tooManyRequests('TOO_MANY_ATTEMPTS', TOO_MANY_ATTEMPTS_MESSAGE, limit.retryAfterSeconds);
   }
 
   // La sesión acaba de comprobar que el usuario existe y está activo.
