@@ -3,7 +3,7 @@ import { AppError } from '../../lib/errors.js';
 import { checkLimit, consumeLimit, RATE_LIMITS, resetLimit } from '../../lib/rate-limit.js';
 import { User } from '../users/model.js';
 import { getDummyHash, verifyPassword } from './password.js';
-import { createSession, type AuthUser, type SessionDeps } from './session.service.js';
+import { createSession, toAuthUser, type AuthUser, type SessionDeps } from './session.service.js';
 
 export interface LoginInput {
   email: string;
@@ -81,8 +81,5 @@ export async function login(input: LoginInput, deps: SessionDeps): Promise<Login
 
   await resetLimit(keys.account);
   const session = await createSession(user, deps);
-  return {
-    user: { id: user._id, role: user.role, name: user.name, email: user.email },
-    ...session,
-  };
+  return { user: toAuthUser(user), ...session };
 }

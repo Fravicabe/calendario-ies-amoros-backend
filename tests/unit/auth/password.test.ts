@@ -35,6 +35,8 @@ describe('hash de contraseñas', () => {
 
   it('un hash corrupto nunca da acceso', async () => {
     expect(await verifyPassword('no-es-un-hash', 'lo que sea')).toBe(false);
+    expect(await verifyPassword(null, 'lo que sea')).toBe(false);
+    expect(await verifyPassword(undefined, '')).toBe(false);
   });
 
   it('el hash ficticio es un Argon2id válido y se reutiliza', async () => {

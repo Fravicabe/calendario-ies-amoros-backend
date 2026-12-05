@@ -14,7 +14,12 @@ export function hashPassword(password: string): Promise<string> {
   return hash(password, ARGON2_OPTIONS);
 }
 
-export async function verifyPassword(passwordHash: string, password: string): Promise<boolean> {
+export async function verifyPassword(
+  passwordHash: string | null | undefined,
+  password: string,
+): Promise<boolean> {
+  // Una cuenta sin contraseña (invitación sin activar) nunca da acceso.
+  if (!passwordHash) return false;
   try {
     return await verify(passwordHash, password);
   } catch {

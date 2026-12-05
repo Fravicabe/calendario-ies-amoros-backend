@@ -1,4 +1,4 @@
-import type { RequestHandler, Response } from 'express';
+import type { Request, RequestHandler, Response } from 'express';
 import { safeEqual } from '../../lib/crypto.js';
 import { AppError } from '../../lib/errors.js';
 import { resolveSession, type SessionDeps } from './session.service.js';
@@ -51,8 +51,14 @@ export function loadSession(deps: SessionDeps): RequestHandler {
   };
 }
 
-export const requireAuth: RequestHandler = (req, _res, next) => {
+/** Devuelve la sesión de la petición o responde 401 si no hay. */
+export function getAuth(req: Request): NonNullable<Request['auth']> {
   if (!req.auth) throw new AppError(401, 'UNAUTHENTICATED', 'Inicia sesión para continuar');
+  return req.auth;
+}
+
+export const requireAuth: RequestHandler = (req, _res, next) => {
+  getAuth(req);
   next();
 };
 
