@@ -1,0 +1,91 @@
+import { RateLimit } from './rate-limit.model.js';
+
+/** Un límite: como mucho `limit` intentos por ventana de `windowMs`. */
+export interface RateLimitRule {
+  limit: number;
+  windowMs: number;
+}
+
+const MINUTE = 60_000;
+
+/**
+ * Límites del plan técnico. Los contadores viven en MongoDB porque en Vercel cada petición
+ * puede ir a una instancia distinta y un contador en memoria no protegería.
+ */
+export const RATE_LIMITS = {
+  /** Fallos de login por cuenta (aunque la cuenta no exista, para no revelarlo). */
+  loginAccount: { limit: 5, windowMs: 15 * MINUTE },
+  /** Fallos de login por IP, para frenar ataques que prueban muchas cuentas. */
+  loginIp: { limit: 20, windowMs: 15 * MINUTE },
+  /** Invitaciones enviadas por cada profesor al día. */
+  invitationsPerTeacher: { limit: 200, windowMs: 24 * 60 * MINUTE },
+} as const satisfies Record<string, RateLimitRule>;
+
+export interface RateLimitStatus {
+  limited: boolean;
+  /** Segundos hasta que se abre una ventana nueva (0 si no hay bloqueo). */
+  retryAfterSeconds: number;
+}
+
+/** ¿Se ha agotado ya el límite? No suma ningún intento. */
+export async function checkLimit(
+  key: string,
+  rule: RateLimitRule,
+  now: Date = new Date(),
+): Promise<RateLimitStatus> {
+  const entry = await RateLimit.findOne({ key }).lean();
+  // El índice TTL borra las entradas caducadas con hasta un minuto de retraso: se ignoran aquí.
+  if (!entry || entry.resetAt <= now || entry.count < rule.limit) {
+    return { limited: false, retryAfterSeconds: 0 };
+  }
+  return {
+    limited: true,
+    retryAfterSeconds: Math.ceil((entry.resetAt.getTime() - now.getTime()) / 1000),
+  };
+}
+
+/** Suma un intento en una sola operación atómica; si la ventana ha caducado, abre otra. */
+async function increment(key: string, rule: RateLimitRule, now: Date): Promise<number> {
+  const windowOpen = { $gt: ['$resetAt', now] };
+  const entry = await RateLimit.findOneAndUpdate(
+    { key },
+    [
+      {
+        $set: {
+          count: { $cond: [windowOpen, { $add: ['$count', 1] }, 1] },
+          resetAt: { $cond: [windowOpen, '$resetAt', new Date(now.getTime() + rule.windowMs)] },
+        },
+      },
+    ],
+    { upsert: true, returnDocument: 'after', updatePipeline: true, lean: true },
+  );
+  if (!entry) throw new Error('El contador de intentos no se pudo actualizar');
+  return entry.count;
+}
+
+function isDuplicateKey(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === 11000;
+}
+
+/**
+ * Suma un intento sin carreras entre instancias y devuelve los intentos de la ventana actual.
+ * Si la ventana anterior ha caducado o no existe, empieza una nueva con el contador a 1.
+ */
+export async function consumeLimit(
+  key: string,
+  rule: RateLimitRule,
+  now: Date = new Date(),
+): Promise<number> {
+  try {
+    return await increment(key, rule, now);
+  } catch (error) {
+    // Dos upserts simultáneos de una clave nueva: uno la crea y el otro reintenta sobre ella.
+    if (isDuplicateKey(error)) return increment(key, rule, now);
+    throw error;
+  }
+}
+
+/** Borra el contador, por ejemplo tras un login correcto. */
+export async function resetLimit(key: string): Promise<void> {
+  await RateLimit.deleteOne({ key });
+}
