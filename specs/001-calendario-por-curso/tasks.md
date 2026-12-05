@@ -53,6 +53,8 @@ description: "Tareas del backend para la especificación 001"
 - [ ] T022 🆂 [P7] `src/modules/courses`, `subjects`, `users`: alta de cursos, asignaturas multicurso, profesores y tutor; `PUT /courses/:id/delegates`.
 - [ ] T023 🆂 [P7] `src/modules/settings`: límites (3 exámenes por semana, 2 por día, 3 préstamos) con historial y deshacer.
 - [ ] T024 🆂 [P4] `src/modules/enrollments`: admisión masiva, informe por correo (enviado, rechazado, ya existe) y retirada.
+- [ ] T041 [P] 🆂 [P8] Tests de `school-calendar` en `tests/integration/school-calendar.test.ts`: lectura por curso académico, edición solo del administrador, deshacer, importación sin pisar fechas manuales.
+- [ ] T042 🆂 [P8] `src/modules/school-calendar` y `data/school-calendar-2026-2027.json`: modelo `school_calendars`, rutas del contrato y precarga con las fechas oficiales de la Comunitat Valenciana y de Villena, con su fuente enlazada. Antes de fusionar, contrastar cada fecha con la resolución oficial de la Conselleria y con el calendario del centro.
 
 ## Fase 4: P1 y P2, calendario 🎯 MVP
 
@@ -72,6 +74,8 @@ description: "Tareas del backend para la especificación 001"
 
 - [ ] T030 [P] 🆂 [P3] Tests de la agregación semanal y diaria y del aviso (semana ISO, cambio de año, límites cambiados desde el panel) en `tests/integration/workload.test.ts`.
 - [ ] T031 🆂 [P3] `src/modules/workload`: agregación y `GET /courses/:id/workload`; integrar el aviso en `POST /entries`.
+- [ ] T043 [P] 🆂 [P3][P8] Tests del límite de elementos por día (2 exámenes y 1 entrega al límite, un cuarto avisa), del marcador "día cargado" y de que los días no lectivos y los fines de semana no cuentan, en `tests/integration/workload.test.ts`.
+- [ ] T044 🆂 [P3][P8] Añadir `maxItemsPerDay` a los ajustes, la etiqueta de día cargado en la respuesta de carga y el aviso `NON_LECTIVE_DAY` en `POST /entries`.
 
 ## Fase 6: P5 y P6, notas
 
@@ -96,4 +100,5 @@ description: "Tareas del backend para la especificación 001"
 - Fase 1 bloquea todo. Fase 2 bloquea las fases 3 a 7.
 - Fases 3 y 4 son secuenciales (el calendario necesita cursos y matrículas). Las fases 5, 6 y 7 pueden ir en paralelo cuando termina la 4.
 - El frontend de cada fase empieza cuando su API está fusionada en `main`.
-- Tareas que requieren al usuario: T004 (ruleset), T007 (Vercel y Atlas).
+- T041 a T044 pertenecen a las fases 3 y 5; T042 depende de T022 (cursos y años académicos) y T044 de T023 (ajustes).
+- Tareas que requieren al usuario: T004 (ruleset), T007 (Vercel y Atlas) y confirmar las fechas del calendario escolar en T042.
