@@ -1,4 +1,6 @@
 import express, { type Router } from 'express';
+import { RATE_LIMITS } from './lib/rate-limit.js';
+import { createRequestLimiter } from './lib/request-limit.js';
 import type { AccountDeps } from './modules/auth/account.service.js';
 import { csrfProtection, loadSession } from './modules/auth/middleware.js';
 import { createAuthRouter } from './modules/auth/routes.js';
@@ -17,6 +19,7 @@ export function createApiRouter(deps: ApiDeps): Router {
     await deps.connect();
     next();
   });
+  router.use(createRequestLimiter(RATE_LIMITS.apiRequestsPerIp, deps.pepper));
   router.use(loadSession(deps));
   router.use(csrfProtection(deps.appOrigin));
   router.use(createAuthRouter(deps));

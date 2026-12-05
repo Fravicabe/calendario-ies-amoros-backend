@@ -17,9 +17,18 @@ export const RATE_LIMITS = {
   loginAccount: { limit: 5, windowMs: 15 * MINUTE },
   /** Fallos de login por IP, para frenar ataques que prueban muchas cuentas. */
   loginIp: { limit: 20, windowMs: 15 * MINUTE },
+  /** Peticiones a la API por IP y minuto: frena abusos y ataques de denegación de servicio. */
+  apiRequestsPerIp: { limit: 300, windowMs: MINUTE },
   /** Invitaciones enviadas por cada profesor al día. */
   invitationsPerTeacher: { limit: 200, windowMs: 24 * 60 * MINUTE },
 } as const satisfies Record<string, RateLimitRule>;
+
+export interface RateLimitState {
+  /** Intentos en la ventana actual. */
+  count: number;
+  /** Cuándo se abre una ventana nueva. */
+  resetAt: Date;
+}
 
 export interface RateLimitStatus {
   limited: boolean;
@@ -45,7 +54,7 @@ export async function checkLimit(
 }
 
 /** Suma un intento en una sola operación atómica; si la ventana ha caducado, abre otra. */
-async function increment(key: string, rule: RateLimitRule, now: Date): Promise<number> {
+async function increment(key: string, rule: RateLimitRule, now: Date): Promise<RateLimitState> {
   const windowOpen = { $gt: ['$resetAt', now] };
   const entry = await RateLimit.findOneAndUpdate(
     { key },
@@ -60,7 +69,7 @@ async function increment(key: string, rule: RateLimitRule, now: Date): Promise<n
     { upsert: true, returnDocument: 'after', updatePipeline: true, lean: true },
   );
   if (!entry) throw new Error('El contador de intentos no se pudo actualizar');
-  return entry.count;
+  return { count: entry.count, resetAt: entry.resetAt };
 }
 
 function isDuplicateKey(error: unknown): boolean {
@@ -68,14 +77,14 @@ function isDuplicateKey(error: unknown): boolean {
 }
 
 /**
- * Suma un intento sin carreras entre instancias y devuelve los intentos de la ventana actual.
+ * Suma un intento sin carreras entre instancias y devuelve el estado de la ventana actual.
  * Si la ventana anterior ha caducado o no existe, empieza una nueva con el contador a 1.
  */
 export async function consumeLimit(
   key: string,
   rule: RateLimitRule,
   now: Date = new Date(),
-): Promise<number> {
+): Promise<RateLimitState> {
   try {
     return await increment(key, rule, now);
   } catch (error) {
@@ -83,6 +92,11 @@ export async function consumeLimit(
     if (isDuplicateKey(error)) return increment(key, rule, now);
     throw error;
   }
+}
+
+/** Resta un intento (lo usa express-rate-limit si decide no contar una petición). */
+export async function decrementLimit(key: string): Promise<void> {
+  await RateLimit.updateOne({ key, count: { $gt: 0 } }, { $inc: { count: -1 } });
 }
 
 /** Borra el contador, por ejemplo tras un login correcto. */
