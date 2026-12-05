@@ -1,3 +1,4 @@
+import mongoose from 'mongoose';
 import request from 'supertest';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
@@ -16,6 +17,8 @@ describe('punto de entrada de Vercel (src/app.ts)', () => {
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.resetModules();
+    // Al reimportar app.ts se vuelven a registrar los modelos: se borran del registro global.
+    mongoose.deleteModel(/.*/);
   });
 
   it('exporta por defecto una app que responde', async () => {
