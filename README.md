@@ -6,10 +6,10 @@ API en Node.js del calendario interactivo por curso y de Legado (préstamo solid
 
 ## Repositorios
 
-| Repositorio | Contenido |
-| --- | --- |
-| [calendario-ies-amoros-backend](https://github.com/Fravicabe/calendario-ies-amoros-backend) | API Node.js, MongoDB y contrato OpenAPI (fuente de verdad de la API) |
-| [calendario-ies-amoros-frontend](https://github.com/Fravicabe/calendario-ies-amoros-frontend) | Aplicación web React |
+| Repositorio                                                                                   | Contenido                                                            |
+| --------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| [calendario-ies-amoros-backend](https://github.com/Fravicabe/calendario-ies-amoros-backend)   | API Node.js, MongoDB y contrato OpenAPI (fuente de verdad de la API) |
+| [calendario-ies-amoros-frontend](https://github.com/Fravicabe/calendario-ies-amoros-frontend) | Aplicación web React                                                 |
 
 ## Cómo trabajamos: spec-driven development
 
