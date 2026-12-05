@@ -1,0 +1,112 @@
+# Especificación 001: calendario compartido por curso
+
+**Rama**: `001-calendario-por-curso`
+**Creada**: 2026-12-05
+**Estado**: Aprobada para planificar
+
+La aplicación permite que alumnado y profesorado de un curso vean en un mismo calendario las entregas, exámenes y eventos, y que el profesorado detecte las semanas sobrecargadas antes de poner una fecha.
+
+## Roles
+
+| Rol | Qué puede hacer |
+| --- | --- |
+| Administrador (jefatura de estudios) | Crea cursos, asignaturas y cuentas de profesor. Asigna profesores a asignaturas, nombra tutores y, si quiere, responsables de Legado. Ajusta los límites desde un panel sencillo. |
+| Profesor | Admite alumnos por su correo del centro, los asigna a cursos y asignaturas, crea y edita entradas de sus asignaturas y ve la carga de sus cursos. |
+| Tutor (profesor) | Profesor con un curso asignado como tutoría (por ejemplo, el tutor de 1º DAW, que además imparte Bases de Datos allí y otras asignaturas en otros cursos). Nombra delegado y subdelegado y recibe y aprueba objetos de Legado. |
+| Alumno | Ve el calendario de sus cursos y añade notas personales que solo ve él. |
+| Delegado y subdelegado (alumnos) | Lo mismo que un alumno, más publicar notas del grupo visibles para todo el curso o solo para el profesorado. Los nombra el tutor; un curso puede no tenerlos. |
+
+## Escenarios de usuario y pruebas
+
+### P1. Consultar el calendario del curso (alumno)
+
+Como alumno de 1º DAW, quiero ver en un calendario mensual y semanal todas las entregas, exámenes y eventos de mi curso, para organizarme.
+
+1. **Dado** un alumno de 1º DAW, **cuando** abre el calendario, **entonces** solo ve entradas de 1º DAW y de sus asignaturas.
+2. Puede filtrar por asignatura y por tipo (entrega, examen, evento).
+3. Cada tipo tiene un color e icono propios, distinguibles también sin color.
+
+### P2. Publicar una fecha (profesor)
+
+Como profesor de Programación en 1º DAW, quiero crear un examen o una entrega con fecha, hora, título y descripción, para que mis alumnos lo vean al momento.
+
+1. Solo puede crear entradas en asignaturas que imparte.
+2. Puede editar y borrar sus propias entradas. Los cambios quedan registrados (quién y cuándo).
+
+### P3. Ver la carga de un curso (profesor)
+
+Como profesor, antes de fijar un examen quiero ver cuántos exámenes y entregas tiene ya ese curso cada día y cada semana, para no saturar al grupo.
+
+1. Existe una vista de carga por curso que muestra, por semana, el número de exámenes y entregas, con una escala de colores.
+2. Si al crear un examen el curso pasa de 3 exámenes en una semana o de 2 en un mismo día, el sistema avisa antes de guardar. El administrador cambia estos límites desde su panel. El aviso no impide guardar.
+
+### P4. Admitir alumnos (profesor)
+
+Como profesor, quiero dar de alta alumnos escribiendo su correo `@alu.edu.gva.es` (uno a uno o pegando una lista) y asignarlos a un curso y unas asignaturas.
+
+1. Se rechaza cualquier correo de otro dominio.
+2. El alumno recibe una invitación por correo y activa su cuenta eligiendo su contraseña. Hasta entonces no puede entrar. Como mejora futura, se estudiará "Entrar con Microsoft" con la cuenta GVA.
+3. Un profesor puede retirar a un alumno de un curso; el alumno deja de ver ese calendario al instante.
+
+### P5. Notas personales (alumno)
+
+Como alumno, quiero apuntar en mi calendario cosas que solo me afectan a mí, como un viaje de 3 días o una semana en la que sé que rendiré menos, para planificarme.
+
+1. Una nota personal solo la ve su autor. Ni los compañeros ni el profesorado ni el administrador la ven desde la aplicación.
+2. Puede ocupar un día o un rango de días, y el alumno la edita o borra cuando quiera.
+3. Las notas personales no cuentan en la vista de carga del curso.
+
+### P6. Notas del grupo (delegado)
+
+Como delegado de 1º DAW, quiero publicar notas en nombre del grupo, para que el profesorado tenga en cuenta situaciones que el grupo le ha comunicado.
+
+1. El tutor del curso nombra un delegado y un subdelegado, o ninguno, y puede cambiarlos en cualquier momento.
+2. Al crear la nota, el delegado elige su visibilidad: todo el curso y el profesorado, o solo el profesorado del curso.
+3. Ejemplo: un alumno avisa al delegado de que no podrá asistir la segunda semana de noviembre; el delegado lo anota como "solo profesorado" y los profesores del curso lo ven en su calendario.
+4. El delegado no puede crear exámenes ni entregas. Un profesor del curso puede ocultar una nota inadecuada.
+5. Las notas del grupo aparecen como contexto en la vista de carga, sin sumar al recuento de exámenes y entregas.
+
+### P7. Panel de administración sencillo (jefatura de estudios)
+
+Como jefe de estudios, aunque no maneje mucho la tecnología, quiero configurar cursos, tutores y límites sin ayuda.
+
+1. Lenguaje llano, sin términos técnicos. Cada ajuste explica en una frase qué cambia.
+2. Botones grandes, pocas opciones por pantalla y pasos guiados para las tareas largas, como dar de alta un curso.
+3. Toda acción importante pide confirmación y se puede deshacer.
+4. Ajustes disponibles: límite de exámenes por semana (3 por defecto) y por día (2), y préstamos activos de Legado por alumno (3).
+
+## Requisitos funcionales
+
+- **RF-01** Inicio de sesión obligatorio para todo. No hay contenido público.
+- **RF-02** Cada entrada tiene: tipo, título, descripción opcional, curso, asignatura (opcional en eventos), fecha, hora opcional, autor.
+- **RF-03** Vistas de mes, semana y lista de próximas fechas.
+- **RF-04** Un usuario puede pertenecer a varios cursos (un profesor imparte en varios; un alumno puede tener asignaturas pendientes de otro curso). Asignaturas como IPE se imparten en muchos cursos.
+- **RF-05** La vista de carga agrega exámenes y entregas por curso y semana; los profesores ven la de cualquier curso en el que imparten.
+- **RF-06** Exportar el calendario personal en formato iCal para añadirlo a Google Calendar u Outlook.
+- **RF-07** Interfaz en castellano, valenciano e inglés, con selector de idioma. Ningún texto va escrito directamente en el código, para poder añadir idiomas sin tocarlo.
+
+## Entidades
+
+- **Usuario**: nombre, correo, rol, estado (invitado, activo, desactivado).
+- **Curso**: nombre (1º DAW, 2º SMR…), ciclo, año académico, tutor.
+- **Asignatura**: nombre, cursos, profesores.
+- **Matrícula**: qué alumno está en qué curso y asignaturas.
+- **Entrada**: tipo, título, fechas, curso, asignatura, autor, visibilidad (curso, solo profesorado o personal), historial de cambios.
+
+## Criterios de éxito
+
+- Un alumno encuentra su próximo examen en menos de 10 segundos desde que inicia sesión.
+- Un profesor da de alta un grupo de 30 alumnos pegando una lista en menos de 2 minutos.
+- Ningún usuario puede ver ni modificar datos de un curso al que no pertenece (verificado por tests automáticos).
+- La aplicación carga en menos de 2 segundos en un móvil con 4G.
+
+## Suposiciones
+
+- Los profesores usan correos `@edu.gva.es` y sus cuentas las crea un administrador; no se registran solos.
+- El código, los nombres de variables y los commits van en inglés; la documentación y la interfaz, en los idiomas de RF-07.
+- Hay un único centro (IES Amorós).
+- Los cursos se renuevan cada año académico y los datos del año anterior se archivan, no se borran.
+
+## Fuera de alcance
+
+Notas y calificaciones, mensajería entre usuarios, notificaciones push y app nativa.

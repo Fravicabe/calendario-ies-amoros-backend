@@ -1,0 +1,32 @@
+# Calendario IES Amorós · Backend
+
+API en Node.js del calendario interactivo por curso y de Legado (préstamo solidario de material) del IES Amorós.
+
+> Estado: fase de especificación. Todavía no hay código.
+
+## Repositorios
+
+| Repositorio | Contenido |
+| --- | --- |
+| [calendario-ies-amoros-backend](https://github.com/Fravicabe/calendario-ies-amoros-backend) | API Node.js, MongoDB y contrato OpenAPI (fuente de verdad de la API) |
+| [calendario-ies-amoros-frontend](https://github.com/Fravicabe/calendario-ies-amoros-frontend) | Aplicación web React |
+
+## Cómo trabajamos: spec-driven development
+
+Usamos [GitHub Spec Kit](https://github.com/github/spec-kit). Antes de programar se escribe y aprueba un documento por paso:
+
+1. **Constitución** (`.specify/memory/constitution.md`): principios no negociables.
+2. **Especificación** (`specs/NNN-nombre/spec.md`): qué hace la aplicación y por qué.
+3. **Aclaración**: se resuelven las dudas de la especificación.
+4. **Plan técnico** (`specs/NNN-nombre/plan.md`): arquitectura, datos y despliegue.
+5. **Tareas** (`specs/NNN-nombre/tasks.md`): el plan en tareas pequeñas, tests primero.
+6. **Implementación**: una rama y un PR por tarea, con CI obligatorio.
+
+Con Claude Code, cada paso es una skill: `/speckit-constitution`, `/speckit-specify`, `/speckit-clarify`, `/speckit-plan`, `/speckit-tasks`, `/speckit-implement`.
+
+La constitución y las especificaciones son idénticas en los dos repositorios; un cambio en ellas se hace en ambos con PRs enlazados.
+
+## Especificaciones
+
+- [001 · Calendario compartido por curso](specs/001-calendario-por-curso/spec.md)
+- [002 · Legado](specs/002-legado/spec.md) (pendiente de validar con el profesorado)
