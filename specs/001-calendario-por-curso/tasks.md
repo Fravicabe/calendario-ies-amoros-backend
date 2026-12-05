@@ -12,8 +12,8 @@ description: "Tareas del backend para la especificación 001"
 ## Fase 1: Arranque
 
 - [x] T001 🆂 Crear el proyecto TypeScript estricto (`package.json`, `tsconfig.json`, Node 24) y la estructura de carpetas del plan.
-- [ ] T002 [P] 🆂 Configurar ESLint, Prettier, Husky y commitlint (Conventional Commits).
-- [ ] T003 [P] 🆂 Configurar Vitest, Supertest y `mongodb-memory-server` con umbrales de cobertura (80 % global, 100 % en `src/auth` y `src/authz`) en `vitest.config.ts`.
+- [x] T002 [P] 🆂 Configurar ESLint, Prettier, Husky y commitlint (Conventional Commits).
+- [x] T003 [P] 🆂 Configurar Vitest, Supertest y `mongodb-memory-server` con umbrales de cobertura (80 % global, 100 % en `src/auth` y `src/authz`) en `vitest.config.ts`.
 - [ ] T004 🆂 Crear `.github/workflows/ci.yml` (lint, tipos, tests con cobertura, `npm audit --audit-level=high`) y activar CodeQL, Dependency Review y Dependabot. Después, el usuario añade el check de CI al ruleset de `main`.
 - [ ] T005 🆂 `src/config/env.ts`: validar variables de entorno con Zod y fallar al arrancar si falta alguna; crear `.env.example` sin valores reales.
 - [ ] T006 🅾 `src/app.ts`, `src/server.ts` y `vercel.json`: app Express 5 exportable, Helmet con CSP estricta, manejador de errores con la forma `{ error: { code, message } }`, logger `pino` con redacción de datos sensibles.
