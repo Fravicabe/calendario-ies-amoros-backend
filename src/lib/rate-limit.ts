@@ -17,10 +17,16 @@ const MINUTE = 60_000;
 export const RATE_LIMITS = {
   /** Fallos de login por cuenta (aunque la cuenta no exista, para no revelarlo). */
   loginAccount: { limit: 5, windowMs: 15 * MINUTE },
-  /** Fallos de login por IP, para frenar ataques que prueban muchas cuentas. */
-  loginIp: { limit: 20, windowMs: 15 * MINUTE },
-  /** Peticiones a la API por IP y minuto: frena abusos y ataques de denegación de servicio. */
-  apiRequestsPerIp: { limit: 300, windowMs: MINUTE },
+  /**
+   * Fallos de login por IP, para frenar ataques que prueban muchas cuentas. Holgado porque
+   * todo el alumnado del centro puede salir a Internet por la misma IP (red de la Conselleria).
+   */
+  loginIp: { limit: 60, windowMs: 15 * MINUTE },
+  /**
+   * Peticiones a la API por IP y minuto: frena abusos y ataques de denegación de servicio.
+   * Como el de login, contempla que un aula entera comparta IP.
+   */
+  apiRequestsPerIp: { limit: 600, windowMs: MINUTE },
   /**
    * Gestión del alumnado (admitir, retirar, listar, reenviar) por IP y minuto. Más estricto
    * que el general porque admitir y reenviar envían correos.
@@ -57,6 +63,25 @@ export async function checkLimit(
   return {
     limited: true,
     retryAfterSeconds: Math.ceil((entry.resetAt.getTime() - now.getTime()) / 1000),
+  };
+}
+
+/**
+ * Suma el intento **antes** de hacerlo y dice si se pasa del límite. Al ser una sola
+ * operación atómica, muchas peticiones simultáneas no pueden colarse todas a la vez entre
+ * la comprobación y la suma (lo que sí permitiría `checkLimit` + `consumeLimit`).
+ * Los intentos bloqueados también suman, pero no alargan la ventana.
+ */
+export async function attemptLimit(
+  key: string,
+  rule: RateLimitRule,
+  now: Date = new Date(),
+): Promise<RateLimitStatus> {
+  const { count, resetAt } = await consumeLimit(key, rule, now);
+  if (count <= rule.limit) return { limited: false, retryAfterSeconds: 0 };
+  return {
+    limited: true,
+    retryAfterSeconds: Math.max(1, Math.ceil((resetAt.getTime() - now.getTime()) / 1000)),
   };
 }
 

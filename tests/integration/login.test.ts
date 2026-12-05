@@ -2,6 +2,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { AppError } from '../../src/lib/errors.js';
 import { RateLimit } from '../../src/lib/rate-limit.model.js';
 import {
+  attemptLimit,
   checkLimit,
   consumeLimit,
   decrementLimit,
@@ -104,6 +105,18 @@ describe('contadores de intentos en MongoDB (T015)', () => {
     expect(await RateLimit.countDocuments()).toBe(1);
   });
 
+  it('attemptLimit suma antes de comprobar y avisa al pasarse, sin alargar la ventana', async () => {
+    for (let i = 0; i < rule.limit; i++) {
+      expect(await attemptLimit('k', rule, now)).toEqual({ limited: false, retryAfterSeconds: 0 });
+    }
+    expect(await attemptLimit('k', rule, new Date(now.getTime() + 4 * MIN))).toEqual({
+      limited: true,
+      retryAfterSeconds: 6 * 60,
+    });
+    // Al caducar la ventana vuelve a dejar pasar.
+    expect((await attemptLimit('k', rule, new Date(now.getTime() + 10 * MIN))).limited).toBe(false);
+  });
+
   it('se puede restar un intento, sin bajar de cero', async () => {
     await consumeLimit('k', rule, now);
     await decrementLimit('k');
@@ -126,9 +139,11 @@ describe('contadores de intentos en MongoDB (T015)', () => {
     expect(indexes.find((i) => i.key.resetAt === 1)?.expireAfterSeconds).toBe(0);
   });
 
-  it('los límites del plan: 5 por cuenta y 20 por IP cada 15 min; 200 invitaciones al día', () => {
+  it('los límites: 5 por cuenta y 60 por IP cada 15 min; 200 invitaciones al día', () => {
     expect(RATE_LIMITS.loginAccount).toEqual({ limit: 5, windowMs: 15 * MIN });
-    expect(RATE_LIMITS.loginIp).toEqual({ limit: 20, windowMs: 15 * MIN });
+    // Holgado porque el centro entero puede compartir una IP pública (T038).
+    expect(RATE_LIMITS.loginIp).toEqual({ limit: 60, windowMs: 15 * MIN });
+    expect(RATE_LIMITS.apiRequestsPerIp).toEqual({ limit: 600, windowMs: MIN });
     expect(RATE_LIMITS.invitationsPerTeacher).toEqual({ limit: 200, windowMs: 24 * 60 * MIN });
   });
 });
@@ -209,9 +224,11 @@ describe('login (T011)', () => {
     ).resolves.toBeDefined();
   });
 
-  it('bloquea la IP tras 20 fallos con cuentas distintas; otra IP sigue pudiendo entrar', async () => {
+  it('bloquea la IP tras agotar sus fallos con cuentas distintas; otra IP sigue entrando', async () => {
     await newUser();
-    for (let i = 0; i < 20; i++) await loginError({ email: `prueba${String(i)}@alu.edu.gva.es` });
+    for (let i = 0; i < RATE_LIMITS.loginIp.limit; i++) {
+      await loginError({ email: `prueba${String(i)}@alu.edu.gva.es` });
+    }
 
     expect((await loginError({})).code).toBe('TOO_MANY_ATTEMPTS');
     await expect(
@@ -220,6 +237,31 @@ describe('login (T011)', () => {
         { pepper: PEPPER, now: at(0) },
       ),
     ).resolves.toBeDefined();
+  });
+
+  it('intentos simultáneos no se saltan el límite (T038)', async () => {
+    await newUser();
+    const attempts = 12;
+    const errors = await Promise.all(
+      Array.from({ length: attempts }, () => loginError({ password: 'mal' })),
+    );
+    const codes = errors.map((e) => e.code);
+    // Solo se llegan a comprobar 5 contraseñas; el resto, 429 sin mirarla.
+    expect(codes.filter((c) => c === 'INVALID_CREDENTIALS')).toHaveLength(
+      RATE_LIMITS.loginAccount.limit,
+    );
+    expect(codes.filter((c) => c === 'TOO_MANY_ATTEMPTS')).toHaveLength(
+      attempts - RATE_LIMITS.loginAccount.limit,
+    );
+  });
+
+  it('los aciertos no gastan intentos de la IP', async () => {
+    await newUser();
+    for (let i = 0; i < 3; i++) {
+      await login({ email: EMAIL, password: PASSWORD, ip: IP }, { pepper: PEPPER, now: at(0) });
+    }
+    const keys = loginLimitKeys(EMAIL, IP, PEPPER);
+    expect((await RateLimit.findOne({ key: keys.ip }).lean())?.count).toBe(0);
   });
 
   it('los contadores no guardan correos ni IPs en claro', async () => {
