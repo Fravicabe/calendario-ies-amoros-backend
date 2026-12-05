@@ -1,4 +1,4 @@
-import { trusted, type Types } from 'mongoose';
+import { trusted, Types } from 'mongoose';
 import { AppError } from '../../lib/errors.js';
 import { toObjectIds } from '../../lib/ids.js';
 import { eq } from '../../lib/mongo.js';
@@ -33,8 +33,9 @@ export async function listSubjects(query: {
 }): Promise<Page<SubjectResponse>> {
   const filter = {
     ...(query.academicYear ? { academicYear: eq(query.academicYear) } : {}),
-    ...(query.courseId ? { courseIds: eq(query.courseId) } : {}),
-    ...(query.teacherId ? { teacherIds: eq(query.teacherId) } : {}),
+    // Se convierten a ObjectId: nunca pueden llegar como objeto con operadores.
+    ...(query.courseId ? { courseIds: new Types.ObjectId(query.courseId) } : {}),
+    ...(query.teacherId ? { teacherIds: new Types.ObjectId(query.teacherId) } : {}),
     ...afterCursor(query.cursor),
   };
   const docs = await Subject.find(filter)
