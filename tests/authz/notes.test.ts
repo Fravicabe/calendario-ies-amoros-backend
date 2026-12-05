@@ -159,6 +159,11 @@ describe('notas del grupo (P6)', () => {
     expect(allowed('entry:read', groupNote({ hidden: true }))).toEqual(['delegada', ...dawStaff]);
   });
 
+  it('con datos incoherentes (privada o sin curso), solo la ve quien la escribió', () => {
+    expect(allowed('entry:read', groupNote({ visibility: 'private' }))).toEqual(['delegada']);
+    expect(allowed('entry:read', groupNote({ courseId: undefined }))).toEqual(['delegada']);
+  });
+
   it('ocultarla: solo el profesorado del curso; la autora no', () => {
     expect(allowed('entry:hide', groupNote())).toEqual(dawStaff);
     expect(allowed('entry:hide', groupNote({ hidden: true }))).toEqual(dawStaff);
