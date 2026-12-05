@@ -40,7 +40,7 @@ flowchart LR
 | III. Tests y CI | TDD por tarea; cobertura global mínima del 80 % y del 100 % en `src/auth` y `src/authz`; CI obligatorio en `main` mediante ruleset. | Cumple |
 | IV. Calidad | TypeScript estricto, ESLint y Prettier, Conventional Commits, `release-please` para versiones y `CHANGELOG`. | Cumple |
 | V. Accesibilidad | Corresponde al frontend; la API devuelve códigos de error estables para que la interfaz los traduzca. | No aplica |
-| VI. Coste cero | Vercel Hobby, Atlas gratuito y correo en plan gratuito. Ver la pregunta abierta sobre el correo. | Cumple con una pregunta abierta |
+| VI. Coste cero | Vercel Hobby, Atlas gratuito y correo con una cuenta de Gmail gratuita. | Cumple |
 | VII. La especificación manda | Cada requisito RF y escenario tiene al menos un test que lo nombra. | Cumple |
 
 ## Seguridad en detalle
@@ -119,10 +119,10 @@ Cada módulo contiene `routes.ts`, `schemas.ts` (Zod), `service.ts` y `model.ts`
 6. **Notas**: personales y del grupo (P5, P6).
 7. **iCal** (RF-06) y cierre: rendimiento, revisión de seguridad completa y documentación.
 
-## Preguntas abiertas
+## Decisiones confirmadas por el usuario (2026-12-05)
 
-1. **Correo de las invitaciones.** Los servicios gratuitos como Resend solo envían a cualquier destinatario si se verifica un dominio propio, y un dominio cuesta unos 10 € al año. Propuesta: empezar con una cuenta de Gmail dedicada al proyecto y envío SMTP con contraseña de aplicación (gratis, con un límite diario de Gmail del orden de cientos de correos, a confirmar), y pasar a un dominio propio si el centro cede un subdominio. Mientras tanto, el profesor también podrá copiar el enlace de invitación o mostrar un código QR.
-2. **Duración de las sesiones del alumnado.** Propuesta: 30 días con 7 de inactividad, para que no tengan que entrar cada día desde el móvil. Es más permisivo que ASVS nivel 2, que pide 12 horas; se aplica solo al alumnado, que no puede modificar datos de otros.
+1. **Correo de las invitaciones**: opción gratuita. Se usa una cuenta de Gmail dedicada al proyecto con envío SMTP y contraseña de aplicación, detrás de la interfaz `Mailer` para poder cambiar de proveedor si más adelante hay dominio propio. El profesor también puede copiar el enlace de invitación o mostrar un código QR.
+2. **Duración de las sesiones**: alumnado 30 días con 7 de inactividad; profesorado y administración 12 horas con 30 minutos de inactividad.
 
 ## Seguimiento de complejidad
 

@@ -36,7 +36,7 @@ Fecha de la investigación: 2026-12-05. Cada decisión indica lo elegido, por qu
 
 **Situación**: Resend ofrece 3.000 correos al mes y 100 al día gratis ([precios](https://resend.com/pricing)), pero exige verificar un dominio propio para enviar a cualquier destinatario.
 **Propuesta**: Gmail dedicado con SMTP y contraseña de aplicación mediante Nodemailer, detrás de una interfaz `Mailer` que permite cambiar de proveedor sin tocar el resto del código. Si se superase el límite diario, las invitaciones quedan en cola y un cron diario las envía.
-**Pendiente**: confirmar con el usuario (pregunta abierta 1 del plan).
+**Confirmado** por el usuario el 2026-12-05: opción gratuita.
 
 ## 7. Versión de Node.js
 
