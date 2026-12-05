@@ -1,4 +1,5 @@
 import express, { type Router } from 'express';
+import rateLimit from 'express-rate-limit';
 import { authorize, getActor } from '../../authz/index.js';
 import { parseIdParam } from '../../lib/ids.js';
 import { pageQuery } from '../../lib/pagination.js';
@@ -10,6 +11,12 @@ import { admitStudents, listCourseStudents, removeStudent, resendInvitation } fr
 
 export function createEnrollmentsRouter(deps: InvitationDeps): Router {
   const router = express.Router();
+  const enrollmentsRateLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 100,
+  });
+
+  router.use(enrollmentsRateLimiter);
 
   router.get('/courses/:id/students', async (req, res) => {
     const courseId = parseIdParam(req.params.id, 'COURSE_NOT_FOUND');
