@@ -12,6 +12,10 @@ const invitationSchema = new Schema(
     expiresAt: { type: Date, required: true },
     usedAt: { type: Date },
     sentAt: { type: Date },
+    // Envíos por correo fallidos seguidos (esta invitación y las que la precedieron).
+    sendFailures: { type: Number, min: 0, default: 0 },
+    // El cron diario ya volvió a intentarlo con una invitación nueva.
+    retriedAt: { type: Date },
   },
   { timestamps: true },
 );

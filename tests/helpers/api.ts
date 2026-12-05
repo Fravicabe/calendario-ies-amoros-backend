@@ -15,6 +15,7 @@ import { createApiRouter, type ApiDeps } from '../../src/routes.js';
 // Solo datos inventados.
 export const ORIGIN = 'https://calendario.example.test';
 export const PEPPER = 'p'.repeat(32);
+export const CRON_SECRET = 'c'.repeat(32);
 export const YEAR = '2026-2027';
 
 /** App completa con correo en memoria y sin llamadas a HIBP. */
@@ -23,6 +24,7 @@ export function buildApi(overrides: Partial<ApiDeps> = {}) {
   const deps: ApiDeps = {
     pepper: PEPPER,
     appOrigin: ORIGIN,
+    cronSecret: CRON_SECRET,
     fetch: vi.fn<typeof fetch>(() => Promise.resolve(new Response(''))),
     logger: { warn: vi.fn() },
     mailer,

@@ -34,6 +34,7 @@ const app = createApp({
   extraRoutes: createApiRouter({
     pepper: 'p'.repeat(32),
     appOrigin: ORIGIN,
+    cronSecret: 'c'.repeat(32),
     fetch: hibp,
     logger: { warn: vi.fn() },
     mailer: new MemoryMailer(),

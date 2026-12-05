@@ -5,6 +5,7 @@ import { MemoryMailer } from '../../src/lib/mailer.js';
 import { createCoursesRouter } from '../../src/modules/courses/routes.js';
 import { createEnrollmentsRouter } from '../../src/modules/enrollments/routes.js';
 import { createEntriesRouter } from '../../src/modules/entries/routes.js';
+import { createCronRouter } from '../../src/modules/cron/routes.js';
 import { createIcalRouter } from '../../src/modules/ical/routes.js';
 import { createWorkloadRouter } from '../../src/modules/workload/routes.js';
 import { createSchoolCalendarRouter } from '../../src/modules/school-calendar/routes.js';
@@ -67,6 +68,7 @@ describe('contrato OpenAPI (T018)', () => {
       createEntriesRouter(),
       createWorkloadRouter(),
       createIcalRouter(invitationDeps),
+      createCronRouter({ ...invitationDeps, cronSecret: 'c'.repeat(32) }),
     ];
     const documentedPaths = [
       '/courses',
@@ -78,6 +80,7 @@ describe('contrato OpenAPI (T018)', () => {
       '/calendar',
       '/entries',
       '/ical/',
+      '/cron/',
     ].flatMap(documented);
     expect(documentedPaths.sort()).toEqual(routers.flatMap(routesOf).sort());
   });
