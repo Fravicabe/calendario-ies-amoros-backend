@@ -8,6 +8,8 @@ import {
 } from '../../openapi/common.js';
 import {
   academicYearParams,
+  addNonLectiveDayBody,
+  dayParams,
   replaceSchoolCalendarBody,
   schoolCalendarQuery,
   schoolCalendarResponse,
@@ -56,6 +58,35 @@ export function registerSchoolCalendarPaths(registry: OpenAPIRegistry): void {
     responses: {
       200: json('Calendario actualizado.', schoolCalendarResponse),
       ...errorResponses(400, 401, 403, 404),
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/school-calendar/{academicYear}/days',
+    tags,
+    summary: 'Añade un día no lectivo suelto (profesorado y administración)',
+    description: 'Queda como `manual` y se puede deshacer. Fuera del año: `OUT_OF_ACADEMIC_YEAR`.',
+    security: SESSION_AND_CSRF,
+    request: { params: academicYearParams, ...jsonBody(addNonLectiveDayBody) },
+    responses: {
+      201: json('Calendario con el día añadido.', schoolCalendarResponse),
+      ...errorResponses(400, 401, 403, 404),
+    },
+  });
+
+  registry.registerPath({
+    method: 'delete',
+    path: '/school-calendar/{academicYear}/days/{dayId}',
+    tags,
+    summary: 'Quita un día no lectivo (profesorado y administración)',
+    description:
+      'Los días oficiales solo los quita la administración (`OFFICIAL_DAY`). No existe: `DAY_NOT_FOUND`.',
+    security: SESSION_AND_CSRF,
+    request: { params: dayParams },
+    responses: {
+      200: json('Calendario sin ese día.', schoolCalendarResponse),
+      ...errorResponses(401, 403, 404),
     },
   });
 

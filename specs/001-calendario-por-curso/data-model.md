@@ -107,7 +107,7 @@ Uno por curso académico.
 | --- | --- | --- |
 | `academicYear` | string | `2026-2027`. Único. |
 | `startDate`, `endDate` | string | Primer y último día lectivo, `YYYY-MM-DD`. |
-| `nonLectiveDays` | objeto[] | `{ from, to, name: {es, ca, en}, scope, source }`. `to` es igual a `from` si es un solo día. `scope`: `national`, `regional`, `local`, `school`. `source`: `official` (precargado) o `manual`. `reference`: enlace a la fuente (opcional). |
+| `nonLectiveDays` | objeto[] | `{ _id, from, to, name: {es, ca, en}, scope, source, createdBy }`. Cada día tiene `_id` para poder quitarlo suelto; `createdBy` es quien añadió un día manual. `to` es igual a `from` si es un solo día. `scope`: `national`, `regional`, `local`, `school`. `source`: `official` (precargado) o `manual`. `reference`: enlace a la fuente (opcional). |
 
 Cada cambio guarda una copia del estado anterior en `school_calendar_history` para poder deshacerlo. Las fechas oficiales precargadas viven en `src/modules/school-calendar/official/` (un archivo por curso académico, con la fuente de cada fecha).
 

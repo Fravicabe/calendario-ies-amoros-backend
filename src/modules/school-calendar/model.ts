@@ -27,8 +27,10 @@ const nonLectiveDaySchema = new Schema(
     // `official`: precargado desde la fuente oficial; `manual`: lo añadió la administración.
     source: { type: String, enum: DAY_SOURCES, required: true },
     reference: { type: String, maxlength: 500 },
+    // Quién añadió un día manual (profesorado o administración).
+    createdBy: { type: Schema.Types.ObjectId, ref: 'User' },
   },
-  { _id: false },
+  // Cada día tiene su `_id` para poder quitarlo suelto.
 );
 
 const schoolCalendarFields = {

@@ -1,22 +1,25 @@
-import type { Types } from 'mongoose';
+import { Types, trusted } from 'mongoose';
 import { academicYearBounds } from '../../lib/dates.js';
 import { AppError } from '../../lib/errors.js';
 import { eq, isDuplicateKeyError } from '../../lib/mongo.js';
 import { SchoolCalendar, SchoolCalendarVersion, type DaySource, type Scope } from './model.js';
 import { OFFICIAL_CALENDARS, type OfficialCalendar } from './official/index.js';
 import type {
+  AddNonLectiveDayInput,
   NonLectiveDay,
   ReplaceSchoolCalendarInput,
   SchoolCalendarResponse,
 } from './schemas.js';
 
 interface StoredDay {
+  _id?: Types.ObjectId;
   from: string;
   to: string;
   name?: { es: string; ca?: string | null | undefined; en?: string | null | undefined } | null;
   scope: Scope;
   source: DaySource;
   reference?: string | null | undefined;
+  createdBy?: Types.ObjectId | null | undefined;
 }
 
 interface CalendarContent {
@@ -34,6 +37,7 @@ const notFound = () =>
 
 function toDay(d: StoredDay): NonLectiveDay {
   return {
+    id: d._id?.toString() ?? '',
     from: d.from,
     to: d.to,
     name: {
@@ -129,13 +133,8 @@ async function saveWithHistory(
 }
 
 /** Todas las fechas deben caer entre el 1 de septiembre y el 31 de agosto del año académico. */
-function assertInsideYear(academicYear: string, input: ReplaceSchoolCalendarInput): void {
+function assertInsideYear(academicYear: string, dates: readonly string[]): void {
   const { first, last } = academicYearBounds(academicYear);
-  const dates = [
-    input.startDate,
-    input.endDate,
-    ...input.nonLectiveDays.flatMap((d) => [d.from, d.to ?? d.from]),
-  ];
   if (dates.some((d) => d < first || d > last)) {
     throw new AppError(
       400,
@@ -152,7 +151,11 @@ export async function replaceSchoolCalendar(
   changedBy: Types.ObjectId,
   now: Date = new Date(),
 ): Promise<SchoolCalendarResponse> {
-  assertInsideYear(academicYear, input);
+  assertInsideYear(academicYear, [
+    input.startDate,
+    input.endDate,
+    ...input.nonLectiveDays.flatMap((d) => [d.from, d.to ?? d.from]),
+  ]);
   return saveWithHistory(
     academicYear,
     {
@@ -227,5 +230,89 @@ export async function undoSchoolCalendar(
     },
     { upsert: true },
   );
+  return respond(academicYear);
+}
+
+/** Guarda en el historial cómo estaba el calendario justo antes de un cambio atómico. */
+async function recordVersion(
+  academicYear: string,
+  before: CalendarContent,
+  changedBy: Types.ObjectId,
+  now: Date,
+): Promise<void> {
+  await SchoolCalendarVersion.create({
+    academicYear,
+    previous: {
+      startDate: before.startDate,
+      endDate: before.endDate,
+      nonLectiveDays: before.nonLectiveDays,
+    },
+    changedBy,
+    at: now,
+  });
+}
+
+const dayNotFound = () =>
+  new AppError(404, 'DAY_NOT_FOUND', 'Ese día no está en el calendario escolar');
+
+/**
+ * Añade un día no lectivo suelto (`manual`), por ejemplo un día de libre disposición.
+ * Lo puede hacer el profesorado o la administración; queda en el historial.
+ * Es atómico (`$push`): si dos personas añaden días a la vez, se guardan los dos.
+ */
+export async function addNonLectiveDay(
+  academicYear: string,
+  input: AddNonLectiveDayInput,
+  createdBy: Types.ObjectId,
+  now: Date = new Date(),
+): Promise<SchoolCalendarResponse> {
+  const to = input.to ?? input.from;
+  assertInsideYear(academicYear, [input.from, to]);
+  // Si aún no existe y hay datos oficiales, se crea; si no hay nada, 404.
+  await getSchoolCalendar(academicYear);
+  const day = { _id: new Types.ObjectId(), ...input, to, source: 'manual', createdBy };
+  const before = await SchoolCalendar.findOneAndUpdate(
+    { academicYear: eq(academicYear) },
+    {
+      $push: { nonLectiveDays: { $each: [day], $sort: { from: 1 } } },
+      $set: { updatedBy: createdBy },
+    },
+    { runValidators: true, returnDocument: 'before' },
+  ).lean();
+  if (!before) throw notFound();
+  await recordVersion(academicYear, before, createdBy, now);
+  return respond(academicYear);
+}
+
+/**
+ * Quita un día no lectivo. Los días oficiales solo los quita la administración, para que
+ * nadie borre por error unas vacaciones; los manuales, también el profesorado.
+ * Es atómico (`$pull`), igual que añadir.
+ */
+export async function removeNonLectiveDay(
+  academicYear: string,
+  dayId: Types.ObjectId,
+  actor: { id: Types.ObjectId; canRemoveOfficial: boolean },
+  now: Date = new Date(),
+): Promise<SchoolCalendarResponse> {
+  const removable = actor.canRemoveOfficial ? { _id: dayId } : { _id: dayId, source: 'manual' };
+  const before = await SchoolCalendar.findOneAndUpdate(
+    { academicYear: eq(academicYear), nonLectiveDays: trusted({ $elemMatch: removable }) },
+    { $pull: { nonLectiveDays: { _id: dayId } }, $set: { updatedBy: actor.id } },
+    { returnDocument: 'before' },
+  ).lean();
+  if (!before) {
+    const exists = await SchoolCalendar.exists({
+      academicYear: eq(academicYear),
+      'nonLectiveDays._id': dayId,
+    });
+    if (!exists) throw dayNotFound();
+    throw new AppError(
+      403,
+      'OFFICIAL_DAY',
+      'Los días oficiales solo los puede quitar la administración',
+    );
+  }
+  await recordVersion(academicYear, before, actor.id, now);
   return respond(academicYear);
 }

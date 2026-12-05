@@ -18,6 +18,7 @@ export type GlobalAction =
   | 'settings:update'
   | 'schoolCalendar:read'
   | 'schoolCalendar:update'
+  | 'schoolCalendar:editDays'
   | 'ical:manage';
 
 /** Acciones sobre un curso concreto. */
@@ -74,6 +75,8 @@ const isCourseMember = (actor: Actor, courseId: string) =>
 function canGlobal(actor: Actor, action: GlobalAction): boolean {
   if (ADMIN_ONLY.has(action)) return actor.role === 'admin';
   if (action === 'course:list' || action === 'subject:list') return actor.role !== 'student';
+  // Añadir o quitar días no lectivos sueltos: profesorado y administración.
+  if (action === 'schoolCalendar:editDays') return actor.role !== 'student';
   // schoolCalendar:read e ical:manage: cualquier usuario con sesión.
   return true;
 }

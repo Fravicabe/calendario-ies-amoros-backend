@@ -15,6 +15,7 @@ const official = OFFICIAL_CALENDARS.get(YEAR);
 if (!official) throw new Error('Falta el calendario oficial 2026-2027');
 
 interface Day {
+  id: string;
   from: string;
   to: string;
   name: { es: string; ca?: string; en?: string };
@@ -98,7 +99,9 @@ describe('PUT /school-calendar/:academicYear', () => {
     const res = await admin.put(`/school-calendar/${YEAR}`, replacement);
     expect(res.status).toBe(200);
     const body = res.body as CalendarBody;
-    expect(body.nonLectiveDays).toEqual([{ ...ownDay, to: ownDay.from, source: 'manual' }]);
+    expect(body.nonLectiveDays).toEqual([
+      { ...ownDay, id: expect.any(String) as string, to: ownDay.from, source: 'manual' },
+    ]);
     expect(body.canUndo).toBe(true);
 
     const undone = await admin.post(`/school-calendar/${YEAR}/undo`);
@@ -201,5 +204,137 @@ describe('POST /school-calendar/:academicYear/import', () => {
     const res = await admin.post('/school-calendar/2030-2031/import');
     expect(res.status).toBe(404);
     expect(errorOf(res).code).toBe('OFFICIAL_CALENDAR_NOT_FOUND');
+  });
+});
+
+describe('días sueltos: /school-calendar/:academicYear/days', () => {
+  const extraDay = {
+    from: '2027-02-15',
+    to: '2027-02-16',
+    name: { es: 'Días de libre disposición' },
+    scope: 'school',
+  };
+  const officialDay = (body: CalendarBody) => {
+    const day = body.nonLectiveDays.find((d) => d.source === 'official');
+    if (!day) throw new Error('Falta un día oficial');
+    return day;
+  };
+
+  it('el profesorado añade un día manual y lo puede quitar; queda en el historial', async () => {
+    const teacher = await clientFor(app, await newUser('teacher'));
+    const added = await teacher.post(`/school-calendar/${YEAR}/days`, extraDay);
+    expect(added.status).toBe(201);
+    const body = added.body as CalendarBody;
+    const day = body.nonLectiveDays.find((d) => d.from === extraDay.from);
+    expect(day).toMatchObject({ ...extraDay, source: 'manual', id: expect.any(String) as string });
+    expect(body.nonLectiveDays).toHaveLength(official.nonLectiveDays.length + 1);
+    // Ordenados por fecha.
+    const froms = body.nonLectiveDays.map((d) => d.from);
+    expect(froms).toEqual([...froms].sort());
+    expect(body.canUndo).toBe(true);
+
+    const removed = await teacher.delete(`/school-calendar/${YEAR}/days/${day?.id ?? ''}`);
+    expect(removed.status).toBe(200);
+    expect((removed.body as CalendarBody).nonLectiveDays).toHaveLength(
+      official.nonLectiveDays.length,
+    );
+    expect(await SchoolCalendarVersion.countDocuments({ academicYear: YEAR })).toBe(2);
+
+    // La administración puede deshacer el borrado y el día vuelve con el mismo id.
+    const undone = await (await asAdmin()).post(`/school-calendar/${YEAR}/undo`);
+    expect((undone.body as CalendarBody).nonLectiveDays.map((d) => d.id)).toContain(day?.id);
+  });
+
+  it('un solo día: `to` es igual que `from`', async () => {
+    const teacher = await clientFor(app, await newUser('teacher'));
+    const res = await teacher.post(`/school-calendar/${YEAR}/days`, {
+      ...extraDay,
+      to: undefined,
+    });
+    expect(res.status).toBe(201);
+    expect((res.body as CalendarBody).nonLectiveDays).toContainEqual(
+      expect.objectContaining({ from: extraDay.from, to: extraDay.from }),
+    );
+  });
+
+  it('dos días añadidos a la vez se guardan los dos', async () => {
+    const teacher = await clientFor(app, await newUser('teacher'));
+    await teacher.get(`/school-calendar?academicYear=${YEAR}`);
+    await Promise.all([
+      teacher.post(`/school-calendar/${YEAR}/days`, extraDay),
+      teacher.post(`/school-calendar/${YEAR}/days`, {
+        ...extraDay,
+        from: '2027-05-03',
+        to: undefined,
+      }),
+    ]);
+    const calendar = await SchoolCalendar.findOne({ academicYear: YEAR }).lean();
+    expect(calendar?.nonLectiveDays).toHaveLength(official.nonLectiveDays.length + 2);
+  });
+
+  it('un día oficial solo lo quita la administración → 403 OFFICIAL_DAY', async () => {
+    const teacher = await clientFor(app, await newUser('teacher'));
+    const calendar = (await teacher.get(`/school-calendar?academicYear=${YEAR}`))
+      .body as CalendarBody;
+    const day = officialDay(calendar);
+
+    const denied = await teacher.delete(`/school-calendar/${YEAR}/days/${day.id}`);
+    expect(denied.status).toBe(403);
+    expect(errorOf(denied).code).toBe('OFFICIAL_DAY');
+
+    const admin = await asAdmin();
+    const removed = await admin.delete(`/school-calendar/${YEAR}/days/${day.id}`);
+    expect(removed.status).toBe(200);
+    expect((removed.body as CalendarBody).nonLectiveDays.map((d) => d.id)).not.toContain(day.id);
+  });
+
+  it('el alumnado no añade ni quita días → 403', async () => {
+    const admin = await asAdmin();
+    const calendar = (await admin.get(`/school-calendar?academicYear=${YEAR}`))
+      .body as CalendarBody;
+    const student = await clientFor(app, await newUser('student'));
+    expect((await student.post(`/school-calendar/${YEAR}/days`, extraDay)).status).toBe(403);
+    expect(
+      (await student.delete(`/school-calendar/${YEAR}/days/${officialDay(calendar).id}`)).status,
+    ).toBe(403);
+    expect(await SchoolCalendarVersion.countDocuments()).toBe(0);
+  });
+
+  it('día inexistente o id mal escrito → 404 DAY_NOT_FOUND', async () => {
+    const admin = await asAdmin();
+    await admin.get(`/school-calendar?academicYear=${YEAR}`);
+    for (const id of ['665f1c2a9b1e8a0012345678', 'no-es-un-id']) {
+      const res = await admin.delete(`/school-calendar/${YEAR}/days/${id}`);
+      expect(res.status).toBe(404);
+      expect(errorOf(res).code).toBe('DAY_NOT_FOUND');
+    }
+  });
+
+  it('datos no válidos → 400; curso sin calendario → 404', async () => {
+    const teacher = await clientFor(app, await newUser('teacher'));
+    const outside = await teacher.post(`/school-calendar/${YEAR}/days`, {
+      ...extraDay,
+      from: '2027-09-10',
+      to: undefined,
+    });
+    expect(outside.status).toBe(400);
+    expect(errorOf(outside).code).toBe('OUT_OF_ACADEMIC_YEAR');
+    const reversed = await teacher.post(`/school-calendar/${YEAR}/days`, {
+      ...extraDay,
+      to: '2027-02-01',
+    });
+    expect(reversed.status).toBe(400);
+    const official = await teacher.post(`/school-calendar/${YEAR}/days`, {
+      ...extraDay,
+      source: 'official',
+    });
+    expect(official.status).toBe(400);
+    const missing = await teacher.post('/school-calendar/2030-2031/days', {
+      ...extraDay,
+      from: '2031-02-15',
+      to: undefined,
+    });
+    expect(missing.status).toBe(404);
+    expect(errorOf(missing).code).toBe('SCHOOL_CALENDAR_NOT_FOUND');
   });
 });

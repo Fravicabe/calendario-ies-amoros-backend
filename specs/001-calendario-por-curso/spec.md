@@ -78,12 +78,12 @@ Como jefe de estudios, aunque no maneje mucho la tecnología, quiero configurar 
 4. Ajustes disponibles: límite de exámenes por semana (3 por defecto), exámenes por día (2), exámenes y entregas juntos por día (3), y préstamos activos de Legado por alumno (3).
 5. En el mismo panel, una pantalla "Calendario escolar" donde se revisan y corrigen las fechas de P8.
 
-### P8. Calendario escolar y festivos (todos los roles; edita la administración)
+### P8. Calendario escolar y festivos (todos los roles; editan profesorado y administración)
 
 Como alumno o profesor de Villena, quiero ver en el calendario los festivos y las vacaciones escolares, para no planificar nada en días sin clase.
 
 1. El calendario muestra de forma distinta los días no lectivos: festivos nacionales y autonómicos, festivos locales de Villena, vacaciones de Navidad y de Pascua, y los días de libre disposición del municipio o del centro. Cada uno lleva su nombre escrito, no solo un color.
-2. Cada curso académico trae precargadas las fechas oficiales de la Comunitat Valenciana y de Villena. La administración las revisa y puede añadir, cambiar o quitar días, por ejemplo los días de libre disposición que decida el centro.
+2. Cada curso académico trae precargadas las fechas oficiales de la Comunitat Valenciana y de Villena. La administración las revisa y puede añadir, cambiar o quitar días, por ejemplo los días de libre disposición que decida el centro. El profesorado también puede añadir días no lectivos y quitar los que se añadieron a mano; los días oficiales solo los quita la administración, para que nadie borre unas vacaciones por error.
 3. Si un profesor crea un examen o una entrega en un día no lectivo, el sistema avisa antes de guardar. El aviso no impide guardar, porque una entrega puede vencer en un fin de semana.
 4. Los fines de semana y los días no lectivos no cuentan al calcular la carga (P3). Las semanas se muestran del lunes al viernes, con los días no lectivos marcados.
 5. Un día no lectivo puede tener eventos, pero no suma al recuento de carga.

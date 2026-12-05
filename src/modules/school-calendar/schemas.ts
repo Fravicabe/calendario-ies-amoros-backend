@@ -1,4 +1,5 @@
 import { isIsoDate } from '../../lib/dates.js';
+import { objectIdSchema } from '../../lib/ids.js';
 import { z } from '../../lib/zod.js';
 import { academicYearSchema } from '../courses/schemas.js';
 import { DAY_SOURCES, SCOPES } from './model.js';
@@ -30,6 +31,7 @@ const nonLectiveDayInput = z
 
 export const nonLectiveDay = z
   .object({
+    id: z.string(),
     from: z.string(),
     to: z.string(),
     name: z.object({ es: z.string(), ca: z.string().optional(), en: z.string().optional() }),
@@ -56,6 +58,27 @@ export const schoolCalendarQuery = z.object({
 export const academicYearParams = z.object({
   academicYear: academicYearSchema.openapi({ param: { name: 'academicYear', in: 'path' } }),
 });
+
+/** Un día suelto añadido por profesorado o administración: siempre `manual`. */
+export const addNonLectiveDayBody = z
+  .strictObject({
+    from: isoDate,
+    to: isoDate.optional(),
+    name,
+    scope: z.enum(SCOPES),
+    reference: z
+      .url({ protocol: /^https$/ })
+      .max(500)
+      .optional(),
+  })
+  .refine((d) => d.to === undefined || d.from <= d.to, { error: 'El final va antes del inicio' })
+  .openapi('AddNonLectiveDayRequest');
+
+export const dayParams = academicYearParams.extend({
+  dayId: objectIdSchema.openapi({ param: { name: 'dayId', in: 'path' } }),
+});
+
+export type AddNonLectiveDayInput = z.infer<typeof addNonLectiveDayBody>;
 
 export const replaceSchoolCalendarBody = z
   .strictObject({

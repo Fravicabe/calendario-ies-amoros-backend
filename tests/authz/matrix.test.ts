@@ -92,6 +92,7 @@ const MATRIX: [string, Check, Name[]][] = [
   ['cambiar calendario escolar', { action: 'schoolCalendar:update' }, ['admin']],
   ['listar cursos', { action: 'course:list' }, STAFF],
   ['listar asignaturas', { action: 'subject:list' }, STAFF],
+  ['añadir o quitar días no lectivos', { action: 'schoolCalendar:editDays' }, STAFF],
   ['ver calendario escolar', { action: 'schoolCalendar:read' }, ALL],
   ['gestionar enlace iCal', { action: 'ical:manage' }, ALL],
   // Curso
