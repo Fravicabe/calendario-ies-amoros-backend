@@ -1,0 +1,12 @@
+export { deriveActor, subjectKey, type Actor, type ActorData } from './actor.js';
+export {
+  authorize,
+  can,
+  type Check,
+  type CourseAction,
+  type EntryRef,
+  type EntryType,
+  type GlobalAction,
+  type NewEntry,
+  type Visibility,
+} from './can.js';
