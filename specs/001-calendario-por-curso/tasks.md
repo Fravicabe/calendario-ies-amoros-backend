@@ -18,7 +18,7 @@ description: "Tareas del backend para la especificación 001"
 - [x] T005 🆂 `src/config/env.ts`: validar variables de entorno con Zod y fallar al arrancar si falta alguna; crear `.env.example` sin valores reales.
 - [x] T006 🅾 `src/app.ts`, `src/server.ts` y `vercel.json`: app Express 5 exportable, Helmet con CSP estricta, manejador de errores con la forma `{ error: { code, message } }`, logger `pino` con redacción de datos sensibles.
 - [ ] T007 🆂 Desplegar a Vercel (proyecto del usuario) con una ruta `/api/v1/health` y variables de entorno en Vercel y Atlas. **Requiere acciones del usuario** (cuentas de Vercel y Atlas).
-- [ ] T008 [P] 🆂 `src/lib/db.ts`: conexión de Mongoose reutilizable entre invocaciones, con `sanitizeFilter` activado, y helper de tests con MongoDB en memoria.
+- [x] T008 [P] 🆂 `src/lib/db.ts`: conexión de Mongoose reutilizable entre invocaciones, con `sanitizeFilter` activado, y helper de tests con MongoDB en memoria.
 
 **Punto de control**: `main` despliega un servicio vacío con CI en verde.
 
