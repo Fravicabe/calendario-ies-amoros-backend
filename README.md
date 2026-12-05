@@ -31,6 +31,14 @@ La constitución y las especificaciones son idénticas en los dos repositorios; 
 - [001 · Calendario compartido por curso](specs/001-calendario-por-curso/spec.md)
 - [002 · Legado](specs/002-legado/spec.md) (pendiente de validar con el profesorado)
 
+## Desarrollo local
+
+1. `npm ci` e instala MongoDB en local (o usa Docker: `docker run -d -p 27017:27017 mongo`).
+2. Copia `.env.example` a `.env` y rellena los secretos.
+3. `npm run seed` carga un centro **inventado** (administración, profesorado, cursos y alumnado de prueba) y muestra la contraseña de las cuentas. Solo funciona contra una base de datos en `localhost`: se niega a ejecutarse contra Atlas o producción.
+4. `npm run dev` arranca la API en `http://localhost:3000`.
+5. `npm run openapi` genera el contrato `openapi.json`.
+
 ## Licencia
 
 Código visible públicamente, pero **todos los derechos reservados**. No se permite copiarlo, reutilizarlo ni desplegarlo sin permiso. Consulta [LICENSE](LICENSE).
