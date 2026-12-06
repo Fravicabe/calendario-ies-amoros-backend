@@ -24,7 +24,7 @@ export function registerEnrollmentPaths(registry: OpenAPIRegistry): void {
     method: 'get',
     path: '/courses/{id}/students',
     tags,
-    summary: 'Alumnado del curso (profesorado y tutor del curso)',
+    summary: 'Alumnado del curso (profesorado y tutor del curso, o administración)',
     security: SESSION_ONLY,
     request: { params: idParams, query: pageQuery },
     responses: {
@@ -37,7 +37,7 @@ export function registerEnrollmentPaths(registry: OpenAPIRegistry): void {
     method: 'post',
     path: '/courses/{id}/students',
     tags,
-    summary: 'Admite alumnos por correo (profesor que imparte en el curso)',
+    summary: 'Admite alumnos por correo (profesor que imparte en el curso, o administración)',
     description:
       'Hasta 100 correos. Responde con un resultado por correo: invitado, matriculado, ya matriculado o rechazado (con el motivo). Errores generales: `INVALID_SUBJECT`, `COURSE_ARCHIVED`.',
     security: SESSION_AND_CSRF,
@@ -52,7 +52,7 @@ export function registerEnrollmentPaths(registry: OpenAPIRegistry): void {
     method: 'delete',
     path: '/courses/{id}/students/{studentId}',
     tags,
-    summary: 'Retira a un alumno del curso (profesor que imparte en el curso)',
+    summary: 'Retira a un alumno del curso (profesor que imparte en el curso, o administración)',
     description: 'Pierde el acceso al instante. Si era delegado o subdelegado, deja de serlo.',
     security: SESSION_AND_CSRF,
     request: {

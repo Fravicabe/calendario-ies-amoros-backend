@@ -181,13 +181,23 @@ describe('POST /courses/:id/students', () => {
     expect(await Enrollment.countDocuments()).toBe(0);
   });
 
-  it('solo el profesorado que imparte en el curso; al resto, 404', async () => {
+  it('la administración también admite alumnos, aunque no haya profesorado', async () => {
+    const course = await newCourse('Curso de pruebas');
+    const admin = await clientFor(app, await newUser('admin'));
+    const path = `/courses/${course._id.toString()}/students`;
+    const res = await admin.post(path, { emails: [email(1)], locale: 'es' });
+    expect(res.status).toBe(200);
+    expect(await Enrollment.countDocuments({ courseId: course._id })).toBe(1);
+    expect((await admin.get(path)).status).toBe(200);
+  });
+
+  it('solo el profesorado que imparte en el curso y la administración; al resto, 404', async () => {
     const { course, path, client } = await setup();
     const tutorOnly = await newUser('teacher');
     await Course.updateOne({ _id: course._id }, { tutorId: tutorOnly._id });
     const student = await newUser('student');
     await enroll(student._id, course._id);
-    for (const user of [tutorOnly, student, await newUser('teacher'), await newUser('admin')]) {
+    for (const user of [tutorOnly, student, await newUser('teacher')]) {
       const other = await clientFor(app, user);
       expect((await other.post(path, { emails: [email(1)] })).status).toBe(404);
     }
