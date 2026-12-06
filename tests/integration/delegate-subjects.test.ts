@@ -11,7 +11,7 @@ import { clearTestDb, startTestDb, stopTestDb } from '../helpers/mongo.js';
 const { app } = buildApi();
 
 interface MeBody {
-  courses: { id: string; delegateSubjectIds: string[] }[];
+  courses: { id: string; delegateSubjects: { id: string; name: string }[] }[];
 }
 
 beforeAll(async () => {
@@ -81,10 +81,10 @@ describe('permiso del delegado por asignatura', () => {
     });
 
     const me = (await s.delegadaClient.get('/auth/me')).body as MeBody;
-    expect(me.courses[0]?.delegateSubjectIds).toEqual([s.prog.id]);
+    expect(me.courses[0]?.delegateSubjects).toEqual([{ id: s.prog.id, name: 'Programación' }]);
     // El resto del alumnado no lo ve.
     const other = (await s.alumno.get('/auth/me')).body as MeBody;
-    expect(other.courses[0]?.delegateSubjectIds).toEqual([]);
+    expect(other.courses[0]?.delegateSubjects).toEqual([]);
 
     expect((await s.profe.delete(permit(s.course.id, s.prog.id))).body).toEqual({
       subjectIds: [],

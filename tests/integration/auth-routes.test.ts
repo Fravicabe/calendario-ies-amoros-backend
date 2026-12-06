@@ -246,14 +246,14 @@ describe('GET /auth/me', () => {
         name: '1º DAW',
         academicYear: YEAR,
         roles: ['student', 'delegate'],
-        delegateSubjectIds: [],
+        delegateSubjects: [],
       },
       {
         id: String(b._id),
         name: '2º SMR',
         academicYear: YEAR,
         roles: ['student', 'subdelegate'],
-        delegateSubjectIds: [],
+        delegateSubjects: [],
       },
     ]);
   });
@@ -278,21 +278,21 @@ describe('GET /auth/me', () => {
         name: '1º ASIR',
         academicYear: YEAR,
         roles: ['teacher', 'tutor'],
-        delegateSubjectIds: [],
+        delegateSubjects: [],
       },
       {
         id: String(daw._id),
         name: '1º DAW',
         academicYear: YEAR,
         roles: ['teacher'],
-        delegateSubjectIds: [],
+        delegateSubjects: [],
       },
       {
         id: String(smr._id),
         name: '2º SMR',
         academicYear: YEAR,
         roles: ['tutor'],
-        delegateSubjectIds: [],
+        delegateSubjects: [],
       },
     ]);
   });
