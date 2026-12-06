@@ -18,6 +18,8 @@ export interface Actor {
   teachingSubjects: ReadonlySet<string>;
   /** Profesorado: cursos de los que es tutor. */
   tutorCourses: ReadonlySet<string>;
+  /** Profesorado con permiso de jefatura de estudios (P9): actúa como profesor de todos los cursos. */
+  headOfStudies: boolean;
 }
 
 /** Datos de la base de datos con los que se deriva el actor. */
@@ -39,7 +41,10 @@ export const subjectKey = (courseId: string, subjectId: string) => `${courseId}:
  * un alumno nunca será "profesor del curso" aunque un error en los datos lo pusiera en una
  * asignatura, y un profesor nunca será delegado.
  */
-export function deriveActor(user: { id: string; role: Role }, data: ActorData): Actor {
+export function deriveActor(
+  user: { id: string; role: Role; headOfStudies?: boolean | undefined },
+  data: ActorData,
+): Actor {
   const enrolled = new Set<string>();
   const delegate = new Set<string>();
   const teaching = new Set<string>();
@@ -73,5 +78,7 @@ export function deriveActor(user: { id: string; role: Role }, data: ActorData): 
     teachingCourses: teaching,
     teachingSubjects,
     tutorCourses: tutor,
+    // Solo un profesor puede tener jefatura, aunque los datos digan otra cosa.
+    headOfStudies: user.role === 'teacher' && user.headOfStudies === true,
   };
 }

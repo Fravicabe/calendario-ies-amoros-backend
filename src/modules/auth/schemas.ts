@@ -35,6 +35,10 @@ export const userResponse = z
     name: z.string(),
     email: z.string(),
     locale: z.enum(LOCALES),
+    headOfStudies: z.boolean().openapi({
+      description:
+        'Profesor con permiso de jefatura de estudios: usa el panel y ve todos los cursos.',
+    }),
   })
   .openapi('User');
 

@@ -15,6 +15,7 @@ import {
   newAdminResponse,
   newTeacherResponse,
   teacherPage,
+  teacherResponse,
 } from './schemas.js';
 
 const tags = ['Organización del centro'];
@@ -47,6 +48,26 @@ export function registerTeacherPaths(registry: OpenAPIRegistry): void {
       ...errorResponses(400, 401, 403, 409, 429),
     },
   });
+
+  for (const [method, summary] of [
+    ['put', 'Da el permiso de jefatura de estudios a un profesor (solo administración)'],
+    ['delete', 'Quita el permiso de jefatura de estudios a un profesor (solo administración)'],
+  ] as const) {
+    registry.registerPath({
+      method,
+      path: '/teachers/{id}/head-of-studies',
+      tags,
+      summary,
+      description:
+        'Puede haber varios profesores con jefatura. Un profesor desactivado o inexistente: 404. La jefatura no puede usar esta ruta (403).',
+      security: SESSION_AND_CSRF,
+      request: { params: idParams },
+      responses: {
+        200: json('Profesor actualizado.', teacherResponse),
+        ...errorResponses(401, 403, 404),
+      },
+    });
+  }
 
   registry.registerPath({
     method: 'get',

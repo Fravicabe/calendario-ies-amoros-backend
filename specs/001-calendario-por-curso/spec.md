@@ -10,7 +10,8 @@ La aplicación permite que alumnado y profesorado de un curso vean en un mismo c
 
 | Rol | Qué puede hacer |
 | --- | --- |
-| Administrador (jefatura de estudios) | Crea cursos, asignaturas y cuentas de profesor. Asigna profesores a asignaturas, nombra tutores y, si quiere, responsables de Legado. Mantiene el calendario escolar (festivos y vacaciones) y ajusta los límites desde un panel sencillo. |
+| Administración | Cuenta técnica de respaldo, casi sin uso diario. Tiene todo el panel por si falta jefatura y es la única que da o quita el permiso de jefatura y gestiona las cuentas de administración. |
+| Jefatura de estudios (profesor) | Profesor con el permiso de jefatura; puede haber uno o varios y cambia cuando cambia el puesto. Además de dar sus clases, usa el panel (cursos, asignaturas, profesorado, alumnado, calendario escolar, límites y estadísticas), ve el calendario, la carga y el historial de todos los cursos y publica y corrige entradas en cualquiera de ellos. |
 | Profesor | Admite alumnos por su correo del centro, los asigna a cursos y asignaturas, crea y edita entradas de sus asignaturas y ve la carga de sus cursos. |
 | Tutor (profesor) | Profesor con un curso asignado como tutoría (por ejemplo, el tutor de 1º DAW, que además imparte Bases de Datos allí y otras asignaturas en otros cursos). Nombra delegado y subdelegado y recibe y aprueba objetos de Legado. |
 | Alumno | Ve el calendario de sus cursos y añade notas personales que solo ve él. |
@@ -89,6 +90,17 @@ Como alumno o profesor de Villena, quiero ver en el calendario los festivos y la
 4. Los fines de semana y los días no lectivos no cuentan al calcular la carga (P3). Las semanas se muestran del lunes al viernes, con los días no lectivos marcados.
 5. Un día no lectivo puede tener eventos, pero no suma al recuento de carga.
 
+### P9. Jefatura de estudios como permiso de un profesor
+
+Como jefe de estudios, que además doy clase, quiero ver y ordenar el calendario de todo el centro con mi cuenta de profesor, y que el puesto pase a otra persona sin crear cuentas nuevas. La administración queda como cuenta de respaldo (decisión del usuario, 2026-12-06).
+
+1. La administración marca o desmarca a un profesor activo como jefatura. Puede haber uno o varios a la vez. Queda registrado quién lo hizo y cuándo. Al desmarcarlo, pierde el permiso en su siguiente petición.
+2. Jefatura usa el panel igual que la administración, salvo la gestión de cuentas de administración y del propio permiso de jefatura: así, una contraseña de jefatura robada no permite crear administradores.
+3. Jefatura ve el calendario de todos los cursos, con filtros por curso, asignatura y tipo (por ejemplo, los exámenes y entregas de Bases de Datos en 1º DAW). Ve también las notas «solo profesorado» y las ocultas, la carga y el historial de cualquier curso.
+4. Jefatura publica exámenes, entregas y eventos en cualquier curso y asignatura, con los mismos avisos de carga y de días sin clase.
+5. Jefatura puede corregir o borrar entradas de otro profesor (por ejemplo, si está de baja); el historial muestra quién hizo cada cambio. (Decisión del usuario, 2026-12-06.)
+6. Nadie, ni jefatura ni administración, ve las notas personales del alumnado.
+
 ## Requisitos funcionales
 
 - **RF-01** Inicio de sesión obligatorio para todo. No hay contenido público.
@@ -98,11 +110,12 @@ Como alumno o profesor de Villena, quiero ver en el calendario los festivos y la
 - **RF-05** La vista de carga agrega exámenes y entregas por curso y semana; los profesores ven la de cualquier curso en el que imparten.
 - **RF-06** Exportar el calendario personal en formato iCal para añadirlo a Google Calendar u Outlook.
 - **RF-08** Calendario escolar por curso académico: inicio y fin de curso, vacaciones, festivos y días de libre disposición, con ámbito (nacional, autonómico, local, centro) y nombre en los tres idiomas.
+- **RF-09** El permiso de jefatura es un atributo de una cuenta de profesor, no un rol aparte: el profesor conserva sus asignaturas y tutorías. Solo la administración lo concede o retira.
 - **RF-07** Interfaz en castellano, valenciano e inglés, con selector de idioma. Ningún texto va escrito directamente en el código, para poder añadir idiomas sin tocarlo.
 
 ## Entidades
 
-- **Usuario**: nombre, correo, rol, estado (invitado, activo, desactivado).
+- **Usuario**: nombre, correo, rol, estado (invitado, activo, desactivado) y, en el profesorado, si tiene el permiso de jefatura (con quién y cuándo se concedió).
 - **Curso**: nombre (1º DAW, 2º SMR…), ciclo, año académico, tutor.
 - **Asignatura**: nombre, cursos, profesores.
 - **Matrícula**: qué alumno está en qué curso y asignaturas.

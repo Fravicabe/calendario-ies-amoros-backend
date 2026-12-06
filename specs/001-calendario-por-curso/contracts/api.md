@@ -4,7 +4,7 @@ Este documento es la referencia legible. El contrato máquina es `openapi.json`,
 
 Convenciones: JSON en UTF-8; todas las rutas bajo `/api/v1`; las peticiones que modifican datos llevan la cabecera `X-CSRF-Token`; errores con la forma `{ "error": { "code": "COURSE_NOT_FOUND", "message": "..." } }`; listas paginadas con `?cursor=` y `?limit=` (máximo 100).
 
-Leyenda de permisos: **A** administrador, **P** profesor, **T** tutor del curso, **PC** profesor que imparte en el curso, **AL** alumno matriculado, **D** delegado o subdelegado del curso, **Yo** el propio usuario.
+Leyenda de permisos: **A** administración o jefatura de estudios (P9: la jefatura cuenta además como PC y T en todos los cursos), **P** profesor, **T** tutor del curso, **PC** profesor que imparte en el curso, **AL** alumno matriculado, **D** delegado o subdelegado del curso, **Yo** el propio usuario.
 
 ## Autenticación
 
@@ -36,6 +36,8 @@ Para crear la primera cuenta de administración en una base de datos vacía. Sol
 | PATCH | `/subjects/:id` | A | Cambia cursos o profesorado. |
 | GET | `/teachers` | A | Lista el profesorado, para elegir tutores y docentes de cada asignatura. |
 | POST | `/teachers` | A | Da de alta un profesor y le envía invitación. |
+| PUT | `/teachers/:id/head-of-studies` | A (solo administración) | Da el permiso de jefatura de estudios a un profesor (P9). Puede haber varios. |
+| DELETE | `/teachers/:id/head-of-studies` | A (solo administración) | Quita el permiso de jefatura. Tiene efecto en la siguiente petición. |
 | GET | `/admins` | A | Lista las cuentas de administración activas o invitadas. |
 | POST | `/admins` | A | Invita a otra persona (`@edu.gva.es`) como administración. |
 | DELETE | `/admins/{id}` | A | Retira una cuenta de administración, también la propia para cederla. Nunca la última activa (`LAST_ADMIN`). |

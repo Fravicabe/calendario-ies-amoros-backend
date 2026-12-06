@@ -13,6 +13,7 @@ export interface TeacherResponse {
   email: string;
   status: UserStatus;
   locale: Locale;
+  headOfStudies: boolean;
 }
 
 interface TeacherDoc {
@@ -21,6 +22,7 @@ interface TeacherDoc {
   email: string;
   status: UserStatus;
   locale: Locale;
+  headOfStudies?: { grantedBy: Types.ObjectId; grantedAt: Date } | null | undefined;
 }
 
 export const toTeacherResponse = (t: TeacherDoc): TeacherResponse => ({
@@ -29,7 +31,42 @@ export const toTeacherResponse = (t: TeacherDoc): TeacherResponse => ({
   email: t.email,
   status: t.status,
   locale: t.locale,
+  headOfStudies: Boolean(t.headOfStudies),
 });
+
+const teacherNotFound = () => new AppError(404, 'NOT_FOUND', 'Profesor no encontrado');
+
+/**
+ * Da o quita el permiso de jefatura de estudios (P9). Solo a profesores que no estén
+ * desactivados; puede haber varios a la vez. Quitarlo tiene efecto en la siguiente
+ * petición de esa persona, porque los permisos se calculan en cada una.
+ */
+export async function setHeadOfStudies(
+  teacherId: Types.ObjectId,
+  grant: boolean,
+  by: Types.ObjectId,
+  now: Date = new Date(),
+): Promise<TeacherResponse> {
+  const filter = {
+    _id: teacherId,
+    role: 'teacher' as const,
+    status: trusted({ $ne: 'disabled' as const }),
+  };
+  const options = { returnDocument: 'after' as const };
+  const teacher = grant
+    ? await User.findOneAndUpdate(
+        filter,
+        { $set: { headOfStudies: { grantedBy: by, grantedAt: now } } },
+        options,
+      ).lean<TeacherDoc>()
+    : await User.findOneAndUpdate(
+        filter,
+        { $unset: { headOfStudies: 1 } },
+        options,
+      ).lean<TeacherDoc>();
+  if (!teacher) throw teacherNotFound();
+  return toTeacherResponse(teacher);
+}
 
 /**
  * Comprueba que todos los identificadores son profesores que no están desactivados.

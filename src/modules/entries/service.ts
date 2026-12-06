@@ -434,8 +434,15 @@ export async function findVisibleEntries(
   }
 
   const clauses: Record<string, unknown>[] = [];
+  // La jefatura ve, como profesorado, todos los cursos: sin filtro, cualquier entrada de curso.
+  if (actor.headOfStudies && query.courseId === undefined) {
+    clauses.push({ courseId: trusted({ $ne: null }) });
+  }
   const staffCourses = courseIds.filter(
-    (c) => actor.teachingCourses.has(c) || actor.tutorCourses.has(c),
+    (c) =>
+      (actor.headOfStudies && query.courseId !== undefined) ||
+      actor.teachingCourses.has(c) ||
+      actor.tutorCourses.has(c),
   );
   if (staffCourses.length > 0) {
     clauses.push({ courseId: trusted({ $in: staffCourses.map((c) => new Types.ObjectId(c)) }) });

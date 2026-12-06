@@ -35,6 +35,19 @@ const userSchema = new Schema(
     passwordHash: { type: String, select: false },
     locale: { type: String, enum: LOCALES, required: true, default: 'es' },
     icalTokenHash: { type: String, select: false },
+    // Permiso de jefatura de estudios (P9): solo en cuentas de profesor. Lo concede y lo
+    // retira la administración; se guarda quién y cuándo. Ausente = sin permiso.
+    headOfStudies: {
+      type: new Schema(
+        {
+          grantedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+          grantedAt: { type: Date, required: true },
+        },
+        { _id: false },
+      ),
+      required: false,
+      default: undefined,
+    },
   },
   {
     timestamps: true,

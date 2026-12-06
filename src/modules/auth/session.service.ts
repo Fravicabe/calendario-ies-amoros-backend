@@ -32,6 +32,8 @@ export interface AuthUser {
   name: string;
   email: string;
   locale: Locale;
+  /** Profesor con permiso de jefatura de estudios (P9). */
+  headOfStudies: boolean;
 }
 
 export interface ActiveSession {
@@ -47,8 +49,16 @@ export function toAuthUser(user: {
   name: string;
   email: string;
   locale: Locale;
+  headOfStudies?: unknown;
 }): AuthUser {
-  return { id: user._id, role: user.role, name: user.name, email: user.email, locale: user.locale };
+  return {
+    id: user._id,
+    role: user.role,
+    name: user.name,
+    email: user.email,
+    locale: user.locale,
+    headOfStudies: user.role === 'teacher' && Boolean(user.headOfStudies),
+  };
 }
 
 const clock = (deps: SessionDeps) => (deps.now ?? (() => new Date()))();
