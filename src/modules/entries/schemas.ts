@@ -92,6 +92,14 @@ export const calendarQuery = z
   })
   .refine((q) => q.from <= q.to, { error: 'El final va antes del inicio' });
 
+/** Resultados como mucho de una búsqueda: bastan para encontrar algo concreto. */
+export const MAX_SEARCH_RESULTS = 50;
+
+export const searchQuery = z.object({
+  q: z.string().trim().min(2).max(60).openapi({ example: 'tema 3' }),
+  courseId: objectIdSchema.optional(),
+});
+
 export const entryResponse = z
   .object({
     id: z.string(),
@@ -125,6 +133,13 @@ export const calendarResponse = z
   })
   .openapi('Calendar');
 
+export const searchResponse = z
+  .object({
+    items: z.array(entryResponse),
+    subjects: z.array(z.object({ id: z.string(), name: z.string() })),
+  })
+  .openapi('EntrySearch');
+
 export const historyQuery = pageQuery;
 
 export const historyItem = z
@@ -148,4 +163,5 @@ export const historyResponse = pageSchema(historyItem).openapi('EntryHistoryPage
 export type CreateEntryInput = z.infer<typeof createEntryBody>;
 export type UpdateEntryInput = z.infer<typeof updateEntryBody>;
 export type CalendarQuery = z.infer<typeof calendarQuery>;
+export type SearchQuery = z.infer<typeof searchQuery>;
 export type EntryResponse = z.infer<typeof entryResponse>;

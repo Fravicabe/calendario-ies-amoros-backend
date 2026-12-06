@@ -3,8 +3,10 @@ import { addDays, daysBetween } from '../../src/lib/dates.js';
 import {
   calendarQuery,
   createEntryBody,
+  searchQuery,
   updateEntryBody,
 } from '../../src/modules/entries/schemas.js';
+import { accentInsensitivePattern } from '../../src/modules/entries/service.js';
 
 const ID = '665f1c2a9b1e8a0012345678';
 
@@ -57,5 +59,35 @@ describe('esquemas de entradas', () => {
   it('el rango del calendario va de menor a mayor', () => {
     expect(calendarQuery.safeParse({ from: '2026-11-01', to: '2026-11-30' }).success).toBe(true);
     expect(calendarQuery.safeParse({ from: '2026-11-30', to: '2026-11-01' }).success).toBe(false);
+  });
+});
+
+describe('búsqueda por título', () => {
+  const matches = (q: string, title: string) =>
+    new RegExp(accentInsensitivePattern(q), 'iu').test(title);
+
+  it('no distingue tildes, diéresis, eñes ni mayúsculas', () => {
+    expect(matches('examen', 'EXÁMEN final')).toBe(true);
+    expect(matches('Exámen', 'examen')).toBe(true);
+    expect(matches('pinguino', 'Pingüino')).toBe(true);
+    expect(matches('ano', 'Año nuevo')).toBe(true);
+    expect(matches('valencia', 'Comunitat Valènciana')).toBe(true);
+    expect(matches('examen', 'Entrega')).toBe(false);
+  });
+
+  it('escapa los símbolos de expresiones regulares', () => {
+    expect(matches('a.b', 'axb')).toBe(false);
+    expect(matches('a.b', 'a.b')).toBe(true);
+    expect(matches('(1+1)*2', 'Cuenta (1+1)*2')).toBe(true);
+    expect(matches('.*', 'cualquier cosa')).toBe(false);
+    expect(matches('[a-z]', 'b')).toBe(false);
+    expect(matches('c:\\ruta$', 'c:\\ruta$')).toBe(true);
+  });
+
+  it('el texto va de 2 a 60 caracteres, sin espacios a los lados', () => {
+    expect(searchQuery.parse({ q: '  tema 3 ' })).toEqual({ q: 'tema 3' });
+    expect(searchQuery.safeParse({ q: ' a ' }).success).toBe(false);
+    expect(searchQuery.safeParse({ q: 'x'.repeat(61) }).success).toBe(false);
+    expect(searchQuery.safeParse({ q: 'tema', courseId: 'no-es-un-id' }).success).toBe(false);
   });
 });

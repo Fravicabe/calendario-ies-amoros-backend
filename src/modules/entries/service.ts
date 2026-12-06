@@ -1,6 +1,6 @@
 import { Types, trusted } from 'mongoose';
 import { authorize, can, type Actor, type EntryRef, type NewEntry } from '../../authz/index.js';
-import { academicYearBounds, daysBetween } from '../../lib/dates.js';
+import { academicYearBounds, academicYearOf, daysBetween } from '../../lib/dates.js';
 import { AppError } from '../../lib/errors.js';
 import { eq } from '../../lib/mongo.js';
 import { afterCursor, toPage, type Page } from '../../lib/pagination.js';
@@ -21,8 +21,10 @@ import {
 } from './model.js';
 import {
   MAX_RANGE_DAYS,
+  MAX_SEARCH_RESULTS,
   type CalendarQuery,
   type CreateEntryInput,
+  type SearchQuery,
   type EntryResponse,
   type UpdateEntryInput,
 } from './schemas.js';
@@ -391,6 +393,14 @@ export async function getCalendar(
     // Las notas personales no tienen curso: solo salen sin filtrar por curso.
     includePersonal: query.courseId === undefined,
   });
+  return { from, to, ...(await withSubjectNames(entries, actor)) };
+}
+
+/** Entradas para la respuesta, con los nombres de sus asignaturas. */
+async function withSubjectNames(
+  entries: readonly StoredEntry[],
+  actor: Actor,
+): Promise<{ items: EntryResponse[]; subjects: { id: string; name: string }[] }> {
   const subjectIds = [
     ...new Map(
       entries.flatMap((e) => (e.subjectId ? [[e.subjectId.toString(), e.subjectId]] : [])),
@@ -403,11 +413,55 @@ export async function getCalendar(
           .sort({ name: 1 })
           .lean();
   return {
-    from,
-    to,
     items: entries.map((e) => toResponse(e, actor)),
     subjects: subjects.map((s) => ({ id: s._id.toString(), name: s.name })),
   };
+}
+
+// Vocales y letras con tilde o diéresis en castellano y valenciano.
+const ACCENTS: Record<string, string> = {
+  a: '[aáàä]',
+  e: '[eéèë]',
+  i: '[iíìï]',
+  o: '[oóòö]',
+  u: '[uúùü]',
+  n: '[nñ]',
+  c: '[cç]',
+};
+
+/**
+ * Patrón que busca el texto tal cual (sin interpretar símbolos de expresiones regulares),
+ * sin distinguir mayúsculas ni tildes: «examen» encuentra «Exámen» y «EXAMEN». Solo usa
+ * clases de caracteres, así que no puede tardar de más (ReDoS).
+ */
+export function accentInsensitivePattern(text: string): string {
+  return Array.from(text.toLowerCase().normalize('NFC'))
+    .map((char) => {
+      const base = char.normalize('NFD').replace(/\p{Diacritic}/gu, '');
+      return ACCENTS[base] ?? char.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    })
+    .join('');
+}
+
+/**
+ * Busca por título entre las entradas que el usuario puede ver en el curso académico de
+ * hoy. Devuelve como mucho `MAX_SEARCH_RESULTS`, por fecha.
+ */
+export async function searchEntries(
+  actor: Actor,
+  query: SearchQuery,
+  now: Date = new Date(),
+): Promise<{ items: EntryResponse[]; subjects: { id: string; name: string }[] }> {
+  const { first, last } = academicYearBounds(academicYearOf(now));
+  const entries = await findVisibleEntries(actor, {
+    from: first,
+    to: last,
+    courseId: query.courseId,
+    includePersonal: query.courseId === undefined,
+    titlePattern: accentInsensitivePattern(query.q),
+    limit: MAX_SEARCH_RESULTS,
+  });
+  return withSubjectNames(entries, actor);
 }
 
 /**
@@ -419,6 +473,10 @@ export async function findVisibleEntries(
   query: Omit<CalendarQuery, 'courseId'> & {
     courseId?: string | undefined;
     includePersonal: boolean;
+    /** Expresión ya escapada (ver `accentInsensitivePattern`). */
+    titlePattern?: string;
+    /** Máximo de resultados (sin él, todos). */
+    limit?: number;
   },
 ): Promise<StoredEntry[]> {
   const { from, to } = query;
@@ -487,8 +545,12 @@ export async function findVisibleEntries(
     $or: clauses,
     ...(query.subjectId ? { subjectId: new Types.ObjectId(query.subjectId) } : {}),
     ...(query.type ? { type: eq(query.type) } : {}),
+    ...(query.titlePattern
+      ? { title: trusted({ $regex: query.titlePattern, $options: 'i' }) }
+      : {}),
   })
     .sort({ date: 1, time: 1, _id: 1 })
+    .limit(query.limit ?? 0)
     .lean();
 }
 
