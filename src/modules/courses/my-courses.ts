@@ -2,7 +2,7 @@ import { trusted, type Types } from 'mongoose';
 import { Enrollment } from '../enrollments/model.js';
 import { Subject } from '../subjects/model.js';
 import type { Role } from '../users/model.js';
-import { Course } from './model.js';
+import { Course, delegateSubjectsOf } from './model.js';
 
 export type CourseRole = 'student' | 'delegate' | 'subdelegate' | 'teacher' | 'tutor';
 
@@ -44,7 +44,7 @@ export async function listMyCourses(user: { id: Types.ObjectId; role: Role }): P
 
   // Nombres de las asignaturas en las que publica el delegado: el alumnado no puede pedir
   // la lista de asignaturas, así que van aquí.
-  const delegatedIds = courses.flatMap((c) => c.delegateSubjects.map((d) => d.subjectId));
+  const delegatedIds = courses.flatMap((c) => delegateSubjectsOf(c).map((d) => d.subjectId));
   const subjectNames = new Map(
     delegatedIds.length === 0
       ? []
@@ -71,7 +71,7 @@ export async function listMyCourses(user: { id: Types.ObjectId; role: Role }): P
       academicYear: course.academicYear,
       roles,
       delegateSubjects: seesDelegateSubjects
-        ? course.delegateSubjects
+        ? delegateSubjectsOf(course)
             .map((d) => d.subjectId.toString())
             .filter((id) => subjectNames.has(id))
             .map((id) => ({ id, name: subjectNames.get(id) ?? '' }))

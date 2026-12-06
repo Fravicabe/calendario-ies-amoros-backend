@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { RateLimit } from '../../src/lib/rate-limit.model.js';
 import { Session } from '../../src/modules/auth/session.model.js';
+import { Course } from '../../src/modules/courses/model.js';
 import { EntryChange } from '../../src/modules/entries/model.js';
 import { User } from '../../src/modules/users/model.js';
 import { buildApi, clientFor, enroll, newCourse, newSubject, newUser } from '../helpers/api.js';
@@ -128,5 +129,27 @@ describe('permiso del delegado por asignatura', () => {
     expect((calendar.body as { items: { title: string }[] }).items.map((e) => e.title)).toEqual([
       'Examen tema 4',
     ]);
+  });
+});
+
+describe('cursos guardados antes del permiso del delegado', () => {
+  it('sin el campo delegateSubjects, la sesión y la publicación funcionan', async () => {
+    const s = await setup();
+    // Como en producción: el curso existía antes de añadir el campo.
+    await Course.collection.updateMany({}, { $unset: { delegateSubjects: '' } });
+
+    for (const client of [s.profe, s.delegadaClient, s.alumno]) {
+      const me = await client.get('/auth/me');
+      expect(me.status).toBe(200);
+      expect((me.body as MeBody).courses[0]?.delegateSubjects).toEqual([]);
+    }
+    // Sin permiso, la delegada no publica; con él, sí.
+    expect((await s.delegadaClient.post('/entries', exam(s.course.id, s.prog.id))).status).toBe(
+      404,
+    );
+    expect((await s.profe.put(permit(s.course.id, s.prog.id))).status).toBe(200);
+    expect((await s.delegadaClient.post('/entries', exam(s.course.id, s.prog.id))).status).toBe(
+      201,
+    );
   });
 });
