@@ -18,15 +18,22 @@ describe('User', () => {
     expect(await invalidFields(new User({ ...base, email: 'x@gmail.com' }))).toContain('email');
   });
 
-  it('exige @edu.gva.es al profesorado y a la administración', async () => {
-    for (const role of ['teacher', 'admin'] as const) {
-      expect(await invalidFields(new User({ ...base, role, email: 'profe@edu.gva.es' }))).toEqual(
-        [],
-      );
-      expect(
-        await invalidFields(new User({ ...base, role, email: 'profe@alu.edu.gva.es' })),
-      ).toContain('email');
+  it('exige @edu.gva.es al profesorado', async () => {
+    const role = 'teacher';
+    expect(await invalidFields(new User({ ...base, role, email: 'profe@edu.gva.es' }))).toEqual([]);
+    expect(
+      await invalidFields(new User({ ...base, role, email: 'profe@alu.edu.gva.es' })),
+    ).toContain('email');
+  });
+
+  it('la administración puede ser del personal o de alumnado (la primera cuenta), nunca externa', async () => {
+    const role = 'admin';
+    for (const email of ['jefatura@edu.gva.es', 'alumno.mantiene@alu.edu.gva.es']) {
+      expect(await invalidFields(new User({ ...base, role, email }))).toEqual([]);
     }
+    expect(await invalidFields(new User({ ...base, role, email: 'x@gmail.com' }))).toContain(
+      'email',
+    );
   });
 
   it('rechaza correos con caracteres raros antes del dominio', async () => {

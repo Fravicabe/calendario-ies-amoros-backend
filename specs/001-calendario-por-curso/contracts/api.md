@@ -23,7 +23,7 @@ Para crear la primera cuenta de administración en una base de datos vacía. Sol
 | Método | Ruta | Quién | Qué hace |
 | --- | --- | --- | --- |
 | GET | `/setup` | Público | `{ available }`: si la pantalla `/configurar` del frontend se puede usar. |
-| POST | `/setup/admin` | Público con `SETUP_SECRET` | Crea la cuenta (correo `@edu.gva.es`) y devuelve el enlace para elegir la contraseña, sin enviar correo. Repetirlo da un enlace nuevo y anula el anterior. |
+| POST | `/setup/admin` | Público con `SETUP_SECRET` | Crea la cuenta (correo `@edu.gva.es` o, de forma provisional, `@alu.edu.gva.es`) y devuelve el enlace para elegir la contraseña, sin enviar correo. Repetirlo da un enlace nuevo y anula el anterior. |
 
 ## Organización del centro
 
@@ -36,6 +36,9 @@ Para crear la primera cuenta de administración en una base de datos vacía. Sol
 | PATCH | `/subjects/:id` | A | Cambia cursos o profesorado. |
 | GET | `/teachers` | A | Lista el profesorado, para elegir tutores y docentes de cada asignatura. |
 | POST | `/teachers` | A | Da de alta un profesor y le envía invitación. |
+| GET | `/admins` | A | Lista las cuentas de administración activas o invitadas. |
+| POST | `/admins` | A | Invita a otra persona (`@edu.gva.es`) como administración. |
+| DELETE | `/admins/{id}` | A | Retira una cuenta de administración, también la propia para cederla. Nunca la última activa (`LAST_ADMIN`). |
 | GET | `/courses/:id/students` | PC, T | Lista el alumnado del curso con su estado (invitado o activo). |
 | POST | `/courses/:id/students` | PC | Admite alumnos por correo (uno o una lista) y les asigna asignaturas. Responde con un informe por correo: invitado, matriculado, ya matriculado o rechazado. |
 | DELETE | `/courses/:id/students/:studentId` | PC | Retira a un alumno del curso; pierde el acceso al instante. |

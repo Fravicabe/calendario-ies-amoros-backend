@@ -1,5 +1,9 @@
 import { Schema, model, type InferSchemaType } from 'mongoose';
-import { STAFF_EMAIL_DOMAIN, STUDENT_EMAIL_DOMAIN } from '../../lib/validators.js';
+import {
+  isInstitutionalEmail,
+  STAFF_EMAIL_DOMAIN,
+  STUDENT_EMAIL_DOMAIN,
+} from '../../lib/validators.js';
 
 export const ROLES = ['admin', 'teacher', 'student'] as const;
 export type Role = (typeof ROLES)[number];
@@ -47,11 +51,17 @@ const userSchema = new Schema(
 // El feed iCal busca al usuario por el hash de su enlace; `sparse`: quien no tiene enlace no ocupa.
 userSchema.index({ icalTokenHash: 1 }, { unique: true, sparse: true });
 
-// El alumnado usa el dominio @alu.edu.gva.es y el personal del centro @edu.gva.es.
+// El alumnado usa el dominio @alu.edu.gva.es y el profesorado @edu.gva.es. Una cuenta de
+// administración puede usar cualquiera de los dos: la primera la puede crear un alumno que
+// mantiene la aplicación, hasta cederla (las que se invitan desde el panel son @edu.gva.es).
+const DOMAINS_BY_ROLE: Record<Role, readonly string[]> = {
+  student: [STUDENT_EMAIL_DOMAIN],
+  teacher: [STAFF_EMAIL_DOMAIN],
+  admin: [STAFF_EMAIL_DOMAIN, STUDENT_EMAIL_DOMAIN],
+};
 userSchema.path('email').validate(function (this: { role?: Role }, email: string) {
-  const domain = this.role === 'student' ? STUDENT_EMAIL_DOMAIN : STAFF_EMAIL_DOMAIN;
-  const local = email.slice(0, -domain.length);
-  return email.endsWith(domain) && /^[a-z0-9._%+-]+$/.test(local);
+  const domains = DOMAINS_BY_ROLE[this.role ?? 'teacher'];
+  return domains.some((domain) => isInstitutionalEmail(email, domain));
 }, 'El correo no pertenece al dominio que corresponde a su rol');
 
 // Un usuario activo siempre tiene contraseña; uno invitado aún no.

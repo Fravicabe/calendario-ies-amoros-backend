@@ -14,6 +14,9 @@ export type GlobalAction =
   | 'subject:update'
   | 'teacher:list'
   | 'teacher:create'
+  | 'admin:list'
+  | 'admin:create'
+  | 'admin:remove'
   | 'settings:read'
   | 'settings:update'
   | 'schoolCalendar:read'
@@ -59,6 +62,9 @@ const ADMIN_ONLY: ReadonlySet<GlobalAction> = new Set([
   'subject:update',
   'teacher:list',
   'teacher:create',
+  'admin:list',
+  'admin:create',
+  'admin:remove',
   'settings:read',
   'settings:update',
   'schoolCalendar:update',

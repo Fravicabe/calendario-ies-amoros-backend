@@ -2,12 +2,20 @@ import type { OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
 import { pageQuery } from '../../lib/pagination.js';
 import {
   errorResponses,
+  idParams,
   json,
   jsonBody,
   SESSION_AND_CSRF,
   SESSION_ONLY,
 } from '../../openapi/common.js';
-import { createTeacherBody, newTeacherResponse, teacherPage } from './schemas.js';
+import {
+  adminPage,
+  createAdminBody,
+  createTeacherBody,
+  newAdminResponse,
+  newTeacherResponse,
+  teacherPage,
+} from './schemas.js';
 
 const tags = ['Organización del centro'];
 
@@ -37,6 +45,49 @@ export function registerTeacherPaths(registry: OpenAPIRegistry): void {
     responses: {
       201: json('Profesor invitado.', newTeacherResponse),
       ...errorResponses(400, 401, 403, 409, 429),
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/admins',
+    tags,
+    summary: 'Lista las cuentas de administración activas o invitadas (administración)',
+    security: SESSION_ONLY,
+    request: { query: pageQuery },
+    responses: {
+      200: json('Página de cuentas de administración.', adminPage),
+      ...errorResponses(400, 401, 403),
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/admins',
+    tags,
+    summary: 'Invita a otra persona como administración (administración)',
+    description:
+      'Correo `@edu.gva.es` (solo la primera cuenta, creada en la primera configuración, puede ser de alumnado). Si ya existe: `EMAIL_IN_USE`.',
+    security: SESSION_AND_CSRF,
+    request: jsonBody(createAdminBody),
+    responses: {
+      201: json('Cuenta de administración invitada.', newAdminResponse),
+      ...errorResponses(400, 401, 403, 409, 429),
+    },
+  });
+
+  registry.registerPath({
+    method: 'delete',
+    path: '/admins/{id}',
+    tags,
+    summary: 'Retira una cuenta de administración, también la propia (administración)',
+    description:
+      'Una invitación sin aceptar se borra; una cuenta activa se desactiva y se cierran sus sesiones. Nunca la última cuenta activa: `LAST_ADMIN`.',
+    security: SESSION_AND_CSRF,
+    request: { params: idParams },
+    responses: {
+      204: { description: 'Cuenta retirada.' },
+      ...errorResponses(401, 403, 404, 409),
     },
   });
 }

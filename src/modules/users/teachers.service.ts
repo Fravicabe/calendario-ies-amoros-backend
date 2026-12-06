@@ -76,10 +76,20 @@ export async function createTeacher(
   createdBy: Types.ObjectId,
   deps: InvitationDeps & { logger: Pick<Logger, 'warn'> },
 ): Promise<NewTeacherResult> {
+  return createStaffAccount(input, 'teacher', createdBy, deps);
+}
+
+/** Alta de una cuenta de profesorado o de administración, con su invitación. */
+export async function createStaffAccount(
+  input: { name: string; email: string; locale: Locale },
+  role: 'teacher' | 'admin',
+  createdBy: Types.ObjectId,
+  deps: InvitationDeps & { logger: Pick<Logger, 'warn'> },
+): Promise<NewTeacherResult> {
   if (await User.exists({ email: eq(input.email) })) throw emailInUse();
   let teacher;
   try {
-    teacher = await User.create({ ...input, role: 'teacher', status: 'invited' });
+    teacher = await User.create({ ...input, role, status: 'invited' });
   } catch (error) {
     if (isDuplicateKeyError(error)) throw emailInUse();
     throw error;

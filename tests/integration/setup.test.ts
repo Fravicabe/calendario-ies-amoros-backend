@@ -94,10 +94,18 @@ describe('primera configuración', () => {
     expect(await User.countDocuments()).toBe(0);
   });
 
-  it('solo acepta correos del profesorado y no toma cuentas que ya existen', async () => {
-    const student = await create({ ...admin, email: 'alumno.inventado@alu.edu.gva.es' });
-    expect(student.status).toBe(400);
+  it('acepta un correo de alumnado (cuenta provisional), nunca uno externo', async () => {
+    const external = await create({ ...admin, email: 'jefatura@gmail.com' });
+    expect(external.status).toBe(400);
+    const student = await create({ ...admin, email: 'alumno.mantiene@alu.edu.gva.es' });
+    expect(student.status).toBe(201);
+    expect(await User.findOne({ email: 'alumno.mantiene@alu.edu.gva.es' }).lean()).toMatchObject({
+      role: 'admin',
+      status: 'invited',
+    });
+  });
 
+  it('no toma cuentas que ya existen', async () => {
     const teacher = await newUser('teacher');
     const taken = await create({ ...admin, email: teacher.email });
     expect(taken.status).toBe(409);
