@@ -77,6 +77,7 @@ Como jefe de estudios, aunque no maneje mucho la tecnología, quiero configurar 
 3. Toda acción importante pide confirmación y se puede deshacer.
 4. Ajustes disponibles: límite de exámenes por semana (3 por defecto), exámenes por día (2), exámenes y entregas juntos por día (3), y préstamos activos de Legado por alumno (3).
 5. En el mismo panel, una pantalla "Calendario escolar" donde se revisan y corrigen las fechas de P8.
+6. La portada del panel es un resumen con estadísticas para analizar el curso (pedido del usuario, 2026-12-06): exámenes y entregas próximos, carga por curso y semana frente a los límites, antelación con la que se avisan los exámenes y cuántos cambian de fecha, exámenes por asignatura, cuentas activas y avisos (semanas por encima del límite, exámenes en días sin clase, invitaciones sin aceptar, cursos sin tutoría). Solo cifras por curso y asignatura: nunca nombres de alumnos ni datos por profesor (decisión del usuario). Se puede descargar en CSV.
 
 ### P8. Calendario escolar y festivos (todos los roles; editan profesorado y administración)
 

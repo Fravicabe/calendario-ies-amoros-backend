@@ -45,6 +45,7 @@ Para crear la primera cuenta de administración en una base de datos vacía. Sol
 | POST | `/invitations/:id/resend` | PC, A | Reenvía o devuelve el enlace de invitación del usuario `:id`; el enlace anterior deja de valer. |
 | GET, PATCH | `/settings` | A | Lee y cambia los límites; cada cambio se puede deshacer. |
 | POST | `/settings/undo` | A | Deshace el último cambio de límites. |
+| GET | `/stats?academicYear=` | A | Estadísticas del centro para jefatura: carga por curso de las próximas 6 semanas, entradas publicadas por semana, antelación y cambios de fecha de los exámenes, exámenes por asignatura, cuentas y avisos. Solo cifras por curso y asignatura: nunca nombres de alumnos ni datos por profesor. |
 
 ## Calendario
 

@@ -19,6 +19,7 @@ export type GlobalAction =
   | 'admin:remove'
   | 'settings:read'
   | 'settings:update'
+  | 'stats:read'
   | 'schoolCalendar:read'
   | 'schoolCalendar:update'
   | 'schoolCalendar:editDays'
@@ -67,6 +68,7 @@ const ADMIN_ONLY: ReadonlySet<GlobalAction> = new Set([
   'admin:remove',
   'settings:read',
   'settings:update',
+  'stats:read',
   'schoolCalendar:update',
 ]);
 
