@@ -91,12 +91,15 @@ function canCourse(actor: Actor, action: CourseAction, courseId: string): boolea
   switch (action) {
     case 'course:setDelegates':
       return actor.tutorCourses.has(courseId);
+    // La administración también gestiona el alumnado de cualquier curso: así se puede
+    // probar la aplicación o ayudar a un curso sin que haya profesorado dado de alta.
     case 'student:admit':
     case 'student:remove':
-      return actor.teachingCourses.has(courseId);
+      return actor.role === 'admin' || actor.teachingCourses.has(courseId);
     case 'calendar:read':
       return isCourseMember(actor, courseId);
     case 'student:list':
+      return actor.role === 'admin' || isCourseStaff(actor, courseId);
     case 'workload:read':
     case 'entry:history':
       return isCourseStaff(actor, courseId);

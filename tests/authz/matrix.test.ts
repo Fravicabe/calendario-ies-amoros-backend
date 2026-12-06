@@ -104,10 +104,18 @@ const MATRIX: [string, Check, Name[]][] = [
   [
     'ver alumnado de DAW',
     { action: 'student:list', courseId: DAW },
-    ['profeBD', 'profeIPE', 'tutorDAW'],
+    ['admin', 'profeBD', 'profeIPE', 'tutorDAW'],
   ],
-  ['admitir alumnos en DAW', { action: 'student:admit', courseId: DAW }, ['profeBD', 'profeIPE']],
-  ['retirar alumnos de SMR', { action: 'student:remove', courseId: SMR }, ['profeIPE', 'tutorDAW']],
+  [
+    'admitir alumnos en DAW',
+    { action: 'student:admit', courseId: DAW },
+    ['admin', 'profeBD', 'profeIPE'],
+  ],
+  [
+    'retirar alumnos de SMR',
+    { action: 'student:remove', courseId: SMR },
+    ['admin', 'profeIPE', 'tutorDAW'],
+  ],
   [
     'ver calendario de DAW',
     { action: 'calendar:read', courseId: DAW },
