@@ -1,3 +1,4 @@
+import { z } from '../../lib/zod.js';
 import type { OpenAPIRegistry } from '@asteasolutions/zod-to-openapi';
 import {
   errorResponses,
@@ -71,4 +72,31 @@ export function registerCoursePaths(registry: OpenAPIRegistry): void {
       ...errorResponses(400, 401, 403, 404, 409),
     },
   });
+
+  const delegateSubjectParams = z.object({
+    id: z.string().openapi({ param: { name: 'id', in: 'path' } }),
+    subjectId: z.string().openapi({ param: { name: 'subjectId', in: 'path' } }),
+  });
+  const delegateSubjectsResponse = z
+    .object({ subjectIds: z.array(z.string()) })
+    .openapi('DelegateSubjects');
+  for (const [method, summary] of [
+    ['put', 'Deja al delegado publicar exámenes y entregas de una asignatura'],
+    ['delete', 'Quita al delegado el permiso de publicar en una asignatura'],
+  ] as const) {
+    registry.registerPath({
+      method,
+      path: '/courses/{id}/delegate-subjects/{subjectId}',
+      tags,
+      summary,
+      description:
+        'Quien imparte la asignatura en el curso, o la jefatura de estudios; a cualquier otro, 404. Vale para delegado y subdelegado. Asignatura de otro curso: `INVALID_SUBJECT`; curso archivado: `COURSE_ARCHIVED`. Devuelve las asignaturas con permiso.',
+      security: SESSION_AND_CSRF,
+      request: { params: delegateSubjectParams },
+      responses: {
+        200: json('Asignaturas con permiso.', delegateSubjectsResponse),
+        ...errorResponses(400, 401, 404, 409),
+      },
+    });
+  }
 }

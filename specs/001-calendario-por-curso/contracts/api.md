@@ -32,6 +32,8 @@ Para crear la primera cuenta de administración en una base de datos vacía. Sol
 | GET, POST | `/courses` | A (escritura); A, P (lectura) | Lista y crea cursos. |
 | PATCH | `/courses/:id` | A | Cambia nombre, tutor o archiva. |
 | PUT | `/courses/:id/delegates` | T | Nombra o quita delegado y subdelegado. |
+| PUT | `/courses/:id/delegate-subjects/:subjectId` | PC de esa asignatura o jefatura | Deja al delegado y al subdelegado publicar exámenes y entregas de la asignatura (P6). |
+| DELETE | `/courses/:id/delegate-subjects/:subjectId` | PC de esa asignatura o jefatura | Quita ese permiso; lo publicado se queda. |
 | GET, POST | `/subjects` | A (escritura); A, P (lectura) | Lista y crea asignaturas con sus cursos y profesores. |
 | PATCH | `/subjects/:id` | A | Cambia cursos o profesorado. |
 | GET | `/teachers` | A | Lista el profesorado, para elegir tutores y docentes de cada asignatura. |

@@ -16,6 +16,21 @@ const courseSchema = new Schema(
     tutorId: { type: Schema.Types.ObjectId, ref: 'User' },
     delegateId: { type: Schema.Types.ObjectId, ref: 'User' },
     subdelegateId: { type: Schema.Types.ObjectId, ref: 'User' },
+    // Asignaturas en las que el profesorado deja al delegado y al subdelegado publicar
+    // exámenes y entregas (P6 ampliada). Lo concede y lo quita quien imparte la asignatura.
+    delegateSubjects: {
+      type: [
+        new Schema(
+          {
+            subjectId: { type: Schema.Types.ObjectId, ref: 'Subject', required: true },
+            grantedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+            grantedAt: { type: Date, required: true },
+          },
+          { _id: false },
+        ),
+      ],
+      default: [],
+    },
     archived: { type: Boolean, required: true, default: false },
   },
   { timestamps: true, toJSON: { versionKey: false } },

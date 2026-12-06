@@ -11,6 +11,7 @@ export interface MyCourse {
   name: string;
   academicYear: string;
   roles: CourseRole[];
+  delegateSubjects: { id: string; name: string }[];
 }
 
 /**
@@ -41,6 +42,17 @@ export async function listMyCourses(user: { id: Types.ObjectId; role: Role }): P
     .sort({ name: 1 })
     .lean();
 
+  // Nombres de las asignaturas en las que publica el delegado: el alumnado no puede pedir
+  // la lista de asignaturas, así que van aquí.
+  const delegatedIds = courses.flatMap((c) => c.delegateSubjects.map((d) => d.subjectId));
+  const subjectNames = new Map(
+    delegatedIds.length === 0
+      ? []
+      : (await Subject.find({ _id: trusted({ $in: delegatedIds }) }, { name: 1 }).lean()).map(
+          (s) => [s._id.toString(), s.name],
+        ),
+  );
+
   return courses.map((course) => {
     const roles: CourseRole[] = [];
     if (user.role === 'student') {
@@ -51,11 +63,20 @@ export async function listMyCourses(user: { id: Types.ObjectId; role: Role }): P
       if (teaching.has(course._id.toString())) roles.push('teacher');
       if (course.tutorId?.equals(user.id)) roles.push('tutor');
     }
+    // El resto del alumnado no necesita saber en qué asignaturas publica el delegado.
+    const seesDelegateSubjects = roles.some((r) => r !== 'student');
     return {
       id: course._id.toString(),
       name: course.name,
       academicYear: course.academicYear,
       roles,
+      delegateSubjects: seesDelegateSubjects
+        ? course.delegateSubjects
+            .map((d) => d.subjectId.toString())
+            .filter((id) => subjectNames.has(id))
+            .map((id) => ({ id, name: subjectNames.get(id) ?? '' }))
+            .sort((a, b) => a.name.localeCompare(b.name, 'es'))
+        : [],
     };
   });
 }
