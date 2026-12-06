@@ -54,6 +54,8 @@ export type Check =
   | { action: CourseAction; courseId: string }
   | { action: 'entry:create'; entry: NewEntry }
   | { action: 'entry:read' | 'entry:update' | 'entry:delete' | 'entry:hide'; entry: EntryRef }
+  /** Dejar (o no) al delegado publicar exámenes y entregas de una asignatura del curso. */
+  | { action: 'delegateSubject:manage'; courseId: string; subjectId: string }
   /** Reenviar una invitación: `courseIds` son los cursos del alumno (vacío si es profesor). */
   | { action: 'invitation:resend'; courseIds: readonly string[] };
 
@@ -131,12 +133,14 @@ function canCreateEntry(actor: Actor, entry: NewEntry): boolean {
     case 'exam':
     case 'assignment':
       // La jefatura publica en cualquier asignatura; el servicio comprueba que se imparte
-      // en ese curso.
+      // en ese curso. El delegado, solo si el profesorado de la asignatura se lo permite.
       return (
         entry.visibility === 'course' &&
         entry.subjectId !== undefined &&
         (actor.headOfStudies ||
-          actor.teachingSubjects.has(subjectKey(entry.courseId, entry.subjectId)))
+          actor.teachingSubjects.has(subjectKey(entry.courseId, entry.subjectId)) ||
+          (actor.delegateCourses.has(entry.courseId) &&
+            actor.delegateSubjects.has(subjectKey(entry.courseId, entry.subjectId))))
       );
     case 'event':
       return entry.visibility === 'course' && isCourseStaff(actor, entry.courseId);
@@ -165,9 +169,16 @@ function canReadEntry(actor: Actor, entry: EntryRef): boolean {
 function canChangeEntry(actor: Actor, entry: EntryRef): boolean {
   if (entry.deleted) return false;
   if (entry.authorId === actor.id) return canCreateEntry(actor, entry);
+  if (entry.type === 'exam' || entry.type === 'assignment' || entry.type === 'event') {
+    if (actor.headOfStudies) return true;
+  }
+  // Quien imparte la asignatura corrige los exámenes y entregas de esa asignatura en el
+  // curso, también los que publicó el delegado con su permiso.
   return (
-    actor.headOfStudies &&
-    (entry.type === 'exam' || entry.type === 'assignment' || entry.type === 'event')
+    (entry.type === 'exam' || entry.type === 'assignment') &&
+    entry.courseId !== undefined &&
+    entry.subjectId !== undefined &&
+    actor.teachingSubjects.has(subjectKey(entry.courseId, entry.subjectId))
   );
 }
 
@@ -186,6 +197,11 @@ export function can(actor: Actor, check: Check): boolean {
         check.entry.type === 'group_note' &&
         check.entry.courseId !== undefined &&
         isCourseStaff(actor, check.entry.courseId)
+      );
+    case 'delegateSubject:manage':
+      return (
+        actor.headOfStudies ||
+        actor.teachingSubjects.has(subjectKey(check.courseId, check.subjectId))
       );
     case 'invitation:resend':
       return isManager(actor) || check.courseIds.some((id) => actor.teachingCourses.has(id));

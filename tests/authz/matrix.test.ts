@@ -28,6 +28,8 @@ const data: ActorData = {
       tutorId: 'tutorDAW',
       delegateId: 'delegadoDAW',
       subdelegateId: 'exDelegado',
+      // El profesor de BD deja al delegado publicar exámenes y entregas de BD.
+      delegateSubjectIds: ['bd'],
     },
     { id: SMR, delegateId: 'profeBD' },
   ],
@@ -152,7 +154,23 @@ const MATRIX: [string, Check, Name[]][] = [
       action: 'entry:create',
       entry: { type: 'exam', courseId: DAW, subjectId: 'bd', visibility: 'course' },
     },
-    ['profeBD', 'jefa'],
+    ['profeBD', 'jefa', 'delegadoDAW'],
+  ],
+  [
+    'crear entrega de IPE en DAW (sin permiso para el delegado)',
+    {
+      action: 'entry:create',
+      entry: { type: 'assignment', courseId: DAW, subjectId: 'ipe', visibility: 'course' },
+    },
+    ['profeIPE', 'jefa'],
+  ],
+  [
+    'crear evento en DAW con permiso de BD (no lo cubre)',
+    {
+      action: 'entry:create',
+      entry: { type: 'event', courseId: DAW, subjectId: 'bd', visibility: 'course' },
+    },
+    ['profeBD', 'profeIPE', 'tutorDAW', 'jefa'],
   ],
   [
     'crear entrega de IPE en SMR',
@@ -254,7 +272,33 @@ const MATRIX: [string, Check, Name[]][] = [
   ['editar examen de BD', { action: 'entry:update', entry: examBD }, ['profeBD', 'jefa']],
   ['borrar examen de BD', { action: 'entry:delete', entry: examBD }, ['profeBD', 'jefa']],
   ['borrar evento de DAW', { action: 'entry:delete', entry: eventDAW }, ['tutorDAW', 'jefa']],
+  [
+    'editar examen de BD que puso el delegado',
+    { action: 'entry:update', entry: { ...examBD, authorId: 'delegadoDAW' } },
+    ['delegadoDAW', 'profeBD', 'jefa'],
+  ],
+  [
+    'editar examen de IPE que puso el delegado (ya sin permiso)',
+    { action: 'entry:update', entry: { ...examBD, subjectId: 'ipe', authorId: 'delegadoDAW' } },
+    ['profeIPE', 'jefa'],
+  ],
   ['editar nota del grupo', { action: 'entry:update', entry: noteForTeachers }, ['delegadoDAW']],
+  // Permiso del delegado por asignatura: quien la imparte en el curso, o la jefatura.
+  [
+    'dar permiso al delegado en BD de DAW',
+    { action: 'delegateSubject:manage', courseId: DAW, subjectId: 'bd' },
+    ['profeBD', 'jefa'],
+  ],
+  [
+    'dar permiso al delegado en IPE de SMR',
+    { action: 'delegateSubject:manage', courseId: SMR, subjectId: 'ipe' },
+    ['profeIPE', 'jefa'],
+  ],
+  [
+    'dar permiso al delegado en BD de SMR (no la imparte allí)',
+    { action: 'delegateSubject:manage', courseId: SMR, subjectId: 'bd' },
+    ['jefa'],
+  ],
   ['editar nota personal', { action: 'entry:update', entry: personalNote }, ['alumnoDAW']],
   ['editar entrada borrada', { action: 'entry:update', entry: { ...examBD, deleted: true } }, []],
   [
@@ -294,6 +338,7 @@ describe('papeles contextuales', () => {
 
   it('un delegado que ya no está matriculado pierde el papel', () => {
     expect(personas.exDelegado.delegateCourses.has(DAW)).toBe(false);
+    expect(personas.exDelegado.delegateSubjects.size).toBe(0);
   });
 
   it('la jefatura solo se concede a profesorado', () => {

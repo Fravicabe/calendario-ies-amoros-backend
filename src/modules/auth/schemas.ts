@@ -56,6 +56,10 @@ export const myCourseResponse = z
     name: z.string(),
     academicYear: z.string().openapi({ example: '2026-2027' }),
     roles: z.array(z.enum(['student', 'delegate', 'subdelegate', 'teacher', 'tutor'])),
+    delegateSubjectIds: z.array(z.string()).openapi({
+      description:
+        'Asignaturas en las que el delegado y el subdelegado pueden publicar exámenes y entregas. Solo para profesorado, delegado y subdelegado; vacío para el resto del alumnado.',
+    }),
   })
   .openapi('MyCourse');
 

@@ -3,7 +3,14 @@ import { authorize, getActor } from '../../authz/index.js';
 import { parseIdParam } from '../../lib/ids.js';
 import { parseBody, parseQuery } from '../../lib/validation.js';
 import { createCourseBody, delegatesBody, listCoursesQuery, updateCourseBody } from './schemas.js';
-import { createCourse, listCourses, setDelegates, updateCourse } from './service.js';
+import { getAuth } from '../auth/middleware.js';
+import {
+  createCourse,
+  listCourses,
+  setDelegates,
+  setDelegateSubject,
+  updateCourse,
+} from './service.js';
 
 export function createCoursesRouter(): Router {
   const router = express.Router();
@@ -31,6 +38,22 @@ export function createCoursesRouter(): Router {
     authorize(actor, { action: 'course:setDelegates', courseId: id.toString() });
     res.json(await setDelegates(id, parseBody(delegatesBody, req.body)));
   });
+
+  // Permiso del delegado para publicar exámenes y entregas de una asignatura: quien la
+  // imparte en el curso, o la jefatura. A cualquier otro, 404.
+  for (const method of ['put', 'delete'] as const) {
+    router[method]('/courses/:id/delegate-subjects/:subjectId', async (req, res) => {
+      const actor = await getActor(req);
+      const id = parseIdParam(req.params.id, 'COURSE_NOT_FOUND');
+      const subjectId = parseIdParam(req.params.subjectId, 'SUBJECT_NOT_FOUND');
+      authorize(actor, {
+        action: 'delegateSubject:manage',
+        courseId: id.toString(),
+        subjectId: subjectId.toString(),
+      });
+      res.json(await setDelegateSubject(id, subjectId, method === 'put', getAuth(req).user.id));
+    });
+  }
 
   return router;
 }

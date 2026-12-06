@@ -241,8 +241,20 @@ describe('GET /auth/me', () => {
     expect(res.status).toBe(200);
     expect(res.body).toMatchObject({ user: { email: STUDENT, role: 'student' }, csrfToken: csrf });
     expect((res.body as { courses: unknown }).courses).toEqual([
-      { id: String(a._id), name: '1º DAW', academicYear: YEAR, roles: ['student', 'delegate'] },
-      { id: String(b._id), name: '2º SMR', academicYear: YEAR, roles: ['student', 'subdelegate'] },
+      {
+        id: String(a._id),
+        name: '1º DAW',
+        academicYear: YEAR,
+        roles: ['student', 'delegate'],
+        delegateSubjectIds: [],
+      },
+      {
+        id: String(b._id),
+        name: '2º SMR',
+        academicYear: YEAR,
+        roles: ['student', 'subdelegate'],
+        delegateSubjectIds: [],
+      },
     ]);
   });
 
@@ -261,9 +273,27 @@ describe('GET /auth/me', () => {
     const { cookie } = await signIn(TEACHER);
     const res = await me(cookie);
     expect((res.body as { courses: unknown }).courses).toEqual([
-      { id: String(asir._id), name: '1º ASIR', academicYear: YEAR, roles: ['teacher', 'tutor'] },
-      { id: String(daw._id), name: '1º DAW', academicYear: YEAR, roles: ['teacher'] },
-      { id: String(smr._id), name: '2º SMR', academicYear: YEAR, roles: ['tutor'] },
+      {
+        id: String(asir._id),
+        name: '1º ASIR',
+        academicYear: YEAR,
+        roles: ['teacher', 'tutor'],
+        delegateSubjectIds: [],
+      },
+      {
+        id: String(daw._id),
+        name: '1º DAW',
+        academicYear: YEAR,
+        roles: ['teacher'],
+        delegateSubjectIds: [],
+      },
+      {
+        id: String(smr._id),
+        name: '2º SMR',
+        academicYear: YEAR,
+        roles: ['tutor'],
+        delegateSubjectIds: [],
+      },
     ]);
   });
 

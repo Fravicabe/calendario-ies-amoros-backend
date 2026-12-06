@@ -4,6 +4,7 @@ import { toObjectIds } from '../../lib/ids.js';
 import { eq, isDuplicateKeyError } from '../../lib/mongo.js';
 import { afterCursor, toPage, type Page } from '../../lib/pagination.js';
 import { Enrollment } from '../enrollments/model.js';
+import { Subject } from '../subjects/model.js';
 import { assertTeachers } from '../users/teachers.service.js';
 import { Course } from './model.js';
 import type {
@@ -144,4 +145,42 @@ export async function setDelegates(
   course.subdelegateId = input.subdelegateId ? new Types.ObjectId(input.subdelegateId) : null;
   await course.save();
   return toCourseResponse(course);
+}
+
+/**
+ * Deja (o deja de dejar) al delegado y al subdelegado publicar exámenes y entregas de una
+ * asignatura del curso. Devuelve las asignaturas que tienen el permiso. Lo ya publicado se
+ * queda al quitarlo; el delegado solo deja de poder publicar o cambiar.
+ */
+export async function setDelegateSubject(
+  courseId: Types.ObjectId,
+  subjectId: Types.ObjectId,
+  allow: boolean,
+  by: Types.ObjectId,
+  now: Date = new Date(),
+): Promise<{ subjectIds: string[] }> {
+  const course = await Course.findById(courseId, { archived: 1 }).lean();
+  if (!course) throw courseNotFound();
+  if (course.archived) {
+    throw new AppError(409, 'COURSE_ARCHIVED', 'El curso está archivado y no admite cambios');
+  }
+  if (!(await Subject.exists({ _id: subjectId, courseIds: courseId }))) {
+    throw new AppError(400, 'INVALID_SUBJECT', 'La asignatura no se imparte en este curso');
+  }
+  const updated = allow
+    ? await Course.findOneAndUpdate(
+        { _id: courseId, 'delegateSubjects.subjectId': trusted({ $ne: subjectId }) },
+        { $push: { delegateSubjects: { subjectId, grantedBy: by, grantedAt: now } } },
+        { returnDocument: 'after' },
+      ).lean()
+    : await Course.findOneAndUpdate(
+        { _id: courseId },
+        { $pull: { delegateSubjects: { subjectId } } },
+        { returnDocument: 'after' },
+      ).lean();
+  // Sin cambios (ya lo tenía): se devuelve el estado actual.
+  const current = updated ?? (await Course.findById(courseId, { delegateSubjects: 1 }).lean());
+  return {
+    subjectIds: (current?.delegateSubjects ?? []).map((d) => d.subjectId.toString()),
+  };
 }

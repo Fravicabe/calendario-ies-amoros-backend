@@ -11,6 +11,7 @@ export interface MyCourse {
   name: string;
   academicYear: string;
   roles: CourseRole[];
+  delegateSubjectIds: string[];
 }
 
 /**
@@ -51,11 +52,16 @@ export async function listMyCourses(user: { id: Types.ObjectId; role: Role }): P
       if (teaching.has(course._id.toString())) roles.push('teacher');
       if (course.tutorId?.equals(user.id)) roles.push('tutor');
     }
+    // El resto del alumnado no necesita saber en qué asignaturas publica el delegado.
+    const seesDelegateSubjects = roles.some((r) => r !== 'student');
     return {
       id: course._id.toString(),
       name: course.name,
       academicYear: course.academicYear,
       roles,
+      delegateSubjectIds: seesDelegateSubjects
+        ? course.delegateSubjects.map((d) => d.subjectId.toString())
+        : [],
     };
   });
 }

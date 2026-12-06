@@ -19,7 +19,7 @@ export async function loadActorData(user: { id: Types.ObjectId; role: Role }): P
       Enrollment.find({ studentId: user.id }, { courseId: 1 }).lean(),
       Course.find(
         { $or: [{ delegateId: user.id }, { subdelegateId: user.id }] },
-        { delegateId: 1, subdelegateId: 1 },
+        { delegateId: 1, subdelegateId: 1, delegateSubjects: 1 },
       ).lean(),
     ]);
     return {
@@ -29,6 +29,7 @@ export async function loadActorData(user: { id: Types.ObjectId; role: Role }): P
         id: c._id.toString(),
         delegateId: str(c.delegateId),
         subdelegateId: str(c.subdelegateId),
+        delegateSubjectIds: c.delegateSubjects.map((d) => d.subjectId.toString()),
       })),
     };
   }

@@ -15,7 +15,7 @@ La aplicación permite que alumnado y profesorado de un curso vean en un mismo c
 | Profesor | Admite alumnos por su correo del centro, los asigna a cursos y asignaturas, crea y edita entradas de sus asignaturas y ve la carga de sus cursos. |
 | Tutor (profesor) | Profesor con un curso asignado como tutoría (por ejemplo, el tutor de 1º DAW, que además imparte Bases de Datos allí y otras asignaturas en otros cursos). Nombra delegado y subdelegado y recibe y aprueba objetos de Legado. |
 | Alumno | Ve el calendario de sus cursos y añade notas personales que solo ve él. |
-| Delegado y subdelegado (alumnos) | Lo mismo que un alumno, más publicar notas del grupo visibles para todo el curso o solo para el profesorado. Los nombra el tutor; un curso puede no tenerlos. |
+| Delegado y subdelegado (alumnos) | Lo mismo que un alumno, más publicar notas del grupo visibles para todo el curso o solo para el profesorado. Si el profesor de una asignatura se lo permite, también publican exámenes y entregas de esa asignatura (P6). Los nombra el tutor; un curso puede no tenerlos. |
 
 ## Escenarios de usuario y pruebas
 
@@ -66,7 +66,8 @@ Como delegado de 1º DAW, quiero publicar notas en nombre del grupo, para que el
 1. El tutor del curso nombra un delegado y un subdelegado, o ninguno, y puede cambiarlos en cualquier momento.
 2. Al crear la nota, el delegado elige su visibilidad: todo el curso y el profesorado, o solo el profesorado del curso.
 3. Ejemplo: un alumno avisa al delegado de que no podrá asistir la segunda semana de noviembre; el delegado lo anota como "solo profesorado" y los profesores del curso lo ven en su calendario.
-4. El delegado no puede crear exámenes ni entregas. Un profesor del curso puede ocultar una nota inadecuada.
+4. Por defecto, el delegado no puede crear exámenes ni entregas. Un profesor del curso puede ocultar una nota inadecuada.
+6. **Permiso para publicar** (pedido del usuario, 2026-12-06): quien imparte una asignatura en el curso, o la jefatura de estudios, puede dejar al delegado y al subdelegado publicar exámenes y entregas de esa asignatura, para que el grupo lleve el calendario al día. Es un permiso por asignatura que se quita en cualquier momento. Con él publican igual que el profesor, con los mismos avisos de carga y de días sin clase, pero nunca eventos ni en otras asignaturas. Quien imparte la asignatura y la jefatura corrigen o borran lo publicado, y el historial guarda quién hizo cada cambio. Si se quita el permiso o cambia el delegado, lo publicado se queda, pero el alumno ya no puede cambiarlo.
 5. Las notas del grupo aparecen como contexto en la vista de carga, sin sumar al recuento de exámenes y entregas.
 
 ### P7. Panel de administración sencillo (jefatura de estudios)
