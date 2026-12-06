@@ -34,6 +34,8 @@ export const RATE_LIMITS = {
   studentManagementPerIp: { limit: 60, windowMs: MINUTE },
   /** Invitaciones enviadas por cada profesor al día. */
   invitationsPerTeacher: { limit: 200, windowMs: 24 * 60 * MINUTE },
+  /** Intentos de la primera configuración por IP y hora: frena que se adivine `SETUP_SECRET`. */
+  setupPerIp: { limit: 10, windowMs: 60 * MINUTE },
 } as const satisfies Record<string, RateLimitRule>;
 
 export interface RateLimitState {

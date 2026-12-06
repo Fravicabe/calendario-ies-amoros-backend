@@ -34,6 +34,12 @@ describe('loadEnv', () => {
   it('rechaza secretos demasiado cortos', () => {
     expect(() => loadEnv({ ...valid, SESSION_PEPPER: 'corto' })).toThrow(/SESSION_PEPPER/);
     expect(() => loadEnv({ ...valid, CRON_SECRET: 'corto' })).toThrow(/CRON_SECRET/);
+    expect(() => loadEnv({ ...valid, SETUP_SECRET: 'corto' })).toThrow(/SETUP_SECRET/);
+  });
+
+  it('SETUP_SECRET es opcional: sin él, la primera configuración está desactivada', () => {
+    expect(loadEnv(valid).SETUP_SECRET).toBeUndefined();
+    expect(loadEnv({ ...valid, SETUP_SECRET: 'd'.repeat(40) }).SETUP_SECRET).toBe('d'.repeat(40));
   });
 
   it('rechaza un MONGODB_URI que no sea de MongoDB', () => {

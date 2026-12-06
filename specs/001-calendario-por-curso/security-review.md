@@ -36,6 +36,7 @@ No hay vulnerabilidades graves abiertas. Se ha corregido un fallo de severidad m
 - **El token CSRF se guarda en claro** en la sesión: por sí solo no da acceso (hace falta además la cookie).
 - **IPs en los logs**: pino-http registra la IP de cada petición, útil para investigar abusos. Los logs de Vercel se borran solos.
 - **Identificadores en mayúsculas**: se aceptan por formato, pero no coinciden con los permisos y la petición se rechaza (falla cerrada).
+- **Primera configuración** (`/setup/admin`): es una ruta pública mientras exista `SETUP_SECRET` y no haya ninguna cuenta de administración activa. Se protege con el secreto (32 caracteres o más, comparado en tiempo constante), 10 intentos por IP y hora, la comprobación de origen y el dominio `@edu.gva.es`. El enlace no se envía por correo ni se registra en los logs. En cuanto se activa la cuenta deja de funcionar; aun así, conviene quitar `SETUP_SECRET` de Vercel después.
 
 ## Recomendaciones para más adelante
 

@@ -18,6 +18,7 @@ const api = createApiRouter({
   pepper: env.SESSION_PEPPER,
   appOrigin: env.APP_ORIGIN,
   cronSecret: env.CRON_SECRET,
+  setupSecret: env.SETUP_SECRET,
   backupStore: createBlobBackupStore(),
   fetch: globalThis.fetch,
   logger,

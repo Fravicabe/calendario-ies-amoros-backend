@@ -21,6 +21,7 @@ Variables de entorno (se validan al arrancar):
 | `SESSION_PEPPER` | Secreto adicional para los hashes de tokens. |
 | `SMTP_HOST`, `SMTP_USER`, `SMTP_PASS` | Envío de invitaciones (cuenta de Gmail con contraseña de aplicación). |
 | `CRON_SECRET` | Protege las rutas que llama Vercel Cron (`/cron/invitations`, `/cron/backup`). |
+| `SETUP_SECRET` | Opcional. Permite crear la primera cuenta de administración desde la pantalla `/configurar` del frontend, solo mientras no haya ninguna activa. Quítalo después. |
 
 La copia semanal necesita un almacén **Vercel Blob privado** conectado al proyecto (pestaña Storage → Create → Blob → Private). Vercel añade solo `BLOB_STORE_ID` y la autenticación OIDC: no hay ningún secreto que copiar. `@vercel/blob` está fijado a la 2.4.0 porque las posteriores arrastran `zod` con una vulnerabilidad conocida (`npm audit`); subirlo cuando se corrija.
 

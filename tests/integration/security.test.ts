@@ -56,7 +56,13 @@ describe('control de acceso en todas las rutas del contrato', () => {
   it('el contrato tiene las rutas esperadas', () => {
     expect(operations.length).toBeGreaterThan(30);
     expect(operations.filter((op) => op.security.length === 0).map((op) => op.path)).toEqual(
-      expect.arrayContaining(['/health', '/auth/login', '/auth/activate']),
+      expect.arrayContaining([
+        '/health',
+        '/auth/login',
+        '/auth/activate',
+        '/setup',
+        '/setup/admin',
+      ]),
     );
   });
 
