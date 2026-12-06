@@ -52,6 +52,15 @@ describe('foldLine', () => {
 });
 
 describe('buildCalendar', () => {
+  it('incluye el enlace de la entrada como URL', () => {
+    const url = 'https://aules.edu.gva.es/fp/mod/assign/view.php?id=123';
+    const lines = unfold(buildCalendar('Calendario', [{ ...base, url }]));
+    expect(lines).toContain(`URL:${url}`);
+    expect(unfold(buildCalendar('Calendario', [base])).some((l) => l.startsWith('URL:'))).toBe(
+      false,
+    );
+  });
+
   it('usa CRLF, termina en salto de línea e incluye la zona horaria de Madrid', () => {
     const ics = buildCalendar('Calendario', []);
     expect(ics.endsWith('\r\n')).toBe(true);

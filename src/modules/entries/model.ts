@@ -1,5 +1,6 @@
 import { Schema, model, type InferSchemaType } from 'mongoose';
 import { isIsoDate } from '../../lib/dates.js';
+import { isSafeLink } from '../../lib/validators.js';
 
 export const ENTRY_TYPES = ['exam', 'assignment', 'event', 'personal_note', 'group_note'] as const;
 export const VISIBILITIES = ['course', 'teachers', 'private'] as const;
@@ -27,6 +28,8 @@ const entrySchema = new Schema(
     date: { ...isoDate, required: true },
     endDate: { ...isoDate, required: true },
     time: { type: String, match: TIME_PATTERN },
+    // Enlace a Aules, Moodle o un documento: solo https (el frontend lo abre en otra pestaña).
+    link: { type: String, validate: { validator: isSafeLink, message: 'Enlace no válido' } },
     // Sin curso solo en notas personales.
     courseId: { type: Schema.Types.ObjectId, ref: 'Course' },
     subjectId: { type: Schema.Types.ObjectId, ref: 'Subject' },
@@ -60,6 +63,7 @@ export const TRACKED_FIELDS = [
   'date',
   'endDate',
   'time',
+  'link',
   'visibility',
 ] as const;
 export type TrackedField = (typeof TRACKED_FIELDS)[number];
