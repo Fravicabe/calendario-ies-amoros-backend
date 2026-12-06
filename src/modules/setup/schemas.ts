@@ -1,6 +1,6 @@
 import { z } from '../../lib/zod.js';
 import { LOCALES } from '../users/model.js';
-import { staffEmailSchema } from '../users/schemas.js';
+import { firstAdminEmailSchema } from '../users/schemas.js';
 
 export const setupStatusResponse = z
   .object({
@@ -15,7 +15,7 @@ export const createFirstAdminBody = z
   .strictObject({
     secret: z.string().min(1).max(200).openapi({ description: 'Valor de `SETUP_SECRET`.' }),
     name: z.string().trim().min(1).max(100).openapi({ example: 'Jefatura de Estudios' }),
-    email: staffEmailSchema,
+    email: firstAdminEmailSchema,
     locale: z.enum(LOCALES).default('es'),
   })
   .openapi('CreateFirstAdminRequest');

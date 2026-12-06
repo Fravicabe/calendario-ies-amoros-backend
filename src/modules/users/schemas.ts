@@ -1,5 +1,9 @@
 import { pageSchema } from '../../lib/pagination.js';
-import { isInstitutionalEmail, STAFF_EMAIL_DOMAIN } from '../../lib/validators.js';
+import {
+  isInstitutionalEmail,
+  STAFF_EMAIL_DOMAIN,
+  STUDENT_EMAIL_DOMAIN,
+} from '../../lib/validators.js';
 import { z } from '../../lib/zod.js';
 import { LOCALES, USER_STATUSES } from './model.js';
 
@@ -24,6 +28,22 @@ export const staffEmailSchema = z
   .refine((email) => isInstitutionalEmail(email, STAFF_EMAIL_DOMAIN))
   .openapi({ example: 'luis.martinez@edu.gva.es' });
 
+/**
+ * Correo de la primera cuenta de administración: del personal (`@edu.gva.es`) o, mientras
+ * no haya otra persona, de un alumno (`@alu.edu.gva.es`) que la cederá desde el panel.
+ */
+export const firstAdminEmailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .max(254)
+  .refine(
+    (email) =>
+      isInstitutionalEmail(email, STAFF_EMAIL_DOMAIN) ||
+      isInstitutionalEmail(email, STUDENT_EMAIL_DOMAIN),
+  )
+  .openapi({ example: 'jefatura@edu.gva.es' });
+
 export const createTeacherBody = z
   .strictObject({
     name: z.string().trim().min(1).max(100).openapi({ example: 'Luis Martínez' }),
@@ -45,3 +65,15 @@ export const newTeacherResponse = z
     }),
   })
   .openapi('NewTeacherResponse');
+
+export const adminResponse = teacherResponse.openapi('Admin');
+export const adminPage = pageSchema(adminResponse).openapi('AdminPage');
+
+export const createAdminBody = createTeacherBody.openapi('CreateAdminRequest');
+
+export const newAdminResponse = z
+  .object({
+    admin: adminResponse,
+    invitation: newTeacherResponse.shape.invitation,
+  })
+  .openapi('NewAdminResponse');

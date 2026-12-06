@@ -15,6 +15,7 @@ import { createWorkloadRouter } from './modules/workload/routes.js';
 import { createSchoolCalendarRouter } from './modules/school-calendar/routes.js';
 import { createSettingsRouter } from './modules/settings/routes.js';
 import { createSubjectsRouter } from './modules/subjects/routes.js';
+import { createAdminsRouter } from './modules/users/admins.routes.js';
 import { createTeachersRouter } from './modules/users/routes.js';
 
 export interface ApiDeps
@@ -45,6 +46,7 @@ export function createApiRouter(deps: ApiDeps): Router {
   router.use(createCoursesRouter());
   router.use(createSubjectsRouter());
   router.use(createTeachersRouter(deps));
+  router.use(createAdminsRouter(deps));
   router.use(createSettingsRouter());
   router.use(createEnrollmentsRouter(deps));
   router.use(createSchoolCalendarRouter());
