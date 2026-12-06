@@ -114,7 +114,15 @@ export const entryResponse = z
   .openapi('Entry');
 
 export const calendarResponse = z
-  .object({ from: z.string(), to: z.string(), items: z.array(entryResponse) })
+  .object({
+    from: z.string(),
+    to: z.string(),
+    items: z.array(entryResponse),
+    subjects: z.array(z.object({ id: z.string(), name: z.string() })).openapi({
+      description:
+        'Nombres de las asignaturas de `items`: el alumnado no puede pedir la lista de asignaturas.',
+    }),
+  })
   .openapi('Calendar');
 
 export const historyQuery = pageQuery;

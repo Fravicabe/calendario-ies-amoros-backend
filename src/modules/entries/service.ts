@@ -372,7 +372,12 @@ export async function deleteEntry(
 export async function getCalendar(
   actor: Actor,
   query: CalendarQuery,
-): Promise<{ from: string; to: string; items: EntryResponse[] }> {
+): Promise<{
+  from: string;
+  to: string;
+  items: EntryResponse[];
+  subjects: { id: string; name: string }[];
+}> {
   const { from, to } = query;
   if (daysBetween(from, to) + 1 > MAX_RANGE_DAYS) {
     throw new AppError(
@@ -386,7 +391,23 @@ export async function getCalendar(
     // Las notas personales no tienen curso: solo salen sin filtrar por curso.
     includePersonal: query.courseId === undefined,
   });
-  return { from, to, items: entries.map((e) => toResponse(e, actor)) };
+  const subjectIds = [
+    ...new Map(
+      entries.flatMap((e) => (e.subjectId ? [[e.subjectId.toString(), e.subjectId]] : [])),
+    ).values(),
+  ];
+  const subjects =
+    subjectIds.length === 0
+      ? []
+      : await Subject.find({ _id: trusted({ $in: subjectIds }) }, { name: 1 })
+          .sort({ name: 1 })
+          .lean();
+  return {
+    from,
+    to,
+    items: entries.map((e) => toResponse(e, actor)),
+    subjects: subjects.map((s) => ({ id: s._id.toString(), name: s.name })),
+  };
 }
 
 /**
