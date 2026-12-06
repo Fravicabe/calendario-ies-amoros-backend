@@ -21,7 +21,8 @@ const { app } = buildApi();
 interface CalendarBody {
   from: string;
   to: string;
-  items: { title: string; type: string; date: string; canEdit: boolean }[];
+  items: { title: string; type: string; date: string; canEdit: boolean; subjectId?: string }[];
+  subjects: { id: string; name: string }[];
 }
 
 beforeAll(async () => {
@@ -125,6 +126,8 @@ describe('GET /calendar', () => {
     // Sin BD (no está matriculado en ella), sin 2º DAW, sin la nota "solo profesorado" ni
     // notas personales ajenas.
     expect(titles(res)).toEqual(['Excursión', 'Mi nota', 'Examen Prog', 'Nota para todos']);
+    // Solo los nombres de las asignaturas que aparecen (el alumnado no puede pedir la lista).
+    expect((res.body as CalendarBody).subjects).toEqual([{ id: s.prog.id, name: 'Programación' }]);
     expect(
       (res.body as CalendarBody).items.every((i) =>
         i.type === 'personal_note' ? i.canEdit : !i.canEdit,
@@ -142,6 +145,11 @@ describe('GET /calendar', () => {
       'Entrega BD',
       'Nota para todos',
       'Nota para profes',
+    ]);
+    expect((res.body as CalendarBody).subjects.map((x) => x.name)).toEqual([
+      'BD',
+      'Despliegue',
+      'Programación',
     ]);
   });
 
