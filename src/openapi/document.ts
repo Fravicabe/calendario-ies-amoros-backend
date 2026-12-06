@@ -9,6 +9,7 @@ import { registerIcalPaths } from '../modules/ical/openapi.js';
 import { registerWorkloadPaths } from '../modules/workload/openapi.js';
 import { registerSchoolCalendarPaths } from '../modules/school-calendar/openapi.js';
 import { registerSettingsPaths } from '../modules/settings/openapi.js';
+import { registerSetupPaths } from '../modules/setup/openapi.js';
 import { registerSubjectPaths } from '../modules/subjects/openapi.js';
 import { registerTeacherPaths } from '../modules/users/openapi.js';
 import { json } from './common.js';
@@ -45,6 +46,7 @@ export function buildOpenApiDocument(version: string) {
     },
   });
   registerAuthPaths(registry);
+  registerSetupPaths(registry);
   registerCoursePaths(registry);
   registerSubjectPaths(registry);
   registerTeacherPaths(registry);

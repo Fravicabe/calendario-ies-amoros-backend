@@ -28,6 +28,8 @@ const schema = z
     SMTP_USER: z.string().min(1),
     SMTP_PASS: z.string().min(1),
     CRON_SECRET: secret,
+    /** Solo para crear la primera cuenta de administración. Se puede quitar después. */
+    SETUP_SECRET: secret.optional(),
   })
   .refine((e) => e.NODE_ENV !== 'production' || e.APP_ORIGIN.startsWith('https://'), {
     path: ['APP_ORIGIN'],

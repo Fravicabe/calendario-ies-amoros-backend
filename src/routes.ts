@@ -6,6 +6,7 @@ import type { InvitationDeps } from './modules/auth/invitation.service.js';
 import { csrfProtection, loadSession } from './modules/auth/middleware.js';
 import { createAuthRouter } from './modules/auth/routes.js';
 import { createCronRouter, type CronDeps } from './modules/cron/routes.js';
+import { createSetupRouter, type SetupDeps } from './modules/setup/routes.js';
 import { createCoursesRouter } from './modules/courses/routes.js';
 import { createEnrollmentsRouter } from './modules/enrollments/routes.js';
 import { createEntriesRouter } from './modules/entries/routes.js';
@@ -17,7 +18,12 @@ import { createSubjectsRouter } from './modules/subjects/routes.js';
 import { createTeachersRouter } from './modules/users/routes.js';
 
 export interface ApiDeps
-  extends AccountDeps, InvitationDeps, IcalDeps, Pick<CronDeps, 'cronSecret' | 'backupStore'> {
+  extends
+    AccountDeps,
+    InvitationDeps,
+    IcalDeps,
+    Pick<CronDeps, 'cronSecret' | 'backupStore'>,
+    Pick<SetupDeps, 'setupSecret'> {
   /** Origen del frontend: protección CSRF y enlaces de invitación. */
   appOrigin: string;
   /** Conecta con MongoDB (la conexión se reutiliza entre peticiones). */
@@ -35,6 +41,7 @@ export function createApiRouter(deps: ApiDeps): Router {
   router.use(loadSession(deps));
   router.use(csrfProtection(deps.appOrigin));
   router.use(createAuthRouter(deps));
+  router.use(createSetupRouter(deps));
   router.use(createCoursesRouter());
   router.use(createSubjectsRouter());
   router.use(createTeachersRouter(deps));

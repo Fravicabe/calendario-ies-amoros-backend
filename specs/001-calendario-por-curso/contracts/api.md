@@ -16,6 +16,15 @@ Leyenda de permisos: **A** administrador, **P** profesor, **T** tutor del curso,
 | POST | `/auth/activate` | Público con token | Activa una invitación fijando la contraseña. |
 | POST | `/auth/password` | Yo | Cambia la contraseña y cierra las demás sesiones. |
 
+## Primera configuración
+
+Para crear la primera cuenta de administración en una base de datos vacía. Solo funciona si existe la variable `SETUP_SECRET` y mientras no haya ninguna cuenta de administración activa; después responde `SETUP_DONE`. Máximo 10 intentos por IP cada hora.
+
+| Método | Ruta | Quién | Qué hace |
+| --- | --- | --- | --- |
+| GET | `/setup` | Público | `{ available }`: si la pantalla `/configurar` del frontend se puede usar. |
+| POST | `/setup/admin` | Público con `SETUP_SECRET` | Crea la cuenta (correo `@edu.gva.es`) y devuelve el enlace para elegir la contraseña, sin enviar correo. Repetirlo da un enlace nuevo y anula el anterior. |
+
 ## Organización del centro
 
 | Método | Ruta | Quién | Qué hace |
