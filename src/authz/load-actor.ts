@@ -50,8 +50,15 @@ export async function loadActorData(user: { id: Types.ObjectId; role: Role }): P
   return { enrollments: [], subjects: [], courses: [] };
 }
 
-export async function loadActor(user: { id: Types.ObjectId; role: Role }): Promise<Actor> {
-  return deriveActor({ id: user.id.toString(), role: user.role }, await loadActorData(user));
+export async function loadActor(user: {
+  id: Types.ObjectId;
+  role: Role;
+  headOfStudies?: boolean | undefined;
+}): Promise<Actor> {
+  return deriveActor(
+    { id: user.id.toString(), role: user.role, headOfStudies: user.headOfStudies },
+    await loadActorData(user),
+  );
 }
 
 /**

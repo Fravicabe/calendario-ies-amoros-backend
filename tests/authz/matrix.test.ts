@@ -33,9 +33,9 @@ const data: ActorData = {
   ],
 };
 
-function persona(id: string, role: Role, enrolledIn: string[] = []): Actor {
+function persona(id: string, role: Role, enrolledIn: string[] = [], headOfStudies = false): Actor {
   return deriveActor(
-    { id, role },
+    { id, role, headOfStudies },
     { ...data, enrollments: enrolledIn.map((courseId) => ({ courseId })) },
   );
 }
@@ -45,6 +45,8 @@ const personas = {
   profeBD: persona('profeBD', 'teacher'),
   profeIPE: persona('profeIPE', 'teacher'),
   tutorDAW: persona('tutorDAW', 'teacher'),
+  // Jefatura de estudios (P9): profesora sin asignaturas propias.
+  jefa: persona('jefa', 'teacher', [], true),
   alumnoDAW: persona('alumnoDAW', 'student', [DAW]),
   delegadoDAW: persona('delegadoDAW', 'student', [DAW]),
   alumnoSMR: persona('alumnoSMR', 'student', [SMR]),
@@ -52,10 +54,13 @@ const personas = {
   // subdelegado que ya no está matriculado en el curso.
   alumnoColado: persona('alumnoColado', 'student', [SMR]),
   exDelegado: persona('exDelegado', 'student', [SMR]),
+  // La marca de jefatura en un alumno no da nada.
+  alumnoJefe: persona('alumnoJefe', 'student', [SMR], true),
 };
 type Name = keyof typeof personas;
 const ALL = Object.keys(personas) as Name[];
-const STAFF: Name[] = ['admin', 'profeBD', 'profeIPE', 'tutorDAW'];
+const STAFF: Name[] = ['admin', 'profeBD', 'profeIPE', 'tutorDAW', 'jefa'];
+const MANAGERS: Name[] = ['admin', 'jefa'];
 
 function entry(partial: Partial<EntryRef> & Pick<EntryRef, 'type' | 'authorId'>): EntryRef {
   return { courseId: DAW, visibility: 'course', hidden: false, deleted: false, ...partial };
@@ -81,19 +86,20 @@ const personalNote: EntryRef = {
 /** Cada fila: comprobación y quién tiene permiso. El resto debe recibir un "no". */
 const MATRIX: [string, Check, Name[]][] = [
   // Administración
-  ['crear curso', { action: 'course:create' }, ['admin']],
-  ['editar curso', { action: 'course:update' }, ['admin']],
-  ['crear asignatura', { action: 'subject:create' }, ['admin']],
-  ['editar asignatura', { action: 'subject:update' }, ['admin']],
-  ['listar profesorado', { action: 'teacher:list' }, ['admin']],
-  ['dar de alta profesor', { action: 'teacher:create' }, ['admin']],
+  ['crear curso', { action: 'course:create' }, MANAGERS],
+  ['editar curso', { action: 'course:update' }, MANAGERS],
+  ['crear asignatura', { action: 'subject:create' }, MANAGERS],
+  ['editar asignatura', { action: 'subject:update' }, MANAGERS],
+  ['listar profesorado', { action: 'teacher:list' }, MANAGERS],
+  ['dar de alta profesor', { action: 'teacher:create' }, MANAGERS],
   ['listar administración', { action: 'admin:list' }, ['admin']],
   ['invitar a administración', { action: 'admin:create' }, ['admin']],
   ['retirar una cuenta de administración', { action: 'admin:remove' }, ['admin']],
-  ['leer límites', { action: 'settings:read' }, ['admin']],
-  ['ver estadísticas del centro', { action: 'stats:read' }, ['admin']],
-  ['cambiar límites', { action: 'settings:update' }, ['admin']],
-  ['cambiar calendario escolar', { action: 'schoolCalendar:update' }, ['admin']],
+  ['dar o quitar jefatura', { action: 'headOfStudies:manage' }, ['admin']],
+  ['leer límites', { action: 'settings:read' }, MANAGERS],
+  ['ver estadísticas del centro', { action: 'stats:read' }, MANAGERS],
+  ['cambiar límites', { action: 'settings:update' }, MANAGERS],
+  ['cambiar calendario escolar', { action: 'schoolCalendar:update' }, MANAGERS],
   ['listar cursos', { action: 'course:list' }, STAFF],
   ['listar asignaturas', { action: 'subject:list' }, STAFF],
   ['añadir o quitar días no lectivos', { action: 'schoolCalendar:editDays' }, STAFF],
@@ -105,40 +111,40 @@ const MATRIX: [string, Check, Name[]][] = [
   [
     'ver alumnado de DAW',
     { action: 'student:list', courseId: DAW },
-    ['admin', 'profeBD', 'profeIPE', 'tutorDAW'],
+    ['admin', 'profeBD', 'profeIPE', 'tutorDAW', 'jefa'],
   ],
   [
     'admitir alumnos en DAW',
     { action: 'student:admit', courseId: DAW },
-    ['admin', 'profeBD', 'profeIPE'],
+    ['admin', 'profeBD', 'profeIPE', 'jefa'],
   ],
   [
     'retirar alumnos de SMR',
     { action: 'student:remove', courseId: SMR },
-    ['admin', 'profeIPE', 'tutorDAW'],
+    ['admin', 'profeIPE', 'tutorDAW', 'jefa'],
   ],
   [
     'ver calendario de DAW',
     { action: 'calendar:read', courseId: DAW },
-    ['profeBD', 'profeIPE', 'tutorDAW', 'alumnoDAW', 'delegadoDAW'],
+    ['profeBD', 'profeIPE', 'tutorDAW', 'jefa', 'alumnoDAW', 'delegadoDAW'],
   ],
   [
     'ver carga de DAW',
     { action: 'workload:read', courseId: DAW },
-    ['profeBD', 'profeIPE', 'tutorDAW'],
+    ['profeBD', 'profeIPE', 'tutorDAW', 'jefa'],
   ],
   [
     'ver historial de DAW',
     { action: 'entry:history', courseId: DAW },
-    ['profeBD', 'profeIPE', 'tutorDAW'],
+    ['profeBD', 'profeIPE', 'tutorDAW', 'jefa'],
   ],
   // Invitaciones
   [
     'reenviar invitación de alumno de DAW',
     { action: 'invitation:resend', courseIds: [DAW] },
-    ['admin', 'profeBD', 'profeIPE'],
+    ['admin', 'profeBD', 'profeIPE', 'jefa'],
   ],
-  ['reenviar invitación de profesor', { action: 'invitation:resend', courseIds: [] }, ['admin']],
+  ['reenviar invitación de profesor', { action: 'invitation:resend', courseIds: [] }, MANAGERS],
   // Crear entradas
   [
     'crear examen de BD en DAW',
@@ -146,7 +152,7 @@ const MATRIX: [string, Check, Name[]][] = [
       action: 'entry:create',
       entry: { type: 'exam', courseId: DAW, subjectId: 'bd', visibility: 'course' },
     },
-    ['profeBD'],
+    ['profeBD', 'jefa'],
   ],
   [
     'crear entrega de IPE en SMR',
@@ -154,7 +160,7 @@ const MATRIX: [string, Check, Name[]][] = [
       action: 'entry:create',
       entry: { type: 'assignment', courseId: SMR, subjectId: 'ipe', visibility: 'course' },
     },
-    ['profeIPE'],
+    ['profeIPE', 'jefa'],
   ],
   [
     'crear examen sin asignatura',
@@ -177,7 +183,7 @@ const MATRIX: [string, Check, Name[]][] = [
   [
     'crear evento en DAW',
     { action: 'entry:create', entry: { type: 'event', courseId: DAW, visibility: 'course' } },
-    ['profeBD', 'profeIPE', 'tutorDAW'],
+    ['profeBD', 'profeIPE', 'tutorDAW', 'jefa'],
   ],
   [
     'crear evento privado en DAW',
@@ -224,35 +230,37 @@ const MATRIX: [string, Check, Name[]][] = [
   [
     'ver examen de DAW',
     { action: 'entry:read', entry: examBD },
-    ['profeBD', 'profeIPE', 'tutorDAW', 'alumnoDAW', 'delegadoDAW'],
+    ['profeBD', 'profeIPE', 'tutorDAW', 'jefa', 'alumnoDAW', 'delegadoDAW'],
   ],
   ['ver examen borrado', { action: 'entry:read', entry: { ...examBD, deleted: true } }, []],
   [
     'ver nota solo profesorado',
     { action: 'entry:read', entry: noteForTeachers },
-    ['profeBD', 'profeIPE', 'tutorDAW', 'delegadoDAW'],
+    ['profeBD', 'profeIPE', 'tutorDAW', 'jefa', 'delegadoDAW'],
   ],
   [
     'ver nota del grupo para el curso',
     { action: 'entry:read', entry: noteForCourse },
-    ['profeBD', 'profeIPE', 'tutorDAW', 'alumnoDAW', 'delegadoDAW'],
+    ['profeBD', 'profeIPE', 'tutorDAW', 'jefa', 'alumnoDAW', 'delegadoDAW'],
   ],
   [
     'ver nota del grupo oculta',
     { action: 'entry:read', entry: hiddenNote },
-    ['profeBD', 'profeIPE', 'tutorDAW', 'delegadoDAW'],
+    ['profeBD', 'profeIPE', 'tutorDAW', 'jefa', 'delegadoDAW'],
   ],
   ['ver nota personal ajena', { action: 'entry:read', entry: personalNote }, ['alumnoDAW']],
   // Cambiar entradas
-  ['editar examen de BD', { action: 'entry:update', entry: examBD }, ['profeBD']],
-  ['borrar evento de DAW', { action: 'entry:delete', entry: eventDAW }, ['tutorDAW']],
+  // La jefatura corrige o borra exámenes, entregas y eventos de otros (P9), nunca notas.
+  ['editar examen de BD', { action: 'entry:update', entry: examBD }, ['profeBD', 'jefa']],
+  ['borrar examen de BD', { action: 'entry:delete', entry: examBD }, ['profeBD', 'jefa']],
+  ['borrar evento de DAW', { action: 'entry:delete', entry: eventDAW }, ['tutorDAW', 'jefa']],
   ['editar nota del grupo', { action: 'entry:update', entry: noteForTeachers }, ['delegadoDAW']],
   ['editar nota personal', { action: 'entry:update', entry: personalNote }, ['alumnoDAW']],
   ['editar entrada borrada', { action: 'entry:update', entry: { ...examBD, deleted: true } }, []],
   [
     'ocultar nota del grupo',
     { action: 'entry:hide', entry: noteForCourse },
-    ['profeBD', 'profeIPE', 'tutorDAW'],
+    ['profeBD', 'profeIPE', 'tutorDAW', 'jefa'],
   ],
   [
     'ocultar nota borrada',
@@ -286,6 +294,12 @@ describe('papeles contextuales', () => {
 
   it('un delegado que ya no está matriculado pierde el papel', () => {
     expect(personas.exDelegado.delegateCourses.has(DAW)).toBe(false);
+  });
+
+  it('la jefatura solo se concede a profesorado', () => {
+    expect(personas.jefa.headOfStudies).toBe(true);
+    expect(personas.alumnoJefe.headOfStudies).toBe(false);
+    expect(persona('adminJefe', 'admin', [], true).headOfStudies).toBe(false);
   });
 
   it('el tutor lo es aunque no imparta en el curso', () => {

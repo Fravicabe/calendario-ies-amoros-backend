@@ -14,6 +14,9 @@ export const teacherResponse = z
     email: z.string(),
     status: z.enum(USER_STATUSES),
     locale: z.enum(LOCALES),
+    headOfStudies: z
+      .boolean()
+      .openapi({ description: 'Tiene el permiso de jefatura de estudios.' }),
   })
   .openapi('Teacher');
 

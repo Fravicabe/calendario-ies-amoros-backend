@@ -447,6 +447,7 @@ describe('/teachers', () => {
         email: 'profe.inventada@edu.gva.es',
         status: 'invited',
         locale: 'ca-valencia',
+        headOfStudies: false,
       },
       invitation: { sent: true, expiresAt: expect.any(String) as string },
     });

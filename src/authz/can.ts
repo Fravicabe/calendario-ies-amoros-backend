@@ -17,6 +17,7 @@ export type GlobalAction =
   | 'admin:list'
   | 'admin:create'
   | 'admin:remove'
+  | 'headOfStudies:manage'
   | 'settings:read'
   | 'settings:update'
   | 'stats:read'
@@ -56,25 +57,36 @@ export type Check =
   /** Reenviar una invitación: `courseIds` son los cursos del alumno (vacío si es profesor). */
   | { action: 'invitation:resend'; courseIds: readonly string[] };
 
+/**
+ * Solo la administración: cuentas de administración y el permiso de jefatura. Así, una
+ * contraseña de jefatura robada no sirve para darse más poder ni para echar a nadie (P9).
+ */
 const ADMIN_ONLY: ReadonlySet<GlobalAction> = new Set([
+  'admin:list',
+  'admin:create',
+  'admin:remove',
+  'headOfStudies:manage',
+]);
+
+/** El panel del centro: la administración (como respaldo) y la jefatura de estudios. */
+const MANAGEMENT: ReadonlySet<GlobalAction> = new Set([
   'course:create',
   'course:update',
   'subject:create',
   'subject:update',
   'teacher:list',
   'teacher:create',
-  'admin:list',
-  'admin:create',
-  'admin:remove',
   'settings:read',
   'settings:update',
   'stats:read',
   'schoolCalendar:update',
 ]);
 
-/** Profesor que imparte en el curso o es su tutor. */
+const isManager = (actor: Actor) => actor.role === 'admin' || actor.headOfStudies;
+
+/** Profesor que imparte en el curso o es su tutor. La jefatura cuenta en todos los cursos. */
 const isCourseStaff = (actor: Actor, courseId: string) =>
-  actor.teachingCourses.has(courseId) || actor.tutorCourses.has(courseId);
+  actor.headOfStudies || actor.teachingCourses.has(courseId) || actor.tutorCourses.has(courseId);
 
 /** Cualquiera que pertenece al curso: su alumnado, su profesorado y su tutor. */
 const isCourseMember = (actor: Actor, courseId: string) =>
@@ -82,6 +94,7 @@ const isCourseMember = (actor: Actor, courseId: string) =>
 
 function canGlobal(actor: Actor, action: GlobalAction): boolean {
   if (ADMIN_ONLY.has(action)) return actor.role === 'admin';
+  if (MANAGEMENT.has(action)) return isManager(actor);
   if (action === 'course:list' || action === 'subject:list') return actor.role !== 'student';
   // Añadir o quitar días no lectivos sueltos: profesorado y administración.
   if (action === 'schoolCalendar:editDays') return actor.role !== 'student';
@@ -97,7 +110,7 @@ function canCourse(actor: Actor, action: CourseAction, courseId: string): boolea
     // probar la aplicación o ayudar a un curso sin que haya profesorado dado de alta.
     case 'student:admit':
     case 'student:remove':
-      return actor.role === 'admin' || actor.teachingCourses.has(courseId);
+      return isManager(actor) || actor.teachingCourses.has(courseId);
     case 'calendar:read':
       return isCourseMember(actor, courseId);
     case 'student:list':
@@ -117,10 +130,13 @@ function canCreateEntry(actor: Actor, entry: NewEntry): boolean {
   switch (entry.type) {
     case 'exam':
     case 'assignment':
+      // La jefatura publica en cualquier asignatura; el servicio comprueba que se imparte
+      // en ese curso.
       return (
         entry.visibility === 'course' &&
         entry.subjectId !== undefined &&
-        actor.teachingSubjects.has(subjectKey(entry.courseId, entry.subjectId))
+        (actor.headOfStudies ||
+          actor.teachingSubjects.has(subjectKey(entry.courseId, entry.subjectId)))
       );
     case 'event':
       return entry.visibility === 'course' && isCourseStaff(actor, entry.courseId);
@@ -141,9 +157,18 @@ function canReadEntry(actor: Actor, entry: EntryRef): boolean {
   return isCourseMember(actor, entry.courseId);
 }
 
-/** Editar o borrar: solo su autor, y solo mientras conserve el papel con el que la creó. */
+/**
+ * Editar o borrar: su autor, mientras conserve el papel con el que la creó. La jefatura
+ * también corrige exámenes, entregas y eventos de otros (por ejemplo, de un profesor de
+ * baja); el historial guarda quién hizo cada cambio. Las notas del alumnado, nunca.
+ */
 function canChangeEntry(actor: Actor, entry: EntryRef): boolean {
-  return !entry.deleted && entry.authorId === actor.id && canCreateEntry(actor, entry);
+  if (entry.deleted) return false;
+  if (entry.authorId === actor.id) return canCreateEntry(actor, entry);
+  return (
+    actor.headOfStudies &&
+    (entry.type === 'exam' || entry.type === 'assignment' || entry.type === 'event')
+  );
 }
 
 export function can(actor: Actor, check: Check): boolean {
@@ -163,7 +188,7 @@ export function can(actor: Actor, check: Check): boolean {
         isCourseStaff(actor, check.entry.courseId)
       );
     case 'invitation:resend':
-      return actor.role === 'admin' || check.courseIds.some((id) => actor.teachingCourses.has(id));
+      return isManager(actor) || check.courseIds.some((id) => actor.teachingCourses.has(id));
     default:
       return 'courseId' in check
         ? canCourse(actor, check.action, check.courseId)

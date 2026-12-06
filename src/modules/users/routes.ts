@@ -1,11 +1,12 @@
 import express, { type Router } from 'express';
 import { authorize, getActor } from '../../authz/index.js';
 import { pageQuery } from '../../lib/pagination.js';
+import { parseIdParam } from '../../lib/ids.js';
 import { parseBody, parseQuery } from '../../lib/validation.js';
 import type { InvitationDeps } from '../auth/invitation.service.js';
 import { getAuth } from '../auth/middleware.js';
 import { createTeacherBody } from './schemas.js';
-import { createTeacher, listTeachers } from './teachers.service.js';
+import { createTeacher, listTeachers, setHeadOfStudies } from './teachers.service.js';
 
 export function createTeachersRouter(deps: InvitationDeps): Router {
   const router = express.Router();
@@ -19,6 +20,19 @@ export function createTeachersRouter(deps: InvitationDeps): Router {
     authorize(await getActor(req), { action: 'teacher:create' });
     const body = parseBody(createTeacherBody, req.body);
     res.status(201).json(await createTeacher(body, getAuth(req).user.id, deps));
+  });
+
+  // Permiso de jefatura (P9): solo la administración. PUT lo da y DELETE lo quita.
+  router.put('/teachers/:id/head-of-studies', async (req, res) => {
+    authorize(await getActor(req), { action: 'headOfStudies:manage' });
+    const id = parseIdParam(req.params.id);
+    res.json(await setHeadOfStudies(id, true, getAuth(req).user.id));
+  });
+
+  router.delete('/teachers/:id/head-of-studies', async (req, res) => {
+    authorize(await getActor(req), { action: 'headOfStudies:manage' });
+    const id = parseIdParam(req.params.id);
+    res.json(await setHeadOfStudies(id, false, getAuth(req).user.id));
   });
 
   return router;

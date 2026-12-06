@@ -26,6 +26,7 @@ erDiagram
 | `passwordHash` | string | Argon2id. Ausente mientras está invitado. Nunca se devuelve por la API. |
 | `locale` | enum | `es`, `ca-valencia`, `en`. Por defecto `es`. |
 | `icalTokenHash` | string | Opcional. |
+| `headOfStudies` | `{grantedBy, grantedAt}` | Opcional, solo profesorado: permiso de jefatura de estudios (P9), con quién y cuándo se concedió. |
 
 Índices: `email` único.
 

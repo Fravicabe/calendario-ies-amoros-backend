@@ -27,6 +27,7 @@ function app() {
         user: {
           id: new Types.ObjectId(),
           role: 'student',
+          headOfStudies: false,
           name: 'A',
           email: 'a@alu.edu.gva.es',
           locale: 'es',

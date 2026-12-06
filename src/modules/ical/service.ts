@@ -71,6 +71,7 @@ export async function buildFeed(
   ).lean();
   if (!user) return null;
 
+  // Sin el permiso de jefatura: el enlace puede filtrarse, así que solo lleva sus propios cursos.
   const actor = await loadActor({ id: user._id, role: user.role });
   const entries = (
     await findVisibleEntries(actor, {
