@@ -76,7 +76,7 @@ describe('crear invitaciones (T017)', () => {
     const result = await createInvitation(user, teacherId, deps(mailer));
 
     expect(result.sent).toBe(true);
-    expect(result.link).toMatch(/^https:\/\/calendario\.example\.test\/activar#[\w-]{43}$/);
+    expect(result.link).toMatch(/^https:\/\/calendario\.example\.test\/activar#[0-9a-f]{64}$/);
     expect(result.expiresAt).toEqual(new Date(START.getTime() + INVITATION_TTL_MS));
 
     const stored = await Invitation.findById(result.invitationId).lean();

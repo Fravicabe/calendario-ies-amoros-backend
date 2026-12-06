@@ -1,15 +1,12 @@
 import { trusted, Types } from 'mongoose';
 import { loadActor } from '../../authz/index.js';
-import { generateToken, hashToken } from '../../lib/crypto.js';
+import { generateLinkToken, hashToken, LINK_TOKEN_PATTERN } from '../../lib/crypto.js';
 import { addDays } from '../../lib/dates.js';
 import { Course } from '../courses/model.js';
 import { findVisibleEntries, type StoredEntry } from '../entries/service.js';
 import { Subject } from '../subjects/model.js';
 import { User, type Locale } from '../users/model.js';
 import { buildCalendar, type IcsEvent } from './ics.js';
-
-/** Formato de los tokens que genera `generateToken()` (32 bytes en base64url). */
-const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
 /** Ventana del feed: lo reciente y el curso que viene. */
 const PAST_DAYS = 60;
@@ -40,7 +37,7 @@ const LABELS: Record<Locale, { name: string; types: Record<string, string> }> = 
  * que el anterior deja de funcionar y el token no se puede volver a mostrar.
  */
 export async function createIcalToken(userId: string, pepper: string): Promise<string> {
-  const token = generateToken();
+  const token = generateLinkToken();
   await User.updateOne(
     { _id: new Types.ObjectId(userId) },
     { $set: { icalTokenHash: hashToken(token, pepper) } },
@@ -67,7 +64,7 @@ export async function buildFeed(
   pepper: string,
   today: string,
 ): Promise<string | null> {
-  if (!TOKEN_PATTERN.test(token)) return null;
+  if (!LINK_TOKEN_PATTERN.test(token)) return null;
   const user = await User.findOne(
     { icalTokenHash: hashToken(token, pepper), status: 'active' },
     { role: 1, locale: 1 },

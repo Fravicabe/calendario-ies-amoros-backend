@@ -6,7 +6,7 @@ export const icalLinkResponse = z
       description:
         'Enlace secreto para suscribirse desde Google Calendar, Outlook o el móvil. Solo se muestra una vez: tratarlo como una contraseña.',
       example:
-        'https://calendario.example.test/api/v1/ical/AbCdEfGhIjKlMnOpQrStUvWxYz0123456789-_AbCd.ics',
+        'https://calendario.example.test/api/v1/ical/0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.ics',
     }),
   })
   .openapi('IcalLink');

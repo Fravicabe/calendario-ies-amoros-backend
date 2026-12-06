@@ -61,7 +61,7 @@ describe('primera configuración', () => {
     const res = await create(admin);
     expect(res.status).toBe(201);
     const { link, expiresAt } = res.body as { link: string; expiresAt: string };
-    expect(link).toMatch(/^https:\/\/calendario\.example\.test\/activar#[\w-]{43}$/);
+    expect(link).toMatch(/^https:\/\/calendario\.example\.test\/activar#[0-9a-f]{64}$/);
     expect(new Date(expiresAt).getTime()).toBeGreaterThan(Date.now());
     expect(mailer.sent).toHaveLength(0);
 

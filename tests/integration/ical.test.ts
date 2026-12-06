@@ -39,8 +39,7 @@ beforeEach(async () => {
   await clearTestDb();
 });
 
-const URL_PATTERN =
-  /^https:\/\/calendario\.example\.test\/api\/v1\/ical\/([A-Za-z0-9_-]{43})\.ics$/;
+const URL_PATTERN = /^https:\/\/calendario\.example\.test\/api\/v1\/ical\/([0-9a-f]{64})\.ics$/;
 
 /** Crea (o regenera) el enlace y devuelve la ruta relativa del feed y el token. */
 async function newLink(client: Client) {

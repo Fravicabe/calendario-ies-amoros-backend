@@ -1,6 +1,6 @@
 import { trusted, type Types } from 'mongoose';
 import type { Logger } from 'pino';
-import { generateToken, hashToken } from '../../lib/crypto.js';
+import { generateLinkToken, hashToken } from '../../lib/crypto.js';
 import { AppError, tooManyRequests } from '../../lib/errors.js';
 import type { Mailer } from '../../lib/mailer.js';
 import { attemptLimit, RATE_LIMITS } from '../../lib/rate-limit.js';
@@ -65,7 +65,7 @@ export async function createInvitation(
     }
   }
 
-  const token = generateToken();
+  const token = generateLinkToken();
   const expiresAt = new Date(now.getTime() + INVITATION_TTL_MS);
   const invitation = await Invitation.create({
     tokenHash: hashToken(token, deps.pepper),
