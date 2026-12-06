@@ -91,6 +91,7 @@ const MATRIX: [string, Check, Name[]][] = [
   ['invitar a administración', { action: 'admin:create' }, ['admin']],
   ['retirar una cuenta de administración', { action: 'admin:remove' }, ['admin']],
   ['leer límites', { action: 'settings:read' }, ['admin']],
+  ['ver estadísticas del centro', { action: 'stats:read' }, ['admin']],
   ['cambiar límites', { action: 'settings:update' }, ['admin']],
   ['cambiar calendario escolar', { action: 'schoolCalendar:update' }, ['admin']],
   ['listar cursos', { action: 'course:list' }, STAFF],

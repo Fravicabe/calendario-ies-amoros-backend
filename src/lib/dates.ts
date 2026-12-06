@@ -52,3 +52,8 @@ export function isoWeek(date: string): string {
   const week = Math.floor(daysBetween(`${String(year)}-01-01`, thursday) / 7) + 1;
   return `${String(year)}-W${String(week).padStart(2, '0')}`;
 }
+
+/** Fecha `YYYY-MM-DD` de un instante en la hora de España peninsular (la del centro). */
+export function madridDate(instant: Date): string {
+  return instant.toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
+}

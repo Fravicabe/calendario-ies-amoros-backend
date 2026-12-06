@@ -10,6 +10,7 @@ import { registerWorkloadPaths } from '../modules/workload/openapi.js';
 import { registerSchoolCalendarPaths } from '../modules/school-calendar/openapi.js';
 import { registerSettingsPaths } from '../modules/settings/openapi.js';
 import { registerSetupPaths } from '../modules/setup/openapi.js';
+import { registerStatsPaths } from '../modules/stats/openapi.js';
 import { registerSubjectPaths } from '../modules/subjects/openapi.js';
 import { registerTeacherPaths } from '../modules/users/openapi.js';
 import { json } from './common.js';
@@ -55,6 +56,7 @@ export function buildOpenApiDocument(version: string) {
   registerSchoolCalendarPaths(registry);
   registerEntryPaths(registry);
   registerWorkloadPaths(registry);
+  registerStatsPaths(registry);
   registerIcalPaths(registry);
   registerCronPaths(registry);
 

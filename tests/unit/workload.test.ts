@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isoWeek, mondayOf } from '../../src/lib/dates.js';
+import { isoWeek, madridDate, mondayOf } from '../../src/lib/dates.js';
 import { lectiveDayChecker, nonLectiveWarning } from '../../src/modules/workload/service.js';
 
 describe('semanas ISO', () => {
@@ -52,5 +52,16 @@ describe('días lectivos', () => {
       reason: 'no_classes',
     });
     expect(nonLectiveWarning(calendar, '2027-01-07')).toBeNull();
+  });
+});
+
+describe('fecha en hora de España', () => {
+  it.each([
+    ['2026-12-06T22:59:00Z', '2026-12-06'],
+    ['2026-12-06T23:30:00Z', '2026-12-07'],
+    ['2027-06-30T22:30:00Z', '2027-07-01'],
+    ['2027-06-30T21:30:00Z', '2027-06-30'],
+  ])('%s es el %s en Villena', (instant, expected) => {
+    expect(madridDate(new Date(instant))).toBe(expected);
   });
 });
