@@ -93,7 +93,7 @@ description: "Tareas del backend para la especificación 001"
 - [x] T037 🆂 Cron diario de Vercel (`CRON_SECRET`) para reenviar invitaciones pendientes y exportar copia de seguridad semanal de los datos. Hecho: cron `/cron/invitations` (reintenta los correos fallidos, 3 intentos, 50 por ejecución). Hecho: cron semanal `/cron/backup` (JSON comprimido en Vercel Blob privado, conserva las 4 últimas, sin contraseñas ni enlaces iCal).
 - [x] T038 🅾 Revisión de seguridad completa: OWASP ASVS nivel 2 punto por punto, pruebas de inyección en MongoDB, cabeceras, enumeración de usuarios, ejecución de `/security-review`. Informe en `security-review.md` (`/security-review` pendiente).
 - [x] T039 🆂 Prueba de carga ligera: p95 por debajo de 300 ms en `GET /calendar` con datos de un año completo. Hecho en `tests/integration/load.test.ts` (10 cursos, ~2.000 elementos; en proceso, mide la aplicación y MongoDB, no la red; imprime p50/p95/máx en el CI y falla por encima de 300 ms; además comprueba que la consulta usa el índice).
-- [ ] T040 [P] 🅷 Actualizar README, `quickstart.md` y `CHANGELOG` con `release-please`.
+- [x] T040 [P] 🅷 Actualizar README, `quickstart.md` y `CHANGELOG` con `release-please`. Hecho: README y quickstart al día, configuración de release-please y workflow; los mensajes de commit ya son Conventional Commits (commitlint).
 
 ## Dependencias
 

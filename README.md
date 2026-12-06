@@ -2,7 +2,7 @@
 
 API en Node.js del calendario interactivo por curso y de Legado (préstamo solidario de material) del IES Hermanos Amorós.
 
-> Estado: fase de especificación. Todavía no hay código.
+> Estado: backend completo (fases 1 a 7 de [las tareas](specs/001-calendario-por-curso/tasks.md)). El frontend está pendiente.
 
 ## Repositorios
 
@@ -33,11 +33,15 @@ La constitución y las especificaciones son idénticas en los dos repositorios; 
 
 ## Desarrollo local
 
-1. `npm ci` e instala MongoDB en local (o usa Docker: `docker run -d -p 27017:27017 mongo`).
+1. Node.js 24 (ver `.nvmrc`), `npm ci`, y MongoDB en local (o Docker: `docker run -d -p 27017:27017 mongo`). Los tests de integración usan MongoDB en memoria: no hace falta instalarlo para `npm test`.
 2. Copia `.env.example` a `.env` y rellena los secretos.
 3. `npm run seed` carga un centro **inventado** (administración, profesorado, cursos y alumnado de prueba) y muestra la contraseña de las cuentas. Solo funciona contra una base de datos en `localhost`: se niega a ejecutarse contra Atlas o producción.
 4. `npm run dev` arranca la API en `http://localhost:3000`.
 5. `npm run openapi` genera el contrato `openapi.json`.
+
+## Versiones y registro de cambios
+
+Las versiones y el [CHANGELOG](CHANGELOG.md) los genera [release-please](https://github.com/googleapis/release-please) a partir de los mensajes de commit ([Conventional Commits](https://www.conventionalcommits.org/), que comprueba commitlint en cada commit).
 
 ## Licencia
 
