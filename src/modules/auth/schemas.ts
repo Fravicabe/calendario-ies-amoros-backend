@@ -1,6 +1,7 @@
 import { z } from '../../lib/zod.js';
 import { LOCALES, ROLES } from '../users/model.js';
 import { PASSWORD_MAX_LENGTH } from './password.js';
+import { LINK_TOKEN_PATTERN } from '../../lib/crypto.js';
 
 export const loginBody = z
   .strictObject({
@@ -19,10 +20,9 @@ export const changePasswordBody = z
 
 export const activateBody = z
   .strictObject({
-    // 32 bytes en base64url.
     token: z
       .string()
-      .regex(/^[A-Za-z0-9_-]{43}$/)
+      .regex(LINK_TOKEN_PATTERN)
       .openapi({ description: 'Token del enlace de invitación (lo que va tras `#`).' }),
     password: z.string().openapi({ description: 'Entre 12 y 128 caracteres, no filtrada.' }),
   })
