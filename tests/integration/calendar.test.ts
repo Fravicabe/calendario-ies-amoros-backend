@@ -146,16 +146,19 @@ describe('GET /calendar', () => {
       'Nota para todos',
       'Nota para profes',
     ]);
-    expect((res.body as CalendarBody).subjects.map((x) => x.name)).toEqual([
-      'BD',
-      'Despliegue',
-      'Programación',
-    ]);
+    // La delegada está en 1º con todas sus asignaturas: no ve las de 2º.
+    expect((res.body as CalendarBody).subjects.map((x) => x.name)).toEqual(['BD', 'Programación']);
   });
 
   it('el profesorado ve todo lo de sus cursos, incluidas las notas "solo profesorado"', async () => {
     const s = await setup();
     const res = await s.profe.get(`/calendar?${RANGE}`);
+    // Nombres de todas las asignaturas que aparecen, por orden alfabético.
+    expect((res.body as CalendarBody).subjects.map((x) => x.name)).toEqual([
+      'BD',
+      'Despliegue',
+      'Programación',
+    ]);
     expect(titles(res)).toEqual([
       'Excursión',
       'Nota del profe',
