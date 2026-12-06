@@ -1,4 +1,4 @@
-import { Schema, model, type InferSchemaType } from 'mongoose';
+import { Schema, model, type InferSchemaType, type Types } from 'mongoose';
 import { isAcademicYear } from '../../lib/validators.js';
 
 export const COURSE_LEVELS = ['medio', 'superior'] as const;
@@ -37,6 +37,20 @@ const courseSchema = new Schema(
 );
 
 courseSchema.index({ name: 1, academicYear: 1 }, { unique: true });
+
+interface DelegateSubject {
+  subjectId: Types.ObjectId;
+}
+
+/**
+ * Asignaturas con permiso para el delegado. Los cursos guardados antes de existir el campo
+ * no lo tienen, y `lean()` no aplica el valor por defecto: sin él, son ninguna.
+ */
+export function delegateSubjectsOf<T extends DelegateSubject>(course: {
+  delegateSubjects?: readonly T[] | null | undefined;
+}): readonly T[] {
+  return course.delegateSubjects ?? [];
+}
 courseSchema.index({ tutorId: 1 });
 
 courseSchema.pre('validate', function () {

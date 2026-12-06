@@ -1,7 +1,7 @@
 import type { Types } from 'mongoose';
 import type { Request } from 'express';
 import { getAuth } from '../modules/auth/middleware.js';
-import { Course } from '../modules/courses/model.js';
+import { Course, delegateSubjectsOf } from '../modules/courses/model.js';
 import { Enrollment } from '../modules/enrollments/model.js';
 import { Subject } from '../modules/subjects/model.js';
 import type { Role } from '../modules/users/model.js';
@@ -29,7 +29,7 @@ export async function loadActorData(user: { id: Types.ObjectId; role: Role }): P
         id: c._id.toString(),
         delegateId: str(c.delegateId),
         subdelegateId: str(c.subdelegateId),
-        delegateSubjectIds: c.delegateSubjects.map((d) => d.subjectId.toString()),
+        delegateSubjectIds: delegateSubjectsOf(c).map((d) => d.subjectId.toString()),
       })),
     };
   }
