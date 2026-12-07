@@ -34,6 +34,7 @@ Como profesor de Programación en 1º DAW, quiero crear un examen o una entrega 
 
 1. Solo puede crear entradas en asignaturas que imparte.
 2. Puede editar y borrar sus propias entradas. Los cambios quedan registrados (quién y cuándo).
+3. Puede añadir un enlace a Aules, Moodle o un documento (pedido del usuario, 2026-12-06). Solo se admiten enlaces `https://`, que se abren en otra pestaña.
 
 ### P3. Ver la carga de un curso (profesor)
 

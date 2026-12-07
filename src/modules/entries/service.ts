@@ -58,6 +58,7 @@ function toResponse(e: StoredEntry, actor: Actor): EntryResponse {
     date: e.date,
     endDate: e.endDate,
     ...(e.time ? { time: e.time } : {}),
+    ...(e.link ? { link: e.link } : {}),
     ...(e.courseId ? { courseId: e.courseId.toString() } : {}),
     ...(e.subjectId ? { subjectId: e.subjectId.toString() } : {}),
     authorId: e.authorId.toString(),
@@ -237,6 +238,7 @@ export async function createEntry(
     date: input.date,
     endDate,
     ...(input.time ? { time: input.time } : {}),
+    ...(input.link ? { link: input.link } : {}),
     ...(ref.courseId ? { courseId: new Types.ObjectId(ref.courseId) } : {}),
     ...(ref.subjectId ? { subjectId: new Types.ObjectId(ref.subjectId) } : {}),
     authorId: new Types.ObjectId(actor.id),
@@ -304,6 +306,7 @@ export async function updateEntry(
     date,
     endDate,
     time: input.time === undefined ? entry.time : (input.time ?? undefined),
+    link: input.link === undefined ? entry.link : emptyToUndefined(input.link),
     visibility,
   };
   const changes = diff(entry, next);

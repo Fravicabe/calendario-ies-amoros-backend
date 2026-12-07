@@ -98,6 +98,7 @@ export async function buildFeed(
       time: e.time ?? undefined,
       summary: context ? `${type} · ${context}: ${e.title}` : `${type}: ${e.title}`,
       description: e.description ?? undefined,
+      url: e.link ?? undefined,
       category: type,
     };
   });
