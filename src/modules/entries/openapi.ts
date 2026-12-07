@@ -83,6 +83,34 @@ export function registerEntryPaths(registry: OpenAPIRegistry): void {
   });
 
   registry.registerPath({
+    method: 'put',
+    path: '/entries/{id}/done',
+    tags,
+    summary: 'Marca una entrega como hecha (privado)',
+    description:
+      'Marca personal: solo la ve quien la pone y no aparece en estadísticas ni en el iCal. Solo entregas que la persona puede ver (si no, 404); otros tipos: 400. Repetirla no cambia nada.',
+    security: SESSION_AND_CSRF,
+    request: { params: idParams },
+    responses: {
+      200: json('Entrega con `done: true`.', entryResponse),
+      ...errorResponses(400, 401, 404),
+    },
+  });
+
+  registry.registerPath({
+    method: 'delete',
+    path: '/entries/{id}/done',
+    tags,
+    summary: 'Quita la marca de «hecha»',
+    security: SESSION_AND_CSRF,
+    request: { params: idParams },
+    responses: {
+      200: json('Entrega con `done: false`.', entryResponse),
+      ...errorResponses(400, 401, 404),
+    },
+  });
+
+  registry.registerPath({
     method: 'delete',
     path: '/entries/{id}',
     tags,

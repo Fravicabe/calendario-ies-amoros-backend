@@ -10,6 +10,7 @@ import { Subject } from '../subjects/model.js';
 import { User } from '../users/model.js';
 import { lectiveCalendarFor } from '../school-calendar/service.js';
 import { nonLectiveWarning, overloadsFor } from '../workload/service.js';
+import { EntryDone } from './done-model.js';
 import {
   Entry,
   EntryChange,
@@ -49,7 +50,7 @@ function toRef(e: StoredEntry): EntryRef {
   };
 }
 
-function toResponse(e: StoredEntry, actor: Actor): EntryResponse {
+function toResponse(e: StoredEntry, actor: Actor, done = false): EntryResponse {
   return {
     id: e._id.toString(),
     type: e.type,
@@ -66,6 +67,7 @@ function toResponse(e: StoredEntry, actor: Actor): EntryResponse {
     hidden: e.hidden,
     canEdit: can(actor, { action: 'entry:update', entry: toRef(e) }),
     canHide: can(actor, { action: 'entry:hide', entry: toRef(e) }),
+    done,
   };
 }
 
@@ -249,6 +251,28 @@ export async function createEntry(
   return toResponse(entry, actor);
 }
 
+/** Ids (en texto) de las entradas, de entre las dadas, que esta persona marcó como hechas. */
+async function doneIdsOf(
+  userId: string,
+  entryIds: readonly Types.ObjectId[],
+): Promise<Set<string>> {
+  if (entryIds.length === 0) return new Set();
+  const marks = await EntryDone.find(
+    { userId: new Types.ObjectId(userId), entryId: trusted({ $in: entryIds }) },
+    { entryId: 1 },
+  ).lean();
+  return new Set(marks.map((m) => m.entryId.toString()));
+}
+
+/** Respuesta de una sola entrada con su marca de «hecha» para quien pregunta. */
+async function respond(entry: StoredEntry, actor: Actor): Promise<EntryResponse> {
+  return toResponse(
+    entry,
+    actor,
+    (await doneIdsOf(actor.id, [entry._id])).has(entry._id.toString()),
+  );
+}
+
 async function findLive(id: Types.ObjectId): Promise<StoredEntry> {
   const entry = await Entry.findOne({ _id: id, deletedAt: null }).lean();
   if (!entry) throw notFound();
@@ -310,7 +334,7 @@ export async function updateEntry(
     visibility,
   };
   const changes = diff(entry, next);
-  if (changes.length === 0) return toResponse(entry, actor);
+  if (changes.length === 0) return respond(entry, actor);
 
   const $set: Record<string, string> = {};
   const $unset: Record<string, 1> = {};
@@ -327,7 +351,7 @@ export async function updateEntry(
     throw new AppError(409, 'ENTRY_CHANGED', 'Otra persona ha cambiado esta entrada. Recarga');
   }
   await record(updated, actor.id, 'update', changes, now);
-  return toResponse(updated, actor);
+  return respond(updated, actor);
 }
 
 /**
@@ -342,16 +366,49 @@ export async function setHidden(
 ): Promise<EntryResponse> {
   const entry = await findLive(id);
   authorize(actor, { action: 'entry:hide', entry: toRef(entry) });
-  if (entry.hidden === hidden) return toResponse(entry, actor);
+  if (entry.hidden === hidden) return respond(entry, actor);
   const updated = await Entry.findOneAndUpdate(
     { _id: id, deletedAt: null, hidden: !hidden },
     { $set: { hidden } },
     { returnDocument: 'after' },
   ).lean();
   // Otra persona hizo lo mismo a la vez: ya está como se pedía.
-  if (!updated) return toResponse(await findLive(id), actor);
+  if (!updated) return respond(await findLive(id), actor);
   await record(updated, actor.id, hidden ? 'hide' : 'unhide', [], now);
-  return toResponse(updated, actor);
+  return respond(updated, actor);
+}
+
+/**
+ * «Entrega hecha»: marca privada de quien la pone, sin tocar la entrada ni su historial.
+ * Solo para entregas que la persona puede ver. Repetir la petición no cambia nada.
+ */
+export async function setDone(
+  actor: Actor,
+  id: Types.ObjectId,
+  done: boolean,
+  now: Date = new Date(),
+): Promise<EntryResponse> {
+  const entry = await findLive(id);
+  authorize(actor, { action: 'entry:read', entry: toRef(entry) });
+  if (entry.type !== 'assignment') {
+    throw new AppError(400, 'VALIDATION_ERROR', 'Solo las entregas se marcan como hechas');
+  }
+  const userId = new Types.ObjectId(actor.id);
+  if (done) {
+    try {
+      await EntryDone.updateOne(
+        { userId, entryId: id },
+        { $setOnInsert: { doneAt: now } },
+        { upsert: true },
+      );
+    } catch (error) {
+      // Dos peticiones a la vez: la otra ya la marcó, que es lo que se pedía.
+      if ((error as { code?: number }).code !== 11000) throw error;
+    }
+  } else {
+    await EntryDone.deleteOne({ userId, entryId: id });
+  }
+  return toResponse(entry, actor, done);
 }
 
 /** Borrado lógico: desaparece del calendario, pero su historial se conserva. */
@@ -415,8 +472,12 @@ async function withSubjectNames(
       : await Subject.find({ _id: trusted({ $in: subjectIds }) }, { name: 1 })
           .sort({ name: 1 })
           .lean();
+  const done = await doneIdsOf(
+    actor.id,
+    entries.map((e) => e._id),
+  );
   return {
-    items: entries.map((e) => toResponse(e, actor)),
+    items: entries.map((e) => toResponse(e, actor, done.has(e._id.toString()))),
     subjects: subjects.map((s) => ({ id: s._id.toString(), name: s.name })),
   };
 }

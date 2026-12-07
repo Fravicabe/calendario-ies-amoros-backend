@@ -27,6 +27,7 @@ Como alumno de 1º DAW, quiero ver en un calendario mensual y semanal todas las 
 2. Puede filtrar por asignatura y por tipo (entrega, examen, evento).
 3. Cada tipo tiene un color e icono propios, distinguibles también sin color.
 4. Puede buscar por título en el curso académico actual (pedido del usuario, 2026-12-06), sin distinguir mayúsculas ni tildes. Solo encuentra lo que ya ve en su calendario.
+5. Puede marcar una entrega como hecha (pedido del usuario, 2026-12-07). La marca es privada: solo la ve quien la pone; no cuenta para la carga, no sale en estadísticas ni en el iCal y no queda en el historial de la entrada.
 
 ### P2. Publicar una fecha (profesor)
 
