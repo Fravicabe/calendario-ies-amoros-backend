@@ -43,6 +43,7 @@ Como profesor, antes de fijar un examen quiero ver cuántos exámenes y entregas
 2. Si al crear un examen el curso pasa de 3 exámenes en una semana, de 2 exámenes en un mismo día o de 3 elementos en un mismo día (exámenes y entregas juntos), el sistema avisa antes de guardar. Por ejemplo, un día con 2 exámenes y 1 entrega ya está en el límite, y un cuarto elemento avisa. El administrador cambia estos límites desde su panel. El aviso no impide guardar.
 3. Un día que llega a 2 exámenes, o a 3 elementos entre exámenes y entregas, se marca como "Día cargado" en el calendario y en la vista de carga.
 4. Los días no lectivos (P8) no cuentan como días de clase al calcular la carga.
+5. **El alumnado también ve la carga** (pedido del usuario, 2026-12-06), para saber de un vistazo qué semanas vienen más cargadas. Ve solo cifras de sus asignaturas y nunca las notas «solo profesorado».
 
 ### P4. Admitir alumnos (profesor)
 

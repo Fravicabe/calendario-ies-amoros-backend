@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { RateLimit } from '../../src/lib/rate-limit.model.js';
 import { Session } from '../../src/modules/auth/session.model.js';
+import { Enrollment } from '../../src/modules/enrollments/model.js';
 import { Entry } from '../../src/modules/entries/model.js';
 import { SchoolCalendar } from '../../src/modules/school-calendar/model.js';
 import { Settings } from '../../src/modules/settings/model.js';
@@ -84,6 +85,7 @@ async function setup(academicYear = '2026-2027') {
     profe: client,
     tutora: await clientFor(app, tutora),
     alumna: await clientFor(app, alumna),
+    alumnaId: alumna._id,
     delegada: await clientFor(app, delegada),
     ajeno: await clientFor(app, ajeno),
     add,
@@ -365,15 +367,55 @@ describe('GET /courses/:id/workload', () => {
     expect(body.weeks[0]).toMatchObject({ exams: 4, overloaded: true });
   });
 
-  it('solo el profesorado del curso y su tutor → otros 404', async () => {
+  it('el profesorado, su tutor y el alumnado del curso; otros → 404', async () => {
     const s = await setup();
-    expect((await s.tutora.get(path(s))).status).toBe(200);
-    for (const client of [s.alumna, s.delegada, s.ajeno] as Client[]) {
-      expect((await client.get(path(s))).status).toBe(404);
+    for (const client of [s.tutora, s.alumna, s.delegada] as Client[]) {
+      expect((await client.get(path(s))).status).toBe(200);
     }
+    expect((await s.ajeno.get(path(s))).status).toBe(404);
     expect(
       (await s.profe.get('/courses/no-es-un-id/workload?from=2026-11-16&to=2026-11-20')).status,
     ).toBe(404);
+  });
+
+  it('el alumnado ve la carga de sus asignaturas y sin notas «solo profesorado»', async () => {
+    const s = await filled();
+    await expectCreated(
+      s.profe.post('/entries', {
+        type: 'exam',
+        title: 'Examen de BD',
+        date: '2026-11-20',
+        courseId: s.course.id,
+        subjectId: s.bd.id,
+      }),
+    );
+    await expectCreated(
+      s.delegada.post('/entries', {
+        type: 'group_note',
+        title: 'Solo para el profesorado',
+        date: '2026-11-18',
+        courseId: s.course.id,
+        visibility: 'teachers',
+      }),
+    );
+    const staff = (await s.profe.get(path(s))).body as WorkloadBody;
+    expect(day(staff, '2026-11-18')).toMatchObject({ groupNotes: 2 });
+    expect(day(staff, '2026-11-20')).toMatchObject({ exams: 1 });
+
+    // Sin asignaturas en la matrícula, todas las del curso; la nota del profesorado no cuenta.
+    const all = (await s.alumna.get(path(s))).body as WorkloadBody;
+    expect(day(all, '2026-11-18')).toMatchObject({ groupNotes: 1 });
+    expect(day(all, '2026-11-20')).toMatchObject({ exams: 1 });
+    expect(all.weeks[0]).toMatchObject({ exams: 3, assignments: 4 });
+
+    // Matriculada solo en Programación: el examen de BD no le suma.
+    await Enrollment.updateOne(
+      { studentId: s.alumnaId, courseId: s.course._id },
+      { $set: { subjectIds: [s.prog._id] } },
+    );
+    const mine = (await s.alumna.get(path(s))).body as WorkloadBody;
+    expect(day(mine, '2026-11-20')).toMatchObject({ exams: 0 });
+    expect(mine.weeks[0]).toMatchObject({ exams: 2, assignments: 4 });
   });
 
   it('rango de más de 92 días o mal escrito → 400', async () => {

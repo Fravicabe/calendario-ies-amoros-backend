@@ -133,7 +133,7 @@ const MATRIX: [string, Check, Name[]][] = [
   [
     'ver carga de DAW',
     { action: 'workload:read', courseId: DAW },
-    ['profeBD', 'profeIPE', 'tutorDAW', 'jefa'],
+    ['profeBD', 'profeIPE', 'tutorDAW', 'jefa', 'alumnoDAW', 'delegadoDAW'],
   ],
   [
     'ver historial de DAW',

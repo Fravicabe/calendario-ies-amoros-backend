@@ -9,7 +9,7 @@ export function registerWorkloadPaths(registry: OpenAPIRegistry): void {
     tags: ['Carga'],
     summary: 'Exámenes y entregas de un curso por semana y por día',
     description:
-      'Profesorado del curso y su tutor (otros: 404). Como mucho 92 días (`RANGE_TOO_LARGE`). Los días no lectivos y los fines de semana no suman a la carga. Un día está cargado si llega al máximo de exámenes o de elementos por día.',
+      'Profesorado del curso, su tutor, la jefatura y el alumnado del curso (otros: 404). El alumnado ve solo las asignaturas de su matrícula (todas si no tiene ninguna concreta) y solo las notas del grupo visibles para el curso. Como mucho 92 días (`RANGE_TOO_LARGE`). Los días no lectivos y los fines de semana no suman a la carga. Un día está cargado si llega al máximo de exámenes o de elementos por día.',
     security: SESSION_ONLY,
     request: { params: idParams, query: workloadQuery },
     responses: {
