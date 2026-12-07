@@ -91,6 +91,11 @@ const isCourseStaff = (actor: Actor, courseId: string) =>
   actor.headOfStudies || actor.teachingCourses.has(courseId) || actor.tutorCourses.has(courseId);
 
 /** Cualquiera que pertenece al curso: su alumnado, su profesorado y su tutor. */
+/** Profesorado del curso, su tutor o la jefatura: ven el curso entero. */
+export function seesWholeCourse(actor: Actor, courseId: string): boolean {
+  return isCourseStaff(actor, courseId);
+}
+
 const isCourseMember = (actor: Actor, courseId: string) =>
   actor.enrolledCourses.has(courseId) || isCourseStaff(actor, courseId);
 
@@ -117,7 +122,9 @@ function canCourse(actor: Actor, action: CourseAction, courseId: string): boolea
       return isCourseMember(actor, courseId);
     case 'student:list':
       return actor.role === 'admin' || isCourseStaff(actor, courseId);
+    // El alumnado también ve la carga de su curso (solo cifras, de sus asignaturas).
     case 'workload:read':
+      return isCourseMember(actor, courseId);
     case 'entry:history':
       return isCourseStaff(actor, courseId);
   }

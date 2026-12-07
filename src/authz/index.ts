@@ -2,6 +2,7 @@ export { deriveActor, subjectKey, type Actor, type ActorData } from './actor.js'
 export {
   authorize,
   can,
+  seesWholeCourse,
   type Check,
   type CourseAction,
   type EntryRef,
