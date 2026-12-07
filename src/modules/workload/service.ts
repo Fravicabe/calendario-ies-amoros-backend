@@ -2,6 +2,7 @@ import { trusted, type Types } from 'mongoose';
 import { addDays, daysBetween, isoWeek, mondayOf, weekday } from '../../lib/dates.js';
 import { AppError } from '../../lib/errors.js';
 import { Course } from '../courses/model.js';
+import { Enrollment } from '../enrollments/model.js';
 import { Entry, GRADED_TYPES } from '../entries/model.js';
 import { isLectiveDay, nonLectiveDayOn } from '../school-calendar/lective.js';
 import { lectiveCalendarFor, type LectiveCalendarDays } from '../school-calendar/service.js';
@@ -49,13 +50,17 @@ export function nonLectiveWarning(
   return null;
 }
 
-/** Exámenes y entregas sin borrar de un curso entre dos fechas (incluidas). */
+/**
+ * Exámenes y entregas sin borrar de un curso entre dos fechas (incluidas). `subjectIds`
+ * limita a esas asignaturas (las de la matrícula de un alumno).
+ */
 function gradedEntries(
   courseId: Types.ObjectId,
   from: string,
   to: string,
-  excludeId?: Types.ObjectId,
+  options: { excludeId?: Types.ObjectId; subjectIds?: readonly Types.ObjectId[] } = {},
 ) {
+  const { excludeId, subjectIds } = options;
   return Entry.find(
     {
       courseId,
@@ -64,6 +69,7 @@ function gradedEntries(
       // Las fechas `YYYY-MM-DD` se comparan como texto: el orden alfabético es el cronológico.
       date: trusted({ $gte: from, $lte: to }),
       ...(excludeId ? { _id: trusted({ $ne: excludeId }) } : {}),
+      ...(subjectIds ? { subjectId: trusted({ $in: [...subjectIds] }) } : {}),
     },
     { type: 1, date: 1 },
   ).lean();
@@ -88,7 +94,7 @@ export async function overloadsFor(params: {
   const monday = mondayOf(date);
   const [limits, entries] = await Promise.all([
     getLimits(),
-    gradedEntries(courseId, monday, addDays(monday, 6), excludeId),
+    gradedEntries(courseId, monday, addDays(monday, 6), excludeId ? { excludeId } : {}),
   ]);
   const counted = entries.filter((e) => isLective(e.date));
   const isExam = type === 'exam' ? 1 : 0;
@@ -150,8 +156,15 @@ export interface WeekLoad {
 /**
  * Carga de un curso por semana ISO y por día, para la vista de carga (P3). Las semanas
  * se completan de lunes a domingo aunque el rango empiece o acabe a mitad de semana.
+ * Con `studentId`, la de ese alumno: solo sus asignaturas (si su matrícula las limita) y
+ * solo las notas del grupo que puede ver.
  */
-export async function getWorkload(courseId: Types.ObjectId, from: string, to: string) {
+export async function getWorkload(
+  courseId: Types.ObjectId,
+  from: string,
+  to: string,
+  studentId?: Types.ObjectId,
+) {
   if (daysBetween(from, to) + 1 > MAX_WORKLOAD_DAYS) {
     throw new AppError(
       400,
@@ -164,16 +177,22 @@ export async function getWorkload(courseId: Types.ObjectId, from: string, to: st
 
   const firstMonday = mondayOf(from);
   const lastSunday = addDays(mondayOf(to), 6);
+  // Sin asignaturas en la matrícula, el alumno ve todas las del curso (como en el calendario).
+  const enrollment = studentId
+    ? await Enrollment.findOne({ studentId, courseId }, { subjectIds: 1 }).lean()
+    : null;
+  const subjectIds = enrollment && enrollment.subjectIds.length > 0 ? enrollment.subjectIds : null;
   const [calendar, limits, graded, notes] = await Promise.all([
     lectiveCalendarFor(course.academicYear),
     getLimits(),
-    gradedEntries(courseId, firstMonday, lastSunday),
+    gradedEntries(courseId, firstMonday, lastSunday, subjectIds ? { subjectIds } : {}),
     Entry.find(
       {
         courseId,
         deletedAt: null,
         hidden: false,
         type: 'group_note',
+        ...(studentId ? { visibility: 'course' } : {}),
         date: trusted({ $gte: from, $lte: to }),
       },
       { date: 1 },
