@@ -19,6 +19,8 @@ export interface IcsEvent {
   time?: string | undefined;
   summary: string;
   description?: string | undefined;
+  /** Enlace `https:` ya validado al guardar (sin espacios ni saltos de línea). */
+  url?: string | undefined;
   category: string;
 }
 
@@ -116,6 +118,7 @@ function eventLines(event: IcsEvent): string[] {
     ...timing,
     `SUMMARY:${escapeText(event.summary)}`,
     ...(event.description ? [`DESCRIPTION:${escapeText(event.description)}`] : []),
+    ...(event.url ? [`URL:${event.url}`] : []),
     `CATEGORIES:${escapeText(event.category)}`,
     // No ocupa tiempo en la agenda: es un aviso, no una reunión.
     'TRANSP:TRANSPARENT',

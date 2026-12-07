@@ -26,6 +26,7 @@ interface EntryBody {
   date: string;
   endDate: string;
   time?: string;
+  link?: string;
   courseId?: string;
   subjectId?: string;
   authorId: string;
@@ -312,6 +313,39 @@ describe('PATCH y DELETE /entries/:id', () => {
       title = change.changes[0]?.to ?? '';
     }
     expect((await Entry.findById(s.entry.id).lean())?.title).toBe(title);
+  });
+});
+
+describe('enlace de la entrada', () => {
+  it('se guarda, se cambia y se quita, y queda en el historial', async () => {
+    const s = await setup();
+    const link = 'https://aules.edu.gva.es/fp/mod/assign/view.php?id=123';
+    const created = await s.profe.post('/entries', { ...exam(s.course.id, s.prog.id), link });
+    expect(created.status).toBe(201);
+    expect((created.body as EntryBody).link).toBe(link);
+    const path = `/entries/${(created.body as EntryBody).id}`;
+
+    const other = 'https://moodle.example.test/curso/42';
+    expect(((await s.profe.patch(path, { link: other })).body as EntryBody).link).toBe(other);
+    const removed = await s.profe.patch(path, { link: null });
+    expect((removed.body as EntryBody).link).toBeUndefined();
+
+    const history = await EntryChange.find({ entryId: (created.body as EntryBody).id }).lean();
+    expect(history.flatMap((h) => h.changes.filter((c) => c.field === 'link'))).toEqual([
+      expect.objectContaining({ from: null, to: link }),
+      expect.objectContaining({ from: link, to: other }),
+      expect.objectContaining({ from: other, to: null }),
+    ]);
+  });
+
+  it('un enlace que no es https → 400', async () => {
+    const s = await setup();
+    const res = await s.profe.post('/entries', {
+      ...exam(s.course.id, s.prog.id),
+      link: 'javascript:alert(1)',
+    });
+    expect(res.status).toBe(400);
+    expect(await Entry.countDocuments()).toBe(0);
   });
 });
 

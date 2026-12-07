@@ -1,4 +1,5 @@
 import { isIsoDate } from '../../lib/dates.js';
+import { isSafeLink } from '../../lib/validators.js';
 import { objectIdSchema } from '../../lib/ids.js';
 import { pageQuery, pageSchema } from '../../lib/pagination.js';
 import { z } from '../../lib/zod.js';
@@ -17,6 +18,14 @@ const isoDate = z.string().refine(isIsoDate).openapi({ example: '2026-11-17' });
 const title = z.string().trim().min(1).max(120);
 const description = z.string().trim().max(2000);
 const time = z.string().regex(TIME_PATTERN).openapi({ example: '09:30' });
+const link = z
+  .string()
+  .trim()
+  .refine(isSafeLink, { error: 'Solo enlaces https:// (como mucho 500 caracteres)' })
+  .openapi({
+    description: 'Enlace a Aules, Moodle o un documento. Solo `https://`.',
+    example: 'https://aules.edu.gva.es/fp/mod/assign/view.php?id=123',
+  });
 
 /** Para guardar igualmente tras un aviso 409 (sobrecarga o día no lectivo). */
 const confirmations = {
@@ -36,6 +45,7 @@ export const createEntryBody = z
     date: isoDate,
     endDate: isoDate.optional().openapi({ description: 'Último día; sin indicar, un solo día.' }),
     time: time.optional(),
+    link: link.optional(),
     courseId: objectIdSchema
       .optional()
       .openapi({ description: 'Obligatorio salvo en notas personales.' }),
@@ -60,6 +70,7 @@ export const updateEntryBody = z
     date: isoDate.optional(),
     endDate: isoDate.nullable().optional().openapi({ description: '`null`: un solo día.' }),
     time: time.nullable().optional().openapi({ description: '`null` la quita.' }),
+    link: link.nullable().optional().openapi({ description: '`null` lo quita.' }),
     visibility: z.enum(VISIBILITIES).optional(),
     hidden: z.boolean().optional().openapi({
       description:
@@ -101,6 +112,7 @@ export const entryResponse = z
     date: z.string(),
     endDate: z.string(),
     time: z.string().optional(),
+    link: z.string().optional(),
     courseId: z.string().optional(),
     subjectId: z.string().optional(),
     authorId: z.string(),

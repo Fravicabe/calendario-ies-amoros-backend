@@ -54,6 +54,23 @@ describe('esquemas de entradas', () => {
     }
   });
 
+  it('el enlace solo admite https, sin credenciales ni espacios, y se puede quitar', () => {
+    const ok = 'https://aules.edu.gva.es/fp/mod/assign/view.php?id=123';
+    expect(createEntryBody.parse({ ...base, link: `  ${ok} ` }).link).toBe(ok);
+    for (const link of [
+      'javascript:alert(1)',
+      'http://aules.edu.gva.es/',
+      'data:text/html,hola',
+      'https://usuario:clave@aules.edu.gva.es/',
+      'https://aules.edu.gva.es/a b',
+      'no es un enlace',
+      `https://aules.edu.gva.es/${'a'.repeat(500)}`,
+    ]) {
+      expect(createEntryBody.safeParse({ ...base, link }).success, link).toBe(false);
+    }
+    expect(updateEntryBody.parse({ link: null })).toEqual({ link: null });
+  });
+
   it('el rango del calendario va de menor a mayor', () => {
     expect(calendarQuery.safeParse({ from: '2026-11-01', to: '2026-11-30' }).success).toBe(true);
     expect(calendarQuery.safeParse({ from: '2026-11-30', to: '2026-11-01' }).success).toBe(false);

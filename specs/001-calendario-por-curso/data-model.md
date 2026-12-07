@@ -77,6 +77,7 @@ Exámenes, entregas, eventos y notas comparten colección para pintar el calenda
 | `description` | string | Hasta 2.000 caracteres, texto plano. |
 | `date`, `endDate` | string | `YYYY-MM-DD`. `endDate` igual o posterior a `date`; se guarda siempre (igual a `date` si es un solo día) para buscar por rango sin casos especiales. |
 | `time` | string | `HH:mm`, opcional. |
+| `link` | string | Enlace a Aules, Moodle o un documento, opcional. Solo `https://`, sin usuario ni contraseña, sin espacios y como mucho 500 caracteres. Se guarda en el historial y sale en el iCal como `URL`. |
 | `courseId` | ObjectId | Obligatorio salvo en notas personales. |
 | `subjectId` | ObjectId | Obligatorio en exámenes y entregas. |
 | `authorId` | ObjectId | |
