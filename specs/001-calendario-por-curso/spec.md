@@ -26,6 +26,7 @@ Como alumno de 1º DAW, quiero ver en un calendario mensual y semanal todas las 
 1. **Dado** un alumno de 1º DAW, **cuando** abre el calendario, **entonces** solo ve entradas de 1º DAW y de sus asignaturas.
 2. Puede filtrar por asignatura y por tipo (entrega, examen, evento).
 3. Cada tipo tiene un color e icono propios, distinguibles también sin color.
+4. Puede buscar por título en el curso académico actual (pedido del usuario, 2026-12-06), sin distinguir mayúsculas ni tildes. Solo encuentra lo que ya ve en su calendario.
 
 ### P2. Publicar una fecha (profesor)
 

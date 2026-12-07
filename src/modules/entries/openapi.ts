@@ -14,6 +14,8 @@ import {
   entryResponse,
   historyQuery,
   historyResponse,
+  searchQuery,
+  searchResponse,
   updateEntryBody,
 } from './schemas.js';
 
@@ -31,6 +33,21 @@ export function registerEntryPaths(registry: OpenAPIRegistry): void {
     request: { query: calendarQuery },
     responses: {
       200: json('Entradas por fecha.', calendarResponse),
+      ...errorResponses(400, 401, 404),
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/calendar/search',
+    tags,
+    summary: 'Busca entradas por título',
+    description:
+      'Entre lo que el usuario puede ver en el curso académico actual, sin distinguir mayúsculas ni tildes. Como mucho 50 resultados, por fecha. Sin `courseId`, incluye sus notas personales. Un curso ajeno responde 404.',
+    security: SESSION_ONLY,
+    request: { query: searchQuery },
+    responses: {
+      200: json('Resultados por fecha.', searchResponse),
       ...errorResponses(400, 401, 404),
     },
   });
