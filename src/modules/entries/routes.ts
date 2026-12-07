@@ -15,6 +15,7 @@ import {
   getCalendar,
   getEntryHistory,
   searchEntries,
+  setDone,
   setHidden,
   updateEntry,
 } from './service.js';
@@ -46,6 +47,16 @@ export function createEntriesRouter(): Router {
         ? await updateEntry(actor, id, input)
         : await setHidden(actor, id, input.hidden),
     );
+  });
+
+  router.put('/entries/:id/done', async (req, res) => {
+    const actor = await getActor(req);
+    res.json(await setDone(actor, parseIdParam(req.params.id), true));
+  });
+
+  router.delete('/entries/:id/done', async (req, res) => {
+    const actor = await getActor(req);
+    res.json(await setDone(actor, parseIdParam(req.params.id), false));
   });
 
   router.delete('/entries/:id', async (req, res) => {

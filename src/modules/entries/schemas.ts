@@ -130,6 +130,10 @@ export const entryResponse = z
     canHide: z
       .boolean()
       .openapi({ description: 'Si quien pregunta puede ocultarla o mostrarla (notas del grupo).' }),
+    done: z.boolean().openapi({
+      description:
+        'Si quien pregunta marcó la entrega como hecha. Es privado: nadie más lo ve. Siempre `false` en el resto de tipos.',
+    }),
   })
   .openapi('Entry');
 
