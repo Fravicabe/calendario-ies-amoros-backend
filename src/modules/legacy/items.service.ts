@@ -258,7 +258,7 @@ export async function proposeItem(ctx: LegacyContext, body: CreateItemBody) {
  */
 export async function registerItem(ctx: LegacyContext, body: RegisterItemBody) {
   const [course, subject] = await Promise.all([
-    Course.findById(body.courseId, { name: 1, academicYear: 1 }).lean(),
+    Course.findOne({ _id: eq(body.courseId) }, { name: 1, academicYear: 1 }).lean(),
     Subject.findOne({ _id: eq(body.subjectId), courseIds: eq(body.courseId) }, { name: 1 }).lean(),
   ]);
   if (!course || !subject) {
