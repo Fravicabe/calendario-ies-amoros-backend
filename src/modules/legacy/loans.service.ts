@@ -34,6 +34,8 @@ import type {
 
 /** Peticiones pendientes que puede tener un alumno a la vez (spec 002, aclaraciones). */
 export const MAX_PENDING_REQUESTS = 3;
+/** Peticiones (de cualquier estado) en 24 horas: frena pedir y cancelar sin fin. */
+export const MAX_DAILY_REQUESTS = 15;
 
 interface RequestDoc {
   _id: Types.ObjectId;
@@ -104,6 +106,17 @@ export async function requestItem(ctx: LegacyContext, itemId: Types.ObjectId, re
   assertCanReceive(standing, item);
   if (standing.pendingRequests >= MAX_PENDING_REQUESTS) {
     throw conflict('REQUEST_LIMIT', 'Tienes demasiadas peticiones pendientes');
+  }
+  const lastDay = await LegacyRequest.countDocuments({
+    studentId: ctx.userId,
+    createdAt: trusted({ $gte: new Date(ctx.now.getTime() - 24 * 60 * 60 * 1000) }),
+  });
+  if (lastDay >= MAX_DAILY_REQUESTS) {
+    throw new AppError(
+      429,
+      'DAILY_REQUEST_LIMIT',
+      'Has hecho demasiadas peticiones hoy: vuelve a intentarlo mañana',
+    );
   }
   try {
     const created = await LegacyRequest.create({

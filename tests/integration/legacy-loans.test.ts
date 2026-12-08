@@ -125,6 +125,16 @@ describe('L3 · pedir un objeto', () => {
     ).toBe(404);
   });
 
+  it('pedir y cancelar sin fin no vale: como mucho 15 peticiones en 24 horas', async () => {
+    const id = await available();
+    for (let i = 0; i < 15; i += 1) {
+      const request = await ask(w.lector, id);
+      expect((await w.lector.delete(`/legacy/requests/${request.id}`)).status).toBe(204);
+    }
+    const res = await w.lector.post(`/legacy/items/${id}/requests`, { reason: 'x' });
+    expect([res.status, errorOf(res).code]).toEqual([429, 'DAILY_REQUEST_LIMIT']);
+  });
+
   it('como mucho 3 peticiones pendientes; cancelar libera una', async () => {
     const ids = [];
     for (let i = 0; i < 4; i += 1) ids.push(await available({ name: `Libro ${String(i)}` }));

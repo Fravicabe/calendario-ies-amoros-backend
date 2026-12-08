@@ -30,6 +30,9 @@ import type {
 
 /** Propuestas pendientes de aprobar que puede tener un alumno a la vez. */
 export const MAX_PENDING_PROPOSALS = 5;
+/** Propuestas (de cualquier estado) que puede hacer un alumno en 24 horas: frena proponer y anular sin fin. */
+export const MAX_DAILY_PROPOSALS = 10;
+const DAY_MS = 24 * 60 * 60 * 1000;
 
 export interface LegacyContext {
   actor: Actor;
@@ -228,7 +231,20 @@ export async function proposeItem(ctx: LegacyContext, body: CreateItemBody) {
   if (!course || !subject) {
     throw new AppError(400, 'INVALID_SUBJECT', 'La asignatura no se imparte en ese curso');
   }
-  const pending = await LegacyItem.countDocuments({ donorId: ctx.userId, status: 'proposed' });
+  const [pending, lastDay] = await Promise.all([
+    LegacyItem.countDocuments({ donorId: ctx.userId, status: 'proposed' }),
+    LegacyItem.countDocuments({
+      donorId: ctx.userId,
+      createdAt: trusted({ $gte: new Date(ctx.now.getTime() - DAY_MS) }),
+    }),
+  ]);
+  if (lastDay >= MAX_DAILY_PROPOSALS) {
+    throw new AppError(
+      429,
+      'DAILY_PROPOSAL_LIMIT',
+      'Has hecho demasiadas propuestas hoy: vuelve a intentarlo mañana',
+    );
+  }
   if (pending >= MAX_PENDING_PROPOSALS) {
     throw new AppError(
       409,

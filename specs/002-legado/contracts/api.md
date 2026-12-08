@@ -9,7 +9,7 @@ Leyenda: **AL** alumno, **G** gestión de Legado (administración, jefatura, res
 | Método | Ruta | Quién | Qué hace |
 | --- | --- | --- | --- |
 | GET | `/legacy/items` | Todos | Catálogo. Filtros `status`, `courseId`, `subject`, `q`, `mine`. El alumnado solo ve los disponibles y los suyos, sin nombres; P ve todo con nombres. |
-| POST | `/legacy/items` | AL | Propone un objeto (`name`, `description`, `kind`, `condition`, `subjectId` de uno de sus cursos, `courseId`, `noPeopleDeclared: true`). Queda `proposed`. Máximo 5 propuestas pendientes. |
+| POST | `/legacy/items` | AL | Propone un objeto (`name`, `description`, `kind`, `condition`, `subjectId` de uno de sus cursos, `courseId`, `noPeopleDeclared: true`). Queda `proposed`. Máximo 5 propuestas pendientes y 10 cada 24 horas (`429 DAILY_PROPOSAL_LIMIT`). |
 | POST | `/legacy/items/register` | G | Registra un objeto entregado en persona: los campos de proponer más `location`, `estimatedValueCents?` y `donorId` (alumno del curso o `null`). Queda `available`. Sin donante, `promotion` es `null` y no cuenta para el ranking. Errores `INVALID_SUBJECT`, `INVALID_DONOR`. |
 | GET | `/legacy/register/courses` | G | Cursos activos (con sus asignaturas) en los que puedo registrar: todos para A, J y responsables; la tutoría, los suyos. |
 | GET | `/legacy/register/courses/{id}/students` | G del curso | Alumnado del curso (`id`, `name`), para elegir donante. |
@@ -27,7 +27,7 @@ Leyenda: **AL** alumno, **G** gestión de Legado (administración, jefatura, res
 
 | Método | Ruta | Quién | Qué hace |
 | --- | --- | --- | --- |
-| POST | `/legacy/items/{id}/requests` | AL | Pide el objeto con un motivo. Falla con `LOAN_LIMIT`, `REQUEST_LIMIT`, `OVERDUE_LOAN` o `ALREADY_REQUESTED`. |
+| POST | `/legacy/items/{id}/requests` | AL | Pide el objeto con un motivo. Falla con `LOAN_LIMIT`, `REQUEST_LIMIT`, `OVERDUE_LOAN`, `ALREADY_REQUESTED` o `429 DAILY_REQUEST_LIMIT` (15 cada 24 horas). |
 | DELETE | `/legacy/requests/{id}` | Quien pidió | Cancela su petición pendiente. |
 | GET | `/legacy/items/{id}/requests` | G | Cola de espera en orden (primero quien no tiene préstamos activos). |
 | POST | `/legacy/items/{id}/handover` | G | Entrega a una petición (`requestId`, `dueDate?` en formato `AAAA-MM-DD`, por defecto el 30 de junio del curso; `skipReason` si no es la primera de la cola). Préstamo o donación definitiva según el tipo. Cierra las demás peticiones si es definitiva. |

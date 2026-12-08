@@ -15,7 +15,7 @@
 | Escalada de permisos | Gestiona solo administración, jefatura, responsables de Legado y la tutoría de los cursos relacionados; el responsable lo nombran administración o jefatura. Matriz de autorización con todas las personas de prueba. | `can.ts`, `tests/authz/matrix.test.ts` |
 | Carreras (doble entrega, doble petición) | Transiciones de estado condicionales (`findOneAndUpdate` con el estado esperado, `INVALID_STATUS`) e índice único parcial de peticiones pendientes. | `items.service.ts`, `loans.service.ts` |
 | Inyección NoSQL | Filtros con `eq()` y actualizaciones campo a campo con `save()`; CodeQL sin alertas abiertas. | todo el módulo |
-| Abusos | Límites de propuestas (5), peticiones (3) y préstamos activos (ajuste `maxActiveLoans`); un préstamo vencido bloquea pedir; saltarse la cola exige motivo y queda registrado. | `loans.service.ts` |
+| Abusos | Límites de propuestas (5), peticiones (3) y préstamos activos (ajuste `maxActiveLoans`); topes de 10 propuestas y 15 peticiones cada 24 horas para que proponer y anular (o pedir y cancelar) sin fin no llene la base de datos; registrar sin propuesta, solo quien gestiona; un préstamo vencido bloquea pedir; saltarse la cola exige motivo y queda registrado. | `loans.service.ts` |
 | Sesión y CSRF | Todas las rutas comprueban la sesión antes de leer el cuerpo y exigen CSRF en métodos que cambian datos (`security.test.ts`). | `routes.ts` |
 | Estadísticas | Solo cifras agregadas; el ranking muestra solo las 3 primeras promociones y nunca las que no han donado. | `stats.service.ts` |
 
