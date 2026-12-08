@@ -6,6 +6,7 @@ import { parseBody, parseQuery } from '../../lib/validation.js';
 import type { InvitationDeps } from '../auth/invitation.service.js';
 import { getAuth } from '../auth/middleware.js';
 import { createTeacherBody } from './schemas.js';
+import { resetTwoFactor } from '../auth/two-factor.service.js';
 import { createTeacher, listTeachers, setHeadOfStudies } from './teachers.service.js';
 
 export function createTeachersRouter(deps: InvitationDeps): Router {
@@ -33,6 +34,14 @@ export function createTeachersRouter(deps: InvitationDeps): Router {
     authorize(await getActor(req), { action: 'headOfStudies:manage' });
     const id = parseIdParam(req.params.id);
     res.json(await setHeadOfStudies(id, false, getAuth(req).user.id));
+  });
+
+  // Quita la verificación en dos pasos de una cuenta del personal (profesorado o
+  // administración) que ha perdido el móvil y sus códigos de recuperación.
+  router.delete('/users/:id/2fa', async (req, res) => {
+    authorize(await getActor(req), { action: 'account:resetTwoFactor' });
+    await resetTwoFactor(parseIdParam(req.params.id));
+    res.status(204).end();
   });
 
   return router;

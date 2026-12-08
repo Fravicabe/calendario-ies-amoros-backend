@@ -15,6 +15,10 @@ Leyenda de permisos: **A** administración o jefatura de estudios (P9: la jefatu
 | GET | `/auth/me` | Yo | Usuario actual, sus cursos y el token CSRF. |
 | POST | `/auth/activate` | Público con token | Activa una invitación fijando la contraseña. |
 | POST | `/auth/password` | Yo | Cambia la contraseña y cierra las demás sesiones. |
+| GET | `/auth/2fa` | Yo | Estado de la verificación en dos pasos (activada y códigos de recuperación que quedan). |
+| POST | `/auth/2fa/setup` | Yo (personal) | Con la contraseña actual, crea una clave TOTP pendiente y devuelve el enlace `otpauth://`. |
+| POST | `/auth/2fa/enable` | Yo (personal) | Confirma un código de 6 dígitos, activa el doble factor y devuelve 8 códigos de recuperación. |
+| POST | `/auth/2fa/disable` | Yo | Con la contraseña actual y un código, desactiva el doble factor. |
 
 ## Primera configuración
 
@@ -42,6 +46,7 @@ Para crear la primera cuenta de administración en una base de datos vacía. Sol
 | DELETE | `/teachers/:id/head-of-studies` | A (solo administración) | Quita el permiso de jefatura. Tiene efecto en la siguiente petición. |
 | GET | `/admins` | A | Lista las cuentas de administración activas o invitadas. |
 | POST | `/admins` | A | Invita a otra persona (`@edu.gva.es`) como administración. |
+| DELETE | `/users/{id}/2fa` | A (solo administración) | Quita la verificación en dos pasos de una cuenta del personal que perdió el móvil y sus códigos. |
 | DELETE | `/admins/{id}` | A | Retira una cuenta de administración, también la propia para cederla. Nunca la última activa (`LAST_ADMIN`). |
 | GET | `/courses/:id/students` | A, PC, T | Lista el alumnado del curso con su estado (invitado o activo). |
 | POST | `/courses/:id/students` | A, PC | Admite alumnos por correo (uno o una lista) y les asigna asignaturas. Responde con un informe por correo: invitado, matriculado, ya matriculado o rechazado. |

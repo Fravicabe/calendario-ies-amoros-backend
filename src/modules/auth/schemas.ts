@@ -7,6 +7,10 @@ export const loginBody = z
   .strictObject({
     email: z.string().trim().min(1).max(254).openapi({ example: 'ana.garcia@alu.edu.gva.es' }),
     password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
+    code: z.string().trim().min(1).max(32).optional().openapi({
+      description:
+        'Solo si la cuenta tiene verificación en dos pasos: código de 6 dígitos de la aplicación o uno de recuperación (`xxxxx-xxxxx`).',
+    }),
   })
   .openapi('LoginRequest');
 
@@ -66,3 +70,42 @@ export const myCourseResponse = z
 export const meResponse = z
   .object({ user: userResponse, csrfToken: z.string(), courses: z.array(myCourseResponse) })
   .openapi('MeResponse');
+
+export const twoFactorStatusResponse = z
+  .object({ enabled: z.boolean(), recoveryCodesLeft: z.number().int() })
+  .openapi('TwoFactorStatus');
+
+export const twoFactorSetupBody = z
+  .strictObject({ password: z.string().min(1).max(PASSWORD_MAX_LENGTH) })
+  .openapi('TwoFactorSetupRequest');
+
+export const twoFactorSetupResponse = z
+  .object({
+    secret: z.string().openapi({ description: 'Clave en base32 para escribirla a mano.' }),
+    otpauthUri: z.string().openapi({ description: 'Enlace `otpauth://` (también para el QR).' }),
+  })
+  .openapi('TwoFactorSetup');
+
+export const twoFactorEnableBody = z
+  .strictObject({
+    code: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/),
+  })
+  .openapi('TwoFactorEnableRequest');
+
+export const twoFactorEnableResponse = z
+  .object({
+    recoveryCodes: z.array(z.string()).openapi({
+      description: 'Ocho códigos de un solo uso. Solo se muestran esta vez.',
+    }),
+  })
+  .openapi('TwoFactorEnabled');
+
+export const twoFactorDisableBody = z
+  .strictObject({
+    password: z.string().min(1).max(PASSWORD_MAX_LENGTH),
+    code: z.string().trim().min(1).max(32),
+  })
+  .openapi('TwoFactorDisableRequest');
