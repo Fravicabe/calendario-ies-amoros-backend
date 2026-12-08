@@ -2,7 +2,7 @@
 
 **Rama**: `002-legado`
 **Creada**: 2026-12-05
-**Estado**: Borrador, pendiente de validar con el profesorado
+**Estado**: Aprobada para implementar (2026-12-08). Las reglas se pueden ajustar cuando la revise el profesorado o la biblioteca.
 
 Legado permite que un alumno done al centro material educativo que ya no usa (libros, calculadoras, cuadernos, material de escritura) y que otro alumno lo pida prestado o se lo quede. Es una propuesta del alumnado y las reglas pueden cambiar cuando el profesorado la revise. Se implementa después del calendario (especificación 001).
 
@@ -32,6 +32,23 @@ stateDiagram-v2
     Entregado --> [*]
     Retirado --> [*]
 ```
+
+## Aclaraciones (2026-12-08)
+
+El usuario decide implementar Legado completo ya. La biblioteca del centro hace algo parecido sin digitalizar; si más adelante quiere usarlo, basta con nombrar responsables de Legado y usar «Biblioteca» como ubicación.
+
+- **Quién gestiona**: administración, jefatura, responsables de Legado (cuentas de profesorado que nombra la administración o la jefatura) y la tutoría de cualquier curso relacionado con el objeto. Gestionar es aprobar, rechazar, corregir, entregar, recoger y retirar.
+- **Cursos relacionados**: los que, en el curso académico actual, tienen una asignatura con el mismo nombre que la del objeto (sin distinguir mayúsculas ni tildes). Así, un libro donado en 2025-2026 se ofrece en 2026-2027, aunque las asignaturas de cada año sean registros distintos.
+- **Recibir y aprobar es un solo paso**: quien gestiona confirma que lo tiene en mano, indica dónde queda guardado y lo aprueba. Por eso no hay estado «Recibido» aparte. «Pedido» tampoco es un estado del objeto: las peticiones forman una cola y el objeto sigue disponible hasta que se entrega.
+- **Estados del objeto**: propuesto, disponible, prestado, entregado (donación definitiva), rechazado, retirado y anulado (el alumno retira su propuesta antes de que se apruebe).
+- **Fotos**: hasta 3 por objeto, JPEG, PNG o WebP de hasta 1 MB. El navegador las reduce a 1280 px antes de subirlas; el servidor comprueba el formato por su contenido y borra los metadatos (GPS, dispositivo, fecha). Se guardan en la base de datos, sin servicios externos. «Sin personas» lo declara el alumno al subirlas y lo comprueba quien aprueba.
+- **Límites**: 3 préstamos activos (configurable de 1 a 10), 3 peticiones pendientes y 5 propuestas pendientes por alumno. Las donaciones definitivas no cuentan como préstamo.
+- **Lista de espera**: primero quien no tiene ningún préstamo activo y, dentro de cada grupo, por orden de petición. Quien gestiona puede saltarse el orden indicando el motivo, que queda en el historial.
+- **Devolución prevista**: el 30 de junio del curso académico, editable al entregar.
+- **Retrasos**: con un préstamo vencido, el alumno no puede hacer peticiones nuevas.
+- **RF-L05 sin correo**: el aviso de devoluciones pendientes aparece dentro de la aplicación desde el 1 de junio, y siempre que haya un préstamo vencido.
+- **Ahorro estimado (RF-L04)**: quien aprueba puede poner un valor aproximado en euros. El panel suma ese valor cada vez que el objeto se entrega a alguien.
+- **Ranking (RF-L06)**: las 3 primeras promociones con al menos un objeto aprobado. Es visible para todo el mundo.
 
 ## Escenarios de usuario y pruebas
 
