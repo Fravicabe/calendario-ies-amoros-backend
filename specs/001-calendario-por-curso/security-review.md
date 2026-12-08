@@ -56,3 +56,7 @@ Para el personal (profesorado, jefatura y administración), opcional y recomenda
 - **Activar** pide la contraseña actual y confirmar un código; **desactivar** pide la contraseña y un código: una sesión robada no basta para quitarlo.
 - **Recuperación**: 8 códigos de un solo uso (40 bits), guardados como HMAC. Si se pierden el móvil y los códigos, la administración puede quitar el doble factor (`DELETE /users/{id}/2fa`).
 - **Sin enumeración**: con contraseña incorrecta la respuesta es la misma (`INVALID_CREDENTIALS`) tenga o no doble factor; `TWO_FACTOR_REQUIRED` solo aparece tras acertar la contraseña.
+
+**Revisión `/security-review` (2026-12-08)** del backend (#56) y del frontend (#42): sin hallazgos de severidad alta ni media. Corregido de paso: las rutas `/auth/2fa/*` comprobaban el cuerpo antes que la sesión (400 en vez de 401 sin sesión); ahora la sesión va primero, como en el resto de la API.
+
+Pendiente (endurecimiento, no vulnerabilidad): cerrar las demás sesiones al activar el doble factor, y hacerlo obligatorio para la administración cuando todas las cuentas lo tengan.
