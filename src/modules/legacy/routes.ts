@@ -18,6 +18,7 @@ import {
   withdrawItem,
   type LegacyContext,
 } from './items.service.js';
+import { availableSummary, legacyStats, ranking } from './stats.service.js';
 import {
   cancelRequest,
   handOver,
@@ -32,6 +33,7 @@ import {
   approveItemBody,
   handoverBody,
   listLoansQuery,
+  summaryQuery,
   requestItemBody,
   returnLoanBody,
   createItemBody,
@@ -158,6 +160,22 @@ export function createLegacyRouter(): Router {
   router.get('/legacy/students/:id/history', async (req, res) => {
     const ctx = await contextOf(req);
     res.json(await studentHistory(ctx, itemId(req)));
+  });
+
+  // --- Calendario, panel y ranking (L5, RF-L04, RF-L06) ---
+
+  router.get('/legacy/summary', async (req, res) => {
+    const ctx = await contextOf(req);
+    res.json(await availableSummary(ctx, parseQuery(summaryQuery, req.query).courseId));
+  });
+
+  router.get('/legacy/stats', async (req, res) => {
+    res.json(await legacyStats(await contextOf(req)));
+  });
+
+  router.get('/legacy/ranking', async (req, res) => {
+    await contextOf(req);
+    res.json(await ranking());
   });
 
   return router;
