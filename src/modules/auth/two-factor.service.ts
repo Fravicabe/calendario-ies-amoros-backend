@@ -24,8 +24,8 @@ export const canUseTwoFactor = (role: Role) => role !== 'student';
 interface StoredTotp {
   secretEnc: string;
   enabledAt?: Date | null | undefined;
-  lastStep?: number | null | undefined;
-  recovery?: string[] | null | undefined;
+  lastStep: number;
+  recovery: string[];
 }
 
 const nowOf = (deps: SessionDeps) => (deps.now ?? (() => new Date()))();
@@ -61,7 +61,7 @@ export async function twoFactorStatus(
 ): Promise<{ enabled: boolean; recoveryCodesLeft: number }> {
   const totp = await loadTotp(userId);
   const enabled = Boolean(totp?.enabledAt);
-  return { enabled, recoveryCodesLeft: enabled ? (totp?.recovery?.length ?? 0) : 0 };
+  return { enabled, recoveryCodesLeft: totp?.enabledAt ? totp.recovery.length : 0 };
 }
 
 /**
@@ -83,7 +83,9 @@ export async function startTwoFactorSetup(
   const secret = generateTotpSecret();
   await User.updateOne(
     { _id: user.id },
-    { $set: { totp: { secretEnc: encryptSecret(secret, deps.pepper) } } },
+    {
+      $set: { totp: { secretEnc: encryptSecret(secret, deps.pepper), lastStep: -1, recovery: [] } },
+    },
   );
   return { secret, otpauthUri: otpauthUri(secret, user.email, TOTP_ISSUER) };
 }
@@ -152,7 +154,7 @@ export async function consumeSecondFactor(
     decryptSecret(totp.secretEnc, deps.pepper),
     clean,
     nowOf(deps),
-    totp.lastStep ?? -1,
+    totp.lastStep,
   );
   if (step === null) return false;
   const result = await User.updateOne(

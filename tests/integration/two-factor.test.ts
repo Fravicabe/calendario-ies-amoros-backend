@@ -153,6 +153,30 @@ describe('entrar con verificación en dos pasos', () => {
     expect((await login(teacher.email, { code: codeFor(secret, 1) })).status).toBe(429);
   });
 
+  it('activarla también tiene límite: 5 contraseñas o 5 códigos fallidos', async () => {
+    const teacher = await staff();
+    const client = await clientFor(app, teacher);
+    for (let i = 0; i < 5; i += 1) {
+      const res = await client.post('/auth/2fa/setup', { password: 'otra frase cualquiera' });
+      expect(errorOf(res).code).toBe('WRONG_CURRENT_PASSWORD');
+    }
+    const blockedPassword = await client.post('/auth/2fa/setup', { password: PASSWORD });
+    expect([blockedPassword.status, errorOf(blockedPassword).code]).toEqual([
+      429,
+      'TOO_MANY_ATTEMPTS',
+    ]);
+
+    const other = await clientFor(app, await staff());
+    const setup = await other.post('/auth/2fa/setup', { password: PASSWORD });
+    const { secret } = setup.body as { secret: string };
+    for (let i = 0; i < 5; i += 1) {
+      const res = await other.post('/auth/2fa/enable', { code: '000000' });
+      expect(errorOf(res).code).toBe('INVALID_CODE');
+    }
+    const blockedCode = await other.post('/auth/2fa/enable', { code: codeFor(secret) });
+    expect([blockedCode.status, errorOf(blockedCode).code]).toEqual([429, 'TOO_MANY_ATTEMPTS']);
+  });
+
   it('el límite de códigos es el mismo al desactivar y al entrar', async () => {
     const teacher = await staff();
     const { client, secret } = await enable(teacher);

@@ -44,8 +44,8 @@ const userSchema = new Schema(
           secretEnc: { type: String, required: true },
           enabledAt: { type: Date },
           /** Último paso de 30 s aceptado: un código ya usado no vale otra vez. */
-          lastStep: { type: Number },
-          recovery: { type: [String], default: undefined },
+          lastStep: { type: Number, required: true, default: -1 },
+          recovery: { type: [String], required: true, default: [] },
         },
         { _id: false },
       ),
