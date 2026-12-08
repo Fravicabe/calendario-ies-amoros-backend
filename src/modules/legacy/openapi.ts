@@ -17,6 +17,10 @@ import {
   legacyRequestResponse,
   legacyStudentHistory,
   listLoansQuery,
+  legacyRankingResponse,
+  legacyStatsResponse,
+  legacySummaryResponse,
+  summaryQuery,
   requestItemBody,
   returnLoanBody,
   legacyItemPage,
@@ -258,6 +262,40 @@ export function registerLegacyPaths(registry: OpenAPIRegistry): void {
     responses: {
       200: json('Donados, peticiones y préstamos.', legacyStudentHistory),
       ...errorResponses(401, 403, 404),
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/legacy/summary',
+    tags,
+    summary: 'Objetos disponibles por asignatura de un curso (aviso del calendario, L5)',
+    security: SESSION_ONLY,
+    request: { query: summaryQuery },
+    responses: {
+      200: json('Cifras por asignatura.', legacySummaryResponse),
+      ...errorResponses(400, 401, 404),
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/legacy/stats',
+    tags,
+    summary: 'Cifras de Legado para el centro (RF-L04)',
+    security: SESSION_ONLY,
+    responses: { 200: json('Cifras.', legacyStatsResponse), ...errorResponses(401, 403) },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/legacy/ranking',
+    tags,
+    summary: 'Promociones que más han donado (RF-L06)',
+    security: SESSION_ONLY,
+    responses: {
+      200: json('Las primeras posiciones.', legacyRankingResponse),
+      ...errorResponses(401),
     },
   });
 }

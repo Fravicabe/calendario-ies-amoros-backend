@@ -56,7 +56,7 @@ export function subjectKeyOf(name: string): string {
 }
 
 /** El curso académico actual y el siguiente (en verano ya se preparan los cursos nuevos). */
-function activeYears(now: Date): string[] {
+export function activeYears(now: Date): string[] {
   const current = academicYearOf(now);
   const start = Number(current.slice(0, 4)) + 1;
   return [current, `${String(start)}-${String(start + 1)}`];

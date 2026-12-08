@@ -4,6 +4,7 @@ import { academicYearOf, madridDate } from '../../lib/dates.js';
 import { AppError } from '../../lib/errors.js';
 import { eq, isDuplicateKeyError } from '../../lib/mongo.js';
 import { getLimits } from '../settings/service.js';
+import { shouldRemindReturns } from './stats.service.js';
 import { User } from '../users/model.js';
 import {
   historyEntry,
@@ -372,6 +373,7 @@ export async function myLegacy(ctx: LegacyContext) {
     pendingRequests: standing.pendingRequests,
     maxPendingRequests: MAX_PENDING_REQUESTS,
     overdue: standing.overdue,
+    remindReturns: shouldRemindReturns(loans, ctx.now),
   };
 }
 

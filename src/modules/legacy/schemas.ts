@@ -221,6 +221,9 @@ export const legacyMeResponse = z
     pendingRequests: z.number().int(),
     maxPendingRequests: z.number().int(),
     overdue: z.boolean().openapi({ description: 'Tengo un préstamo vencido: no puedo pedir.' }),
+    remindReturns: z.boolean().openapi({
+      description: 'Mostrar el aviso de devoluciones: faltan 30 días o menos, o hay algo vencido.',
+    }),
   })
   .openapi('LegacyMe');
 
@@ -237,3 +240,43 @@ export type HandoverBody = z.infer<typeof handoverBody>;
 export type ReturnLoanBody = z.infer<typeof returnLoanBody>;
 export type LegacyRequestResponse = z.infer<typeof legacyRequestResponse>;
 export type LegacyLoanResponse = z.infer<typeof legacyLoanResponse>;
+
+// --- Calendario, panel y ranking (L5, RF-L04, RF-L06) ---
+
+export const summaryQuery = z.object({ courseId: objectIdSchema }).strict();
+
+export const legacySummaryResponse = z
+  .object({
+    items: z.array(z.object({ subjectName: z.string(), count: z.number().int() })),
+  })
+  .openapi('LegacySummary');
+
+export const legacyStatsResponse = z
+  .object({
+    donated: z.number().int().openapi({ description: 'Objetos aprobados alguna vez.' }),
+    available: z.number().int(),
+    pendingApproval: z.number().int(),
+    handedOver: z.number().int().openapi({ description: 'Entregas (préstamos y donaciones).' }),
+    activeLoans: z.number().int(),
+    overdueLoans: z.number().int(),
+    savingsCents: z
+      .number()
+      .int()
+      .openapi({ description: 'Ahorro estimado para las familias, en céntimos.' }),
+  })
+  .openapi('LegacyStats');
+
+export const legacyRankingResponse = z
+  .object({
+    items: z.array(
+      z.object({
+        position: z.number().int(),
+        courseName: z.string(),
+        academicYear: z.string(),
+        donated: z.number().int(),
+      }),
+    ),
+  })
+  .openapi('LegacyRanking', {
+    description: 'Como mucho las 3 primeras promociones; nunca las que no han donado.',
+  });
