@@ -173,6 +173,15 @@ describe('L1 · ofrecer un objeto', () => {
     expect((await w.profe.post('/legacy/items', book())).status).toBe(403);
   });
 
+  it('proponer y anular sin fin no vale: como mucho 10 propuestas en 24 horas', async () => {
+    for (let i = 0; i < 10; i += 1) {
+      const item = await propose({ name: `Libro ${String(i)}` });
+      expect((await w.alumna.post(`/legacy/items/${item.id}/withdraw`)).status).toBe(200);
+    }
+    const res = await w.alumna.post('/legacy/items', book());
+    expect([res.status, errorOf(res).code]).toEqual([429, 'DAILY_PROPOSAL_LIMIT']);
+  });
+
   it('como mucho 5 propuestas pendientes a la vez', async () => {
     for (let i = 0; i < 5; i += 1) await propose({ name: `Libro ${String(i)}` });
     const res = await w.alumna.post('/legacy/items', book());
@@ -188,7 +197,7 @@ describe('L2 · recibir y aprobar', () => {
     expect(item.history?.map((h) => h.action)).toEqual(['proposed', 'approved']);
 
     const seen = items(await w.otroAlumno.get('/legacy/items'));
-    expect(seen.map((i) => [i.name, i.promotion.courseName, i.location])).toEqual([
+    expect(seen.map((i) => [i.name, i.promotion?.courseName, i.location])).toEqual([
       ['Libro de IPE II', '2º DAW', 'Biblioteca'],
     ]);
     expect(seen[0]).not.toHaveProperty('donor');

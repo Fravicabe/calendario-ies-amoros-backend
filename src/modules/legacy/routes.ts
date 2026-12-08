@@ -12,6 +12,9 @@ import {
   getPhoto,
   listItems,
   proposeItem,
+  registerCourses,
+  registerItem,
+  registerStudents,
   rejectItem,
   retireItem,
   updateItem,
@@ -39,6 +42,7 @@ import {
   createItemBody,
   listItemsQuery,
   reasonBody,
+  registerItemBody,
   updateItemBody,
 } from './schemas.js';
 
@@ -62,6 +66,20 @@ export function createLegacyRouter(): Router {
   router.post('/legacy/items', async (req, res) => {
     const ctx = await contextOf(req);
     res.status(201).json(await proposeItem(ctx, parseBody(createItemBody, req.body)));
+  });
+
+  router.post('/legacy/items/register', async (req, res) => {
+    const ctx = await contextOf(req);
+    res.status(201).json(await registerItem(ctx, parseBody(registerItemBody, req.body)));
+  });
+
+  router.get('/legacy/register/courses', async (req, res) => {
+    res.json(await registerCourses(await contextOf(req)));
+  });
+
+  router.get('/legacy/register/courses/:id/students', async (req, res) => {
+    const ctx = await contextOf(req);
+    res.json(await registerStudents(ctx, itemId(req)));
   });
 
   router.get('/legacy/items/:id', async (req, res) => {

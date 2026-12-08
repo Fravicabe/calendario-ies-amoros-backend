@@ -32,3 +32,7 @@ description: "Tareas del backend para la especificación 002"
 - [x] L013 🆂 `GET /legacy/stats` y `GET /legacy/ranking` (solo las 3 primeras, nunca promociones sin donaciones).
 - [x] L014 🆂 `GET /legacy/me` incluye el aviso de devoluciones pendientes 30 días antes de la devolución o si hay vencidos (RF-L05).
 - [x] L015 🆂 Documentación: README, `contracts/api.md` al día y revisión de seguridad.
+
+## Bloque 4: registrar objetos entregados en persona
+
+- [x] L016 🆂 `POST /legacy/items/register` (donante opcional, disponible al momento), `GET /legacy/register/courses` y `/legacy/register/courses/{id}/students`; ranking sin objetos sin promoción. Tests en `tests/integration/legacy-register.test.ts`.

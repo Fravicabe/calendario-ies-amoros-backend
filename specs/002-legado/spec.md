@@ -42,10 +42,11 @@ El usuario decide implementar Legado completo ya. La biblioteca del centro hace 
 - **Recibir y aprobar es un solo paso**: quien gestiona confirma que lo tiene en mano, indica dónde queda guardado y lo aprueba. Por eso no hay estado «Recibido» aparte. «Pedido» tampoco es un estado del objeto: las peticiones forman una cola y el objeto sigue disponible hasta que se entrega.
 - **Estados del objeto**: propuesto, disponible, prestado, entregado (donación definitiva), rechazado, retirado y anulado (el alumno retira su propuesta antes de que se apruebe).
 - **Fotos**: hasta 3 por objeto, JPEG, PNG o WebP de hasta 1 MB. El navegador las reduce a 1280 px antes de subirlas; el servidor comprueba el formato por su contenido y borra los metadatos (GPS, dispositivo, fecha). Se guardan en la base de datos, sin servicios externos. «Sin personas» lo declara el alumno al subirlas y lo comprueba quien aprueba.
-- **Límites**: 3 préstamos activos (configurable de 0 a 20 en Límites; 0 desactiva los préstamos), 3 peticiones pendientes y 5 propuestas pendientes por alumno. Las donaciones definitivas no cuentan como préstamo.
+- **Límites**: 3 préstamos activos (configurable de 0 a 20 en Límites; 0 desactiva los préstamos), 3 peticiones pendientes y 5 propuestas pendientes por alumno. Para que nadie llene la base de datos proponiendo y anulando (o pidiendo y cancelando) sin fin, además hay un tope de 10 propuestas y 15 peticiones cada 24 horas por alumno. Las donaciones definitivas no cuentan como préstamo.
 - **Lista de espera**: primero quien no tiene ningún préstamo activo y, dentro de cada grupo, por orden de petición. Quien gestiona puede saltarse el orden indicando el motivo, que queda en el historial.
 - **Devolución prevista**: el 30 de junio del curso académico, editable al entregar.
 - **Retrasos**: con un préstamo vencido, el alumno no puede hacer peticiones nuevas.
+- **Registrar un objeto entregado en persona** (decisión del usuario, 2026-12-08): quien gestiona puede dar de alta un objeto que ya tiene en la mano, sin que nadie lo proponga en la aplicación. Queda disponible al momento, con su ubicación. Como donante se elige a un alumno del curso (cuenta para su promoción y le aparece en «Mis cosas») o a nadie, si no se sabe o lo da el centro; sin donante no hay promoción y no cuenta para el ranking.
 - **RF-L05 sin correo**: el aviso de devoluciones pendientes aparece dentro de la aplicación 30 días antes de la fecha de devolución, y siempre que haya un préstamo vencido.
 - **Ahorro estimado (RF-L04)**: quien aprueba puede poner un valor aproximado en euros. El panel suma ese valor cada vez que el objeto se entrega a alguien.
 - **Ranking (RF-L06)**: las 3 primeras promociones con al menos un objeto aprobado. Es visible para todo el mundo.
@@ -65,6 +66,7 @@ Como tutor, o responsable de Legado si el administrador lo nombra, quiero confir
 
 1. Solo al aprobarlo el objeto pasa a "disponible" y lo ve el alumnado.
 2. Se indica dónde queda guardado (por ejemplo, biblioteca o departamento).
+3. Si el objeto se entregó en persona sin proponerlo antes, quien gestiona lo registra directamente, a nombre de un alumno del curso o sin donante.
 
 ### L3. Pedir un objeto (alumno)
 

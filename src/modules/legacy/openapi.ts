@@ -10,7 +10,10 @@ import {
 } from '../../openapi/common.js';
 import {
   approveItemBody,
+  courseStudentsResponse,
   createItemBody,
+  registerCoursesResponse,
+  registerItemBody,
   handoverBody,
   legacyLoanResponse,
   legacyMeResponse,
@@ -64,6 +67,48 @@ export function registerLegacyPaths(registry: OpenAPIRegistry): void {
     responses: {
       201: json('Objeto propuesto.', legacyItemResponse),
       ...errorResponses(400, 401, 403, 409),
+    },
+  });
+
+  registry.registerPath({
+    method: 'post',
+    path: '/legacy/items/register',
+    tags,
+    summary: 'Registra un objeto entregado en persona (quien gestiona)',
+    description:
+      'Queda `available` al momento, con su ubicación. `donorId` es un alumno del curso o `null` (sin promoción ni ranking). Errores: `INVALID_SUBJECT`, `INVALID_DONOR`.',
+    security: SESSION_AND_CSRF,
+    request: jsonBody(registerItemBody),
+    responses: {
+      201: json('Objeto registrado.', legacyItemResponse),
+      ...errorResponses(400, 401, 403),
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/legacy/register/courses',
+    tags,
+    summary: 'Cursos y asignaturas en los que puedo registrar objetos',
+    description:
+      'Administración, jefatura y responsables de Legado: todos los cursos activos. Tutoría: sus cursos.',
+    security: SESSION_ONLY,
+    responses: {
+      200: json('Cursos con sus asignaturas.', registerCoursesResponse),
+      ...errorResponses(401, 403),
+    },
+  });
+
+  registry.registerPath({
+    method: 'get',
+    path: '/legacy/register/courses/{id}/students',
+    tags,
+    summary: 'Alumnado de un curso, para elegir donante',
+    security: SESSION_ONLY,
+    request: { params: idParams },
+    responses: {
+      200: json('Alumnado (id y nombre).', courseStudentsResponse),
+      ...errorResponses(401, 403),
     },
   });
 
