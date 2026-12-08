@@ -448,6 +448,7 @@ describe('/teachers', () => {
         status: 'invited',
         locale: 'ca-valencia',
         headOfStudies: false,
+        legacyManager: false,
       },
       invitation: { sent: true, expiresAt: expect.any(String) as string },
     });

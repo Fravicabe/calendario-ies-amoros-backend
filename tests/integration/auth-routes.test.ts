@@ -111,6 +111,7 @@ describe('POST /auth/login', () => {
         email: STUDENT,
         locale: 'es',
         headOfStudies: false,
+        legacyManager: false,
       },
       csrfToken: expect.any(String) as string,
     });

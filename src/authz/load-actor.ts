@@ -55,9 +55,15 @@ export async function loadActor(user: {
   id: Types.ObjectId;
   role: Role;
   headOfStudies?: boolean | undefined;
+  legacyManager?: boolean | undefined;
 }): Promise<Actor> {
   return deriveActor(
-    { id: user.id.toString(), role: user.role, headOfStudies: user.headOfStudies },
+    {
+      id: user.id.toString(),
+      role: user.role,
+      headOfStudies: user.headOfStudies,
+      legacyManager: user.legacyManager,
+    },
     await loadActorData(user),
   );
 }

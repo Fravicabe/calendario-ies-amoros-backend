@@ -7,7 +7,12 @@ import type { InvitationDeps } from '../auth/invitation.service.js';
 import { getAuth } from '../auth/middleware.js';
 import { createTeacherBody } from './schemas.js';
 import { resetTwoFactor } from '../auth/two-factor.service.js';
-import { createTeacher, listTeachers, setHeadOfStudies } from './teachers.service.js';
+import {
+  createTeacher,
+  listTeachers,
+  setHeadOfStudies,
+  setLegacyManager,
+} from './teachers.service.js';
 
 export function createTeachersRouter(deps: InvitationDeps): Router {
   const router = express.Router();
@@ -34,6 +39,19 @@ export function createTeachersRouter(deps: InvitationDeps): Router {
     authorize(await getActor(req), { action: 'headOfStudies:manage' });
     const id = parseIdParam(req.params.id);
     res.json(await setHeadOfStudies(id, false, getAuth(req).user.id));
+  });
+
+  // Responsables de Legado (spec 002): administración y jefatura.
+  router.put('/teachers/:id/legacy-manager', async (req, res) => {
+    authorize(await getActor(req), { action: 'legacyManager:manage' });
+    const id = parseIdParam(req.params.id);
+    res.json(await setLegacyManager(id, true, getAuth(req).user.id));
+  });
+
+  router.delete('/teachers/:id/legacy-manager', async (req, res) => {
+    authorize(await getActor(req), { action: 'legacyManager:manage' });
+    const id = parseIdParam(req.params.id);
+    res.json(await setLegacyManager(id, false, getAuth(req).user.id));
   });
 
   // Quita la verificación en dos pasos de una cuenta del personal (profesorado o

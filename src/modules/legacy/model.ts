@@ -1,0 +1,113 @@
+import { Schema, model, type InferSchemaType, type Types } from 'mongoose';
+import { isAcademicYear } from '../../lib/validators.js';
+
+/** Préstamo hasta final de curso o donación definitiva (spec 002). */
+export const LEGACY_KINDS = ['loan', 'gift'] as const;
+export const LEGACY_CONDITIONS = ['new', 'good', 'used', 'worn'] as const;
+export const LEGACY_STATUSES = [
+  'proposed',
+  'available',
+  'lent',
+  'given',
+  'rejected',
+  'retired',
+  'withdrawn',
+] as const;
+export const LEGACY_ACTIONS = [
+  'proposed',
+  'edited',
+  'approved',
+  'rejected',
+  'withdrawn',
+  'lent',
+  'given',
+  'returned',
+  'retired',
+] as const;
+
+export type LegacyKind = (typeof LEGACY_KINDS)[number];
+export type LegacyCondition = (typeof LEGACY_CONDITIONS)[number];
+export type LegacyStatus = (typeof LEGACY_STATUSES)[number];
+export type LegacyAction = (typeof LEGACY_ACTIONS)[number];
+
+export const MAX_PHOTOS = 3;
+
+const historySchema = new Schema(
+  {
+    at: { type: Date, required: true },
+    by: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    action: { type: String, enum: LEGACY_ACTIONS, required: true },
+    note: { type: String, trim: true, maxlength: 300 },
+  },
+  { _id: false },
+);
+
+/**
+ * Un objeto de Legado. La asignatura se guarda por nombre (y una clave normalizada) porque
+ * cada curso académico tiene sus propios registros de asignaturas: así un libro donado en
+ * 2025-2026 se ofrece en 2026-2027 a los cursos que tengan una asignatura con ese nombre.
+ */
+const itemSchema = new Schema(
+  {
+    name: { type: String, required: true, trim: true, minlength: 1, maxlength: 100 },
+    // Texto plano: el frontend lo muestra escapado, nunca como HTML.
+    description: { type: String, trim: true, maxlength: 1000, default: '' },
+    kind: { type: String, enum: LEGACY_KINDS, required: true },
+    condition: { type: String, enum: LEGACY_CONDITIONS, required: true },
+    subjectName: { type: String, required: true, trim: true, maxlength: 100 },
+    subjectKey: { type: String, required: true },
+    donorId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    // Promoción donante, lo único que ve el alumnado de quién lo donó (RF-L02).
+    promotion: {
+      type: new Schema(
+        {
+          courseName: { type: String, required: true, maxlength: 60 },
+          academicYear: {
+            type: String,
+            required: true,
+            validate: { validator: isAcademicYear, message: 'Curso académico no válido' },
+          },
+        },
+        { _id: false },
+      ),
+      required: true,
+    },
+    status: { type: String, enum: LEGACY_STATUSES, required: true, default: 'proposed' },
+    location: { type: String, trim: true, maxlength: 100 },
+    estimatedValueCents: { type: Number, min: 0, max: 100_000_00 },
+    photoIds: {
+      type: [{ type: Schema.Types.ObjectId, ref: 'LegacyPhoto' }],
+      default: [],
+      validate: {
+        validator: (ids: unknown[]) => ids.length <= MAX_PHOTOS,
+        message: 'Demasiadas fotos',
+      },
+    },
+    noPeopleDeclared: { type: Boolean, required: true },
+    history: { type: [historySchema], default: [] },
+  },
+  { timestamps: true, toJSON: { versionKey: false } },
+);
+
+itemSchema.index({ status: 1, subjectKey: 1 });
+itemSchema.index({ donorId: 1, status: 1 });
+
+export type LegacyItemFields = InferSchemaType<typeof itemSchema>;
+export type LegacyItemDoc = LegacyItemFields & { _id: Types.ObjectId };
+export const LegacyItem = model('LegacyItem', itemSchema);
+
+/** Fotos sin metadatos. El binario no se lee salvo para servir la imagen. */
+const photoSchema = new Schema(
+  {
+    itemId: { type: Schema.Types.ObjectId, ref: 'LegacyItem', required: true },
+    mime: { type: String, enum: ['image/jpeg', 'image/png', 'image/webp'], required: true },
+    data: { type: Buffer, required: true, select: false },
+    size: { type: Number, required: true },
+    uploadedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+  },
+  { timestamps: true, toJSON: { versionKey: false } },
+);
+
+photoSchema.index({ itemId: 1 });
+
+export const LegacyPhoto = model('LegacyPhoto', photoSchema);

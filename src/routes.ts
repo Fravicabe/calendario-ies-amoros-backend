@@ -11,6 +11,7 @@ import { createCoursesRouter } from './modules/courses/routes.js';
 import { createEnrollmentsRouter } from './modules/enrollments/routes.js';
 import { createEntriesRouter } from './modules/entries/routes.js';
 import { createIcalRouter, type IcalDeps } from './modules/ical/routes.js';
+import { createLegacyRouter } from './modules/legacy/routes.js';
 import { createWorkloadRouter } from './modules/workload/routes.js';
 import { createSchoolCalendarRouter } from './modules/school-calendar/routes.js';
 import { createSettingsRouter } from './modules/settings/routes.js';
@@ -55,6 +56,7 @@ export function createApiRouter(deps: ApiDeps): Router {
   router.use(createWorkloadRouter());
   router.use(createStatsRouter(deps));
   router.use(createIcalRouter(deps));
+  router.use(createLegacyRouter());
   router.use(createCronRouter(deps));
   return router;
 }

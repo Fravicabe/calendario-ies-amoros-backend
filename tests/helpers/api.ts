@@ -81,6 +81,8 @@ export interface Client {
   put(path: string, body?: object): request.Test;
   patch(path: string, body?: object): request.Test;
   delete(path: string): request.Test;
+  /** PUT con un cuerpo binario, como la subida de fotos. */
+  upload(path: string, data: Buffer, type: string): request.Test;
 }
 
 /** Cliente con sesión (cookie + CSRF) del usuario indicado. Sin usuario: sin sesión. */
@@ -102,5 +104,9 @@ export async function clientFor(
     put: (path, body = {}) => withAuth(agent.put(`/api/v1${path}`)).send(body),
     patch: (path, body = {}) => withAuth(agent.patch(`/api/v1${path}`)).send(body),
     delete: (path) => withAuth(agent.delete(`/api/v1${path}`)),
+    upload: (path, data, type) =>
+      withAuth(agent.put(`/api/v1${path}`))
+        .set('Content-Type', type)
+        .send(data),
   };
 }

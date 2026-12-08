@@ -35,9 +35,15 @@ const data: ActorData = {
   ],
 };
 
-function persona(id: string, role: Role, enrolledIn: string[] = [], headOfStudies = false): Actor {
+function persona(
+  id: string,
+  role: Role,
+  enrolledIn: string[] = [],
+  headOfStudies = false,
+  legacyManager = false,
+): Actor {
   return deriveActor(
-    { id, role, headOfStudies },
+    { id, role, headOfStudies, legacyManager },
     { ...data, enrollments: enrolledIn.map((courseId) => ({ courseId })) },
   );
 }
@@ -49,6 +55,8 @@ const personas = {
   tutorDAW: persona('tutorDAW', 'teacher'),
   // Jefatura de estudios (P9): profesora sin asignaturas propias.
   jefa: persona('jefa', 'teacher', [], true),
+  // Responsable de Legado (spec 002): profesor sin asignaturas ni tutoría.
+  legado: persona('legado', 'teacher', [], false, true),
   alumnoDAW: persona('alumnoDAW', 'student', [DAW]),
   delegadoDAW: persona('delegadoDAW', 'student', [DAW]),
   alumnoSMR: persona('alumnoSMR', 'student', [SMR]),
@@ -58,10 +66,13 @@ const personas = {
   exDelegado: persona('exDelegado', 'student', [SMR]),
   // La marca de jefatura en un alumno no da nada.
   alumnoJefe: persona('alumnoJefe', 'student', [SMR], true),
+  // Ni la marca de responsable de Legado.
+  alumnoLegado: persona('alumnoLegado', 'student', [SMR], false, true),
 };
 type Name = keyof typeof personas;
 const ALL = Object.keys(personas) as Name[];
-const STAFF: Name[] = ['admin', 'profeBD', 'profeIPE', 'tutorDAW', 'jefa'];
+const STAFF: Name[] = ['admin', 'profeBD', 'profeIPE', 'tutorDAW', 'jefa', 'legado'];
+const STUDENTS = ALL.filter((name) => !STAFF.includes(name));
 const MANAGERS: Name[] = ['admin', 'jefa'];
 
 function entry(partial: Partial<EntryRef> & Pick<EntryRef, 'type' | 'authorId'>): EntryRef {
@@ -108,6 +119,31 @@ const MATRIX: [string, Check, Name[]][] = [
   ['añadir o quitar días no lectivos', { action: 'schoolCalendar:editDays' }, STAFF],
   ['ver calendario escolar', { action: 'schoolCalendar:read' }, ALL],
   ['gestionar enlace iCal', { action: 'ical:manage' }, ALL],
+  // Legado (spec 002)
+  ['proponer un objeto de Legado', { action: 'legacy:propose' }, STUDENTS],
+  ['pedir un objeto de Legado', { action: 'legacy:request' }, STUDENTS],
+  ['ver nombres en Legado e historial de un alumno', { action: 'legacy:seeNames' }, STAFF],
+  [
+    'ver las listas de gestión de Legado',
+    { action: 'legacy:overview' },
+    ['admin', 'tutorDAW', 'jefa', 'legado'],
+  ],
+  ['nombrar responsables de Legado', { action: 'legacyManager:manage' }, MANAGERS],
+  [
+    'gestionar un objeto de IPE (DAW y SMR)',
+    { action: 'legacy:manage', relatedCourseIds: [DAW, SMR] },
+    ['admin', 'tutorDAW', 'jefa', 'legado'],
+  ],
+  [
+    'gestionar un objeto de SO (solo SMR, sin tutor)',
+    { action: 'legacy:manage', relatedCourseIds: [SMR] },
+    ['admin', 'jefa', 'legado'],
+  ],
+  [
+    'gestionar un objeto de una asignatura que ya no se imparte',
+    { action: 'legacy:manage', relatedCourseIds: [] },
+    ['admin', 'jefa', 'legado'],
+  ],
   // Curso
   ['nombrar delegados de DAW', { action: 'course:setDelegates', courseId: DAW }, ['tutorDAW']],
   ['nombrar delegados de SMR (sin tutor)', { action: 'course:setDelegates', courseId: SMR }, []],

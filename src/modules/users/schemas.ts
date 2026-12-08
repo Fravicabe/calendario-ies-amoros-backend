@@ -17,6 +17,7 @@ export const teacherResponse = z
     headOfStudies: z
       .boolean()
       .openapi({ description: 'Tiene el permiso de jefatura de estudios.' }),
+    legacyManager: z.boolean().openapi({ description: 'Es responsable de Legado.' }),
   })
   .openapi('Teacher');
 
