@@ -10,6 +10,7 @@ import { Subject } from '../subjects/model.js';
 import { User } from '../users/model.js';
 import { cleanImage } from './image.js';
 import {
+  closePendingRequests,
   LegacyItem,
   LegacyPhoto,
   MAX_PHOTOS,
@@ -40,7 +41,7 @@ interface RelatedCourse {
 }
 
 export const itemNotFound = () => new AppError(404, 'NOT_FOUND', 'Recurso no encontrado');
-const invalidStatus = () =>
+export const invalidStatus = () =>
   new AppError(409, 'INVALID_STATUS', 'El objeto no está en un estado que lo permita');
 const forbidden = () => new AppError(403, 'FORBIDDEN', 'No tienes permiso para hacer esto');
 
@@ -113,7 +114,7 @@ function canSee(ctx: LegacyContext, item: LegacyItemDoc): boolean {
   );
 }
 
-async function namesOf(ids: readonly Types.ObjectId[]): Promise<Map<string, string>> {
+export async function namesOf(ids: readonly Types.ObjectId[]): Promise<Map<string, string>> {
   if (ids.length === 0) return new Map();
   const users = await User.find(
     { _id: trusted({ $in: [...new Set(ids.map(String))] }) },
@@ -172,14 +173,14 @@ export async function toResponses(
   });
 }
 
-async function loadItem(ctx: LegacyContext, id: Types.ObjectId): Promise<LegacyItemDoc> {
+export async function loadItem(ctx: LegacyContext, id: Types.ObjectId): Promise<LegacyItemDoc> {
   const item = await LegacyItem.findById(id).lean<LegacyItemDoc>();
   if (!item || !canSee(ctx, item)) throw itemNotFound();
   return item;
 }
 
 /** Carga el objeto y comprueba que quien pide puede gestionarlo (403 si lo ve pero no). */
-async function loadManaged(ctx: LegacyContext, id: Types.ObjectId): Promise<LegacyItemDoc> {
+export async function loadManaged(ctx: LegacyContext, id: Types.ObjectId): Promise<LegacyItemDoc> {
   const item = await loadItem(ctx, id);
   const related = (await relatedCoursesByKey([item.subjectKey], ctx.now)).get(item.subjectKey);
   authorize(ctx.actor, {
@@ -194,7 +195,7 @@ async function canManageItem(ctx: LegacyContext, item: LegacyItemDoc): Promise<b
   return canManageWith(ctx.actor, related ?? []);
 }
 
-const historyEntry = (ctx: LegacyContext, action: LegacyAction, note?: string) => ({
+export const historyEntry = (ctx: LegacyContext, action: LegacyAction, note?: string) => ({
   at: ctx.now,
   by: ctx.userId,
   action,
@@ -371,6 +372,7 @@ export async function withdrawItem(ctx: LegacyContext, id: Types.ObjectId) {
 export async function retireItem(ctx: LegacyContext, id: Types.ObjectId, reason: string) {
   const item = await loadManaged(ctx, id);
   const updated = await transition(ctx, item, 'available', 'retired', 'retired', { note: reason });
+  await closePendingRequests(updated._id, ctx.now);
   return (await toResponses(ctx, [updated]))[0];
 }
 

@@ -19,7 +19,21 @@ import {
   type LegacyContext,
 } from './items.service.js';
 import {
+  cancelRequest,
+  handOver,
+  listItemRequests,
+  listLoans,
+  myLegacy,
+  requestItem,
+  returnLoan,
+  studentHistory,
+} from './loans.service.js';
+import {
   approveItemBody,
+  handoverBody,
+  listLoansQuery,
+  requestItemBody,
+  returnLoanBody,
   createItemBody,
   listItemsQuery,
   reasonBody,
@@ -101,6 +115,49 @@ export function createLegacyRouter(): Router {
     res.setHeader('Content-Type', photo.mime);
     res.setHeader('Content-Disposition', 'inline');
     res.send(photo.data);
+  });
+
+  // --- Peticiones, entregas y devoluciones (L3, L4, RF-L03) ---
+
+  router.post('/legacy/items/:id/requests', async (req, res) => {
+    const ctx = await contextOf(req);
+    const { reason } = parseBody(requestItemBody, req.body);
+    res.status(201).json(await requestItem(ctx, itemId(req), reason));
+  });
+
+  router.get('/legacy/items/:id/requests', async (req, res) => {
+    const ctx = await contextOf(req);
+    res.json({ items: await listItemRequests(ctx, itemId(req)) });
+  });
+
+  router.delete('/legacy/requests/:id', async (req, res) => {
+    const ctx = await contextOf(req);
+    await cancelRequest(ctx, itemId(req));
+    res.status(204).end();
+  });
+
+  router.post('/legacy/items/:id/handover', async (req, res) => {
+    const ctx = await contextOf(req);
+    res.status(201).json(await handOver(ctx, itemId(req), parseBody(handoverBody, req.body)));
+  });
+
+  router.post('/legacy/loans/:id/return', async (req, res) => {
+    const ctx = await contextOf(req);
+    res.json(await returnLoan(ctx, itemId(req), parseBody(returnLoanBody, req.body)));
+  });
+
+  router.get('/legacy/loans', async (req, res) => {
+    const ctx = await contextOf(req);
+    res.json(await listLoans(ctx, parseQuery(listLoansQuery, req.query).status));
+  });
+
+  router.get('/legacy/me', async (req, res) => {
+    res.json(await myLegacy(await contextOf(req)));
+  });
+
+  router.get('/legacy/students/:id/history', async (req, res) => {
+    const ctx = await contextOf(req);
+    res.json(await studentHistory(ctx, itemId(req)));
   });
 
   return router;
