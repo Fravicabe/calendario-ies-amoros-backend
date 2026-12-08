@@ -20,11 +20,11 @@ export function base32Encode(bytes: Uint8Array): string {
     value = (value << 8) | byte;
     bits += 8;
     while (bits >= 5) {
-      out += BASE32[(value >>> (bits - 5)) & 31] ?? '';
+      out += BASE32.charAt((value >>> (bits - 5)) & 31);
       bits -= 5;
     }
   }
-  if (bits > 0) out += BASE32[(value << (5 - bits)) & 31] ?? '';
+  if (bits > 0) out += BASE32.charAt((value << (5 - bits)) & 31);
   return out;
 }
 
@@ -55,12 +55,9 @@ export function totpCode(secret: string, step: number): string {
   const counter = Buffer.alloc(8);
   counter.writeBigUInt64BE(BigInt(step));
   const digest = createHmac('sha1', base32Decode(secret)).update(counter).digest();
-  const offset = (digest[digest.length - 1] ?? 0) & 15;
-  const binary =
-    (((digest[offset] ?? 0) & 127) << 24) |
-    (((digest[offset + 1] ?? 0) & 255) << 16) |
-    (((digest[offset + 2] ?? 0) & 255) << 8) |
-    ((digest[offset + 3] ?? 0) & 255);
+  // Truncado dinámico (RFC 4226, 5.3): 31 bits desde la posición que marcan los 4 últimos.
+  const offset = digest.readUInt8(digest.length - 1) & 15;
+  const binary = digest.readUInt32BE(offset) & 0x7fffffff;
   return String(binary % 10 ** TOTP_DIGITS).padStart(TOTP_DIGITS, '0');
 }
 

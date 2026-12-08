@@ -1,5 +1,5 @@
 import request from 'supertest';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RateLimit } from '../../src/lib/rate-limit.model.js';
 import { hashPassword } from '../../src/modules/auth/password.js';
 import { Session } from '../../src/modules/auth/session.model.js';
@@ -54,6 +54,9 @@ beforeAll(async () => {
 }, 120_000);
 afterAll(stopTestDb);
 beforeEach(clearTestDb);
+afterEach(() => {
+  vi.restoreAllMocks();
+});
 
 describe('activar la verificación en dos pasos', () => {
   it('el profesorado la activa con su contraseña y un código; el secreto se guarda cifrado', async () => {
@@ -150,6 +153,41 @@ describe('entrar con verificación en dos pasos', () => {
     expect((await login(teacher.email, { code: codeFor(secret, 1) })).status).toBe(429);
   });
 
+  it('el límite de códigos es el mismo al desactivar y al entrar', async () => {
+    const teacher = await staff();
+    const { client, secret } = await enable(teacher);
+    for (let i = 0; i < 5; i += 1) {
+      const res = await client.post('/auth/2fa/disable', { password: PASSWORD, code: '000000' });
+      expect(errorOf(res).code).toBe('INVALID_CODE');
+    }
+    const blocked = await client.post('/auth/2fa/disable', {
+      password: PASSWORD,
+      code: codeFor(secret, 1),
+    });
+    expect([blocked.status, errorOf(blocked).code]).toEqual([429, 'TOO_MANY_ATTEMPTS']);
+    // Con la contraseña buena y un código bueno, el acceso también espera a que pase la ventana.
+    const res = await login(teacher.email, { code: codeFor(secret, 1) });
+    expect([res.status, errorOf(res).code]).toEqual([429, 'TOO_MANY_ATTEMPTS']);
+  });
+
+  it('si otra pestaña empieza de nuevo a mitad de la activación, no activa la clave vieja', async () => {
+    const teacher = await staff();
+    const client = await clientFor(app, teacher);
+    const setup = await client.post('/auth/2fa/setup', { password: PASSWORD });
+    const { secret } = setup.body as { secret: string };
+    const realUpdate = User.updateOne.bind(User);
+    vi.spyOn(User, 'updateOne').mockImplementationOnce(((
+      filter: Parameters<typeof User.updateOne>[0],
+      update: Parameters<typeof User.updateOne>[1],
+    ) =>
+      User.collection
+        .updateOne({ _id: teacher._id }, { $set: { 'totp.secretEnc': 'clave-de-otra-pestaña' } })
+        .then(() => realUpdate(filter, update))) as never);
+    const res = await client.post('/auth/2fa/enable', { code: codeFor(secret) });
+    expect([res.status, errorOf(res).code]).toEqual([409, 'TWO_FACTOR_NOT_PENDING']);
+    expect((await client.get('/auth/2fa')).body).toEqual({ enabled: false, recoveryCodesLeft: 0 });
+  });
+
   it('sin doble factor se entra como siempre, aunque se envíe un código', async () => {
     const teacher = await staff();
     expect((await login(teacher.email)).status).toBe(200);
@@ -172,6 +210,11 @@ describe('desactivar y reiniciar', () => {
     });
     expect(ok.status).toBe(204);
     expect((await login(teacher.email)).status).toBe(200);
+    const again = await client.post('/auth/2fa/disable', {
+      password: PASSWORD,
+      code: codeFor(secret, 1),
+    });
+    expect([again.status, errorOf(again).code]).toEqual([409, 'TWO_FACTOR_DISABLED']);
   });
 
   it('la administración la quita a quien perdió el móvil; nadie más puede', async () => {
