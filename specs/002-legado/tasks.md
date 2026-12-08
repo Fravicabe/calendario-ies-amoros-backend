@@ -11,24 +11,24 @@ description: "Tareas del backend para la especificación 002"
 
 ## Bloque 1: objetos, fotos y aprobación (L1, L2, RF-L01, RF-L02)
 
-- [ ] L001 🅾 `src/modules/legacy/image.ts` y `tests/unit/legacy/image.test.ts`: reconocer JPEG, PNG y WebP por sus bytes y borrar metadatos; rechazar el resto.
-- [ ] L002 🅾 Autorización en `src/authz/can.ts` (acciones `legacy:*`, `legacyManager:manage`) y filas en la matriz de tests.
-- [ ] L003 🆂 Modelos `LegacyItem` y `LegacyPhoto`, `legacyManager` en User y rutas para nombrar responsables.
-- [ ] L004 🆂 Proponer, editar, aprobar, rechazar, anular y retirar, con historial; catálogo con filtros y sin nombres para el alumnado.
-- [ ] L005 🅾 Subir, servir y borrar fotos (`express.raw`, 1 MB, máx. 3, cabeceras seguras, visibilidad como el objeto).
-- [ ] L006 🆂 Tests de integración de L1/L2 y de privacidad (RF-L02) en `tests/integration/legacy-items.test.ts`.
+- [x] L001 🅾 `src/modules/legacy/image.ts` y `tests/unit/legacy/image.test.ts`: reconocer JPEG, PNG y WebP por sus bytes y borrar metadatos; rechazar el resto.
+- [x] L002 🅾 Autorización en `src/authz/can.ts` (acciones `legacy:*`, `legacyManager:manage`) y filas en la matriz de tests.
+- [x] L003 🆂 Modelos `LegacyItem` y `LegacyPhoto`, `legacyManager` en User y rutas para nombrar responsables.
+- [x] L004 🆂 Proponer, editar, aprobar, rechazar, anular y retirar, con historial; catálogo con filtros y sin nombres para el alumnado.
+- [x] L005 🅾 Subir, servir y borrar fotos (`express.raw`, 1 MB, máx. 3, cabeceras seguras, visibilidad como el objeto).
+- [x] L006 🆂 Tests de integración de L1/L2 y de privacidad (RF-L02) en `tests/integration/legacy-items.test.ts`.
 
 ## Bloque 2: peticiones, préstamos y devoluciones (L3, L4, RF-L03)
 
-- [ ] L007 🆂 Modelos `LegacyRequest` y `LegacyLoan`; `maxActiveLoans` en ajustes.
-- [ ] L008 🅾 Pedir (límites, vencidos, duplicados), cancelar y cola de espera con prioridad.
-- [ ] L009 🅾 Entregar (condicional, cierra peticiones si es definitiva, salto de cola con motivo) y recoger (bien o deteriorado).
-- [ ] L010 🆂 `GET /legacy/me`, `GET /legacy/loans` e historial del alumno.
-- [ ] L011 🆂 Tests de integración de L3/L4 en `tests/integration/legacy-loans.test.ts`, incluida la entrega simultánea.
+- [x] L007 🆂 Modelos `LegacyRequest` y `LegacyLoan`; `maxActiveLoans` en ajustes.
+- [x] L008 🅾 Pedir (límites, vencidos, duplicados), cancelar y cola de espera con prioridad.
+- [x] L009 🅾 Entregar (condicional, cierra peticiones si es definitiva, salto de cola con motivo) y recoger (bien o deteriorado).
+- [x] L010 🆂 `GET /legacy/me`, `GET /legacy/loans` e historial del alumno.
+- [x] L011 🆂 Tests de integración de L3/L4 en `tests/integration/legacy-loans.test.ts`, incluida la entrega simultánea.
 
 ## Bloque 3: calendario, panel y ranking (L5, RF-L04, RF-L05, RF-L06)
 
-- [ ] L012 🆂 `GET /legacy/summary` por curso (cursos relacionados del año actual).
-- [ ] L013 🆂 `GET /legacy/stats` y `GET /legacy/ranking` (solo las 3 primeras, nunca promociones sin donaciones).
-- [ ] L014 🆂 `GET /legacy/me` incluye el aviso de devoluciones pendientes 30 días antes de la devolución o si hay vencidos (RF-L05).
-- [ ] L015 🆂 Documentación: README, `contracts/api.md` al día y revisión de seguridad.
+- [x] L012 🆂 `GET /legacy/summary` por curso (cursos relacionados del año actual).
+- [x] L013 🆂 `GET /legacy/stats` y `GET /legacy/ranking` (solo las 3 primeras, nunca promociones sin donaciones).
+- [x] L014 🆂 `GET /legacy/me` incluye el aviso de devoluciones pendientes 30 días antes de la devolución o si hay vencidos (RF-L05).
+- [x] L015 🆂 Documentación: README, `contracts/api.md` al día y revisión de seguridad.

@@ -27,19 +27,19 @@ Leyenda: **AL** alumno, **G** gestión de Legado (administración, jefatura, res
 | POST | `/legacy/items/{id}/requests` | AL | Pide el objeto con un motivo. Falla con `LOAN_LIMIT`, `REQUEST_LIMIT`, `OVERDUE_LOAN` o `ALREADY_REQUESTED`. |
 | DELETE | `/legacy/requests/{id}` | Quien pidió | Cancela su petición pendiente. |
 | GET | `/legacy/items/{id}/requests` | G | Cola de espera en orden (primero quien no tiene préstamos activos). |
-| POST | `/legacy/items/{id}/handover` | G | Entrega a una petición (`requestId`, `dueAt?`, `skipReason` si no es la primera de la cola). Préstamo o donación definitiva según el tipo. Cierra las demás peticiones si es definitiva. |
+| POST | `/legacy/items/{id}/handover` | G | Entrega a una petición (`requestId`, `dueDate?` en formato `AAAA-MM-DD`, por defecto el 30 de junio del curso; `skipReason` si no es la primera de la cola). Préstamo o donación definitiva según el tipo. Cierra las demás peticiones si es definitiva. |
 | POST | `/legacy/loans/{id}/return` | G | Recoge un préstamo (`condition: ok \| damaged`, `note?`). Bien: vuelve a `available`. Deteriorado: `retired`. |
 | GET | `/legacy/loans` | G | Préstamos activos o vencidos (`status=active \| overdue`). |
-| GET | `/legacy/me` | AL | Mis propuestas, peticiones (con posición en la cola), préstamos y si puedo pedir (`canRequest`, `blockReason`). |
+| GET | `/legacy/me` | AL | Mis propuestas, peticiones (con posición en la cola), préstamos, contadores y límites (`activeLoans`, `maxActiveLoans`, `pendingRequests`, `maxPendingRequests`), `overdue` (no puedo pedir) y `remindReturns` (aviso de devolución: faltan 30 días o menos, o hay algo vencido; RF-L05). |
 | GET | `/legacy/students/{id}/history` | P | Historial de un alumno: donados, pedidos, préstamos y devoluciones pendientes (RF-L03). |
 
 ## Calendario, panel y ranking
 
 | Método | Ruta | Quién | Qué hace |
 | --- | --- | --- | --- |
-| GET | `/legacy/summary?courseId=` | Todos | Objetos disponibles por asignatura para un curso (L5): `[{ subjectName, count }]`. |
-| GET | `/legacy/stats` | G | Objetos reutilizados, préstamos activos y vencidos, ahorro estimado (RF-L04). |
-| GET | `/legacy/ranking` | Todos | Las 3 primeras promociones por objetos aprobados (RF-L06). |
+| GET | `/legacy/summary?courseId=` | Quien ve el calendario de ese curso | Objetos disponibles por asignatura para un curso (L5): `{ items: [{ subjectName, count }] }`. |
+| GET | `/legacy/stats` | G | Cifras agregadas, sin nombres (RF-L04): `donated`, `available`, `pendingApproval`, `handedOver`, `activeLoans`, `overdueLoans` y `savingsCents` (valor estimado de cada entrega). |
+| GET | `/legacy/ranking` | Todos | Las 3 primeras promociones por objetos aprobados (disponibles, prestados, entregados o retirados): `{ items: [{ position, courseName, academicYear, donated }] }`. Nunca lista promociones sin donaciones (RF-L06). |
 
 ## Cuentas y ajustes
 

@@ -2,7 +2,7 @@
 
 API en Node.js del calendario interactivo por curso y de Legado (préstamo solidario de material) del IES Hermanos Amorós.
 
-> Estado: backend completo (fases 1 a 7 de [las tareas](specs/001-calendario-por-curso/tasks.md)). El frontend está pendiente.
+> Estado: calendario completo ([tareas 001](specs/001-calendario-por-curso/tasks.md)) y Legado completo en el backend ([tareas 002](specs/002-legado/tasks.md)).
 
 ## Repositorios
 
@@ -29,7 +29,7 @@ La constitución y las especificaciones son idénticas en los dos repositorios; 
 ## Especificaciones
 
 - [001 · Calendario compartido por curso](specs/001-calendario-por-curso/spec.md)
-- [002 · Legado](specs/002-legado/spec.md) (pendiente de validar con el profesorado)
+- [002 · Legado](specs/002-legado/spec.md): préstamo y donación de material entre promociones (pendiente de validar con el profesorado). Contrato en [contracts/api.md](specs/002-legado/contracts/api.md) y revisión de seguridad en [security-review.md](specs/002-legado/security-review.md).
 
 ## Desarrollo local
 
