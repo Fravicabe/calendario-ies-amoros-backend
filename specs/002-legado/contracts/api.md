@@ -47,4 +47,4 @@ Leyenda: **AL** alumno, **G** gestión de Legado (administración, jefatura, res
 | --- | --- | --- | --- |
 | PUT | `/teachers/{id}/legacy-manager` | Administración, jefatura | Nombra responsable de Legado. |
 | DELETE | `/teachers/{id}/legacy-manager` | Administración, jefatura | Quita el nombramiento. |
-| PATCH | `/settings` | Administración, jefatura | Admite `maxActiveLoans` (1-10). |
+| PATCH | `/settings` | Administración, jefatura | Admite `maxActiveLoans` (0-20, ya existe). |

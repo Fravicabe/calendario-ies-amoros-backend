@@ -70,4 +70,4 @@ Transiciones permitidas:
 ## Cambios en colecciones existentes
 
 - **User**: `legacyManager?: { since, by }`, solo en cuentas de profesorado.
-- **Settings**: `maxActiveLoans` (por defecto 3, de 1 a 10).
+- **Settings**: `maxActiveLoans` (por defecto 3, de 0 a 20; ya existe en el modelo).
