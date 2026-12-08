@@ -77,18 +77,21 @@ export function createAuthRouter(deps: AccountDeps): Router {
   });
 
   router.post('/auth/2fa/setup', async (req, res) => {
+    const auth = getAuth(req);
     const { password } = parseBody(twoFactorSetupBody, req.body);
-    res.json(await startTwoFactorSetup(getAuth(req).user, password, deps));
+    res.json(await startTwoFactorSetup(auth.user, password, deps));
   });
 
   router.post('/auth/2fa/enable', async (req, res) => {
+    const auth = getAuth(req);
     const { code } = parseBody(twoFactorEnableBody, req.body);
-    res.json(await enableTwoFactor(getAuth(req).user.id, code, deps));
+    res.json(await enableTwoFactor(auth.user.id, code, deps));
   });
 
   router.post('/auth/2fa/disable', async (req, res) => {
+    const auth = getAuth(req);
     const body = parseBody(twoFactorDisableBody, req.body);
-    await disableTwoFactor(getAuth(req).user.id, body, deps);
+    await disableTwoFactor(auth.user.id, body, deps);
     res.status(204).end();
   });
 
