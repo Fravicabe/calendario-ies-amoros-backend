@@ -55,6 +55,7 @@ describe('sesiones (T010)', () => {
       email: user.email,
       locale: 'es',
       headOfStudies: false,
+      legacyManager: false,
     });
     expect(session?.csrfToken).toBe(csrfToken);
   });

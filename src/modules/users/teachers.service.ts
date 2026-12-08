@@ -14,6 +14,7 @@ export interface TeacherResponse {
   status: UserStatus;
   locale: Locale;
   headOfStudies: boolean;
+  legacyManager: boolean;
 }
 
 interface TeacherDoc {
@@ -23,6 +24,7 @@ interface TeacherDoc {
   status: UserStatus;
   locale: Locale;
   headOfStudies?: { grantedBy: Types.ObjectId; grantedAt: Date } | null | undefined;
+  legacyManager?: { grantedBy: Types.ObjectId; grantedAt: Date } | null | undefined;
 }
 
 export const toTeacherResponse = (t: TeacherDoc): TeacherResponse => ({
@@ -32,6 +34,7 @@ export const toTeacherResponse = (t: TeacherDoc): TeacherResponse => ({
   status: t.status,
   locale: t.locale,
   headOfStudies: Boolean(t.headOfStudies),
+  legacyManager: Boolean(t.legacyManager),
 });
 
 const teacherNotFound = () => new AppError(404, 'NOT_FOUND', 'Profesor no encontrado');
@@ -41,11 +44,31 @@ const teacherNotFound = () => new AppError(404, 'NOT_FOUND', 'Profesor no encont
  * desactivados; puede haber varios a la vez. Quitarlo tiene efecto en la siguiente
  * petición de esa persona, porque los permisos se calculan en cada una.
  */
-export async function setHeadOfStudies(
+export function setHeadOfStudies(
   teacherId: Types.ObjectId,
   grant: boolean,
   by: Types.ObjectId,
   now: Date = new Date(),
+): Promise<TeacherResponse> {
+  return setTeacherPermission('headOfStudies', teacherId, grant, by, now);
+}
+
+/** Igual para los responsables de Legado (spec 002). */
+export function setLegacyManager(
+  teacherId: Types.ObjectId,
+  grant: boolean,
+  by: Types.ObjectId,
+  now: Date = new Date(),
+): Promise<TeacherResponse> {
+  return setTeacherPermission('legacyManager', teacherId, grant, by, now);
+}
+
+async function setTeacherPermission(
+  field: 'headOfStudies' | 'legacyManager',
+  teacherId: Types.ObjectId,
+  grant: boolean,
+  by: Types.ObjectId,
+  now: Date,
 ): Promise<TeacherResponse> {
   const filter = {
     _id: teacherId,
@@ -56,14 +79,10 @@ export async function setHeadOfStudies(
   const teacher = grant
     ? await User.findOneAndUpdate(
         filter,
-        { $set: { headOfStudies: { grantedBy: by, grantedAt: now } } },
+        { $set: { [field]: { grantedBy: by, grantedAt: now } } },
         options,
       ).lean<TeacherDoc>()
-    : await User.findOneAndUpdate(
-        filter,
-        { $unset: { headOfStudies: 1 } },
-        options,
-      ).lean<TeacherDoc>();
+    : await User.findOneAndUpdate(filter, { $unset: { [field]: 1 } }, options).lean<TeacherDoc>();
   if (!teacher) throw teacherNotFound();
   return toTeacherResponse(teacher);
 }

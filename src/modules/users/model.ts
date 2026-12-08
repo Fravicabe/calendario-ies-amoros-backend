@@ -66,6 +66,19 @@ const userSchema = new Schema(
       required: false,
       default: undefined,
     },
+    // Responsable de Legado (spec 002): solo en cuentas de profesor. Lo dan y lo quitan la
+    // administración y la jefatura. Ausente = no lo es.
+    legacyManager: {
+      type: new Schema(
+        {
+          grantedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+          grantedAt: { type: Date, required: true },
+        },
+        { _id: false },
+      ),
+      required: false,
+      default: undefined,
+    },
   },
   {
     timestamps: true,

@@ -22,6 +22,8 @@ export interface Actor {
   tutorCourses: ReadonlySet<string>;
   /** Profesorado con permiso de jefatura de estudios (P9): actúa como profesor de todos los cursos. */
   headOfStudies: boolean;
+  /** Profesorado nombrado responsable de Legado (spec 002): gestiona todos los objetos. */
+  legacyManager: boolean;
 }
 
 /** Datos de la base de datos con los que se deriva el actor. */
@@ -45,7 +47,12 @@ export const subjectKey = (courseId: string, subjectId: string) => `${courseId}:
  * asignatura, y un profesor nunca será delegado.
  */
 export function deriveActor(
-  user: { id: string; role: Role; headOfStudies?: boolean | undefined },
+  user: {
+    id: string;
+    role: Role;
+    headOfStudies?: boolean | undefined;
+    legacyManager?: boolean | undefined;
+  },
   data: ActorData,
 ): Actor {
   const enrolled = new Set<string>();
@@ -88,5 +95,6 @@ export function deriveActor(
     tutorCourses: tutor,
     // Solo un profesor puede tener jefatura, aunque los datos digan otra cosa.
     headOfStudies: user.role === 'teacher' && user.headOfStudies === true,
+    legacyManager: user.role === 'teacher' && user.legacyManager === true,
   };
 }

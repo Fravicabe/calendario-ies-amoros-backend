@@ -69,6 +69,26 @@ export function registerTeacherPaths(registry: OpenAPIRegistry): void {
     });
   }
 
+  for (const [method, summary] of [
+    ['put', 'Nombra responsable de Legado a un profesor (administración o jefatura)'],
+    ['delete', 'Quita a un profesor como responsable de Legado (administración o jefatura)'],
+  ] as const) {
+    registry.registerPath({
+      method,
+      path: '/teachers/{id}/legacy-manager',
+      tags,
+      summary,
+      description:
+        'Puede haber varios. Gestionan todos los objetos de Legado. Un profesor desactivado o inexistente: 404.',
+      security: SESSION_AND_CSRF,
+      request: { params: idParams },
+      responses: {
+        200: json('Profesor actualizado.', teacherResponse),
+        ...errorResponses(401, 403, 404),
+      },
+    });
+  }
+
   registry.registerPath({
     method: 'get',
     path: '/admins',

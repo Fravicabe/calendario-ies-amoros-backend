@@ -25,7 +25,15 @@ export type GlobalAction =
   | 'schoolCalendar:read'
   | 'schoolCalendar:update'
   | 'schoolCalendar:editDays'
-  | 'ical:manage';
+  | 'ical:manage'
+  /** Legado (spec 002): proponer un objeto y pedirlo son cosas del alumnado. */
+  | 'legacy:propose'
+  | 'legacy:request'
+  /** Ver quién donó o tiene cada objeto, y el historial de un alumno (RF-L02, RF-L03). */
+  | 'legacy:seeNames'
+  /** Listas de gestión: pendientes, préstamos activos y vencidos, cifras del panel. */
+  | 'legacy:overview'
+  | 'legacyManager:manage';
 
 /** Acciones sobre un curso concreto. */
 export type CourseAction =
@@ -57,6 +65,8 @@ export type Check =
   | { action: 'entry:read' | 'entry:update' | 'entry:delete' | 'entry:hide'; entry: EntryRef }
   /** Dejar (o no) al delegado publicar exámenes y entregas de una asignatura del curso. */
   | { action: 'delegateSubject:manage'; courseId: string; subjectId: string }
+  /** Gestionar un objeto de Legado: `relatedCourseIds` son los cursos donde se imparte su asignatura. */
+  | { action: 'legacy:manage'; relatedCourseIds: readonly string[] }
   /** Reenviar una invitación: `courseIds` son los cursos del alumno (vacío si es profesor). */
   | { action: 'invitation:resend'; courseIds: readonly string[] };
 
@@ -85,9 +95,13 @@ const MANAGEMENT: ReadonlySet<GlobalAction> = new Set([
   'settings:update',
   'stats:read',
   'schoolCalendar:update',
+  'legacyManager:manage',
 ]);
 
 const isManager = (actor: Actor) => actor.role === 'admin' || actor.headOfStudies;
+
+/** Gestiona todo Legado: administración, jefatura y responsables de Legado. */
+const isLegacyManager = (actor: Actor) => isManager(actor) || actor.legacyManager;
 
 /** Profesor que imparte en el curso o es su tutor. La jefatura cuenta en todos los cursos. */
 const isCourseStaff = (actor: Actor, courseId: string) =>
@@ -108,6 +122,10 @@ function canGlobal(actor: Actor, action: GlobalAction): boolean {
   if (action === 'course:list' || action === 'subject:list') return actor.role !== 'student';
   // Añadir o quitar días no lectivos sueltos: profesorado y administración.
   if (action === 'schoolCalendar:editDays') return actor.role !== 'student';
+  if (action === 'legacy:propose' || action === 'legacy:request') return actor.role === 'student';
+  if (action === 'legacy:seeNames') return actor.role !== 'student';
+  // La tutoría gestiona los objetos de sus cursos, así que también ve las listas.
+  if (action === 'legacy:overview') return isLegacyManager(actor) || actor.tutorCourses.size > 0;
   // schoolCalendar:read e ical:manage: cualquier usuario con sesión.
   return true;
 }
@@ -212,6 +230,10 @@ export function can(actor: Actor, check: Check): boolean {
       return (
         actor.headOfStudies ||
         actor.teachingSubjects.has(subjectKey(check.courseId, check.subjectId))
+      );
+    case 'legacy:manage':
+      return (
+        isLegacyManager(actor) || check.relatedCourseIds.some((id) => actor.tutorCourses.has(id))
       );
     case 'invitation:resend':
       return isManager(actor) || check.courseIds.some((id) => actor.teachingCourses.has(id));

@@ -34,6 +34,8 @@ export interface AuthUser {
   locale: Locale;
   /** Profesor con permiso de jefatura de estudios (P9). */
   headOfStudies: boolean;
+  /** Profesor responsable de Legado (spec 002). */
+  legacyManager: boolean;
 }
 
 export interface ActiveSession {
@@ -50,6 +52,7 @@ export function toAuthUser(user: {
   email: string;
   locale: Locale;
   headOfStudies?: unknown;
+  legacyManager?: unknown;
 }): AuthUser {
   return {
     id: user._id,
@@ -58,6 +61,7 @@ export function toAuthUser(user: {
     email: user.email,
     locale: user.locale,
     headOfStudies: user.role === 'teacher' && Boolean(user.headOfStudies),
+    legacyManager: user.role === 'teacher' && Boolean(user.legacyManager),
   };
 }
 

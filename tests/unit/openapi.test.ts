@@ -7,6 +7,7 @@ import { createEnrollmentsRouter } from '../../src/modules/enrollments/routes.js
 import { createEntriesRouter } from '../../src/modules/entries/routes.js';
 import { createCronRouter } from '../../src/modules/cron/routes.js';
 import { createIcalRouter } from '../../src/modules/ical/routes.js';
+import { createLegacyRouter } from '../../src/modules/legacy/routes.js';
 import { createWorkloadRouter } from '../../src/modules/workload/routes.js';
 import { createSchoolCalendarRouter } from '../../src/modules/school-calendar/routes.js';
 import { createSettingsRouter } from '../../src/modules/settings/routes.js';
@@ -69,6 +70,7 @@ describe('contrato OpenAPI (T018)', () => {
       createEntriesRouter(),
       createWorkloadRouter(),
       createIcalRouter(invitationDeps),
+      createLegacyRouter(),
       createCronRouter({
         ...invitationDeps,
         cronSecret: 'c'.repeat(32),
@@ -87,6 +89,7 @@ describe('contrato OpenAPI (T018)', () => {
       '/entries',
       '/ical/',
       '/cron/',
+      '/legacy/',
     ].flatMap(documented);
     expect(documentedPaths.sort()).toEqual(routers.flatMap(routesOf).sort());
   });

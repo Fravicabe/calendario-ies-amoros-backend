@@ -43,6 +43,9 @@ export const userResponse = z
       description:
         'Profesor con permiso de jefatura de estudios: usa el panel y ve todos los cursos.',
     }),
+    legacyManager: z.boolean().openapi({
+      description: 'Profesor responsable de Legado: gestiona todos los objetos.',
+    }),
   })
   .openapi('User');
 
