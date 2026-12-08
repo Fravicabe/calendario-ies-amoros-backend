@@ -15,7 +15,7 @@ export const LOCALES = ['es', 'ca-valencia', 'en'] as const;
 export type Locale = (typeof LOCALES)[number];
 
 /** Campos que nunca deben salir de la API, aunque alguien olvide filtrarlos. */
-const SECRET_FIELDS = ['passwordHash', 'icalTokenHash'] as const;
+const SECRET_FIELDS = ['passwordHash', 'icalTokenHash', 'totp'] as const;
 
 const userSchema = new Schema(
   {
@@ -35,6 +35,24 @@ const userSchema = new Schema(
     passwordHash: { type: String, select: false },
     locale: { type: String, enum: LOCALES, required: true, default: 'es' },
     icalTokenHash: { type: String, select: false },
+    // Verificación en dos pasos (TOTP), solo para el personal. El secreto va cifrado con una
+    // clave derivada del pepper; los códigos de recuperación, como HMAC. Sin `enabledAt` la
+    // activación está a medias (falta confirmar un código) y no se pide al entrar.
+    totp: {
+      type: new Schema(
+        {
+          secretEnc: { type: String, required: true },
+          enabledAt: { type: Date },
+          /** Último paso de 30 s aceptado: un código ya usado no vale otra vez. */
+          lastStep: { type: Number, required: true, default: -1 },
+          recovery: { type: [String], required: true, default: [] },
+        },
+        { _id: false },
+      ),
+      select: false,
+      required: false,
+      default: undefined,
+    },
     // Permiso de jefatura de estudios (P9): solo en cuentas de profesor. Lo concede y lo
     // retira la administración; se guarda quién y cuándo. Ausente = sin permiso.
     headOfStudies: {

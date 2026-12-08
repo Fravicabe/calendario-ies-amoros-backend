@@ -98,6 +98,7 @@ const MATRIX: [string, Check, Name[]][] = [
   ['invitar a administración', { action: 'admin:create' }, ['admin']],
   ['retirar una cuenta de administración', { action: 'admin:remove' }, ['admin']],
   ['dar o quitar jefatura', { action: 'headOfStudies:manage' }, ['admin']],
+  ['quitar el doble factor a otra cuenta', { action: 'account:resetTwoFactor' }, ['admin']],
   ['leer límites', { action: 'settings:read' }, MANAGERS],
   ['ver estadísticas del centro', { action: 'stats:read' }, MANAGERS],
   ['cambiar límites', { action: 'settings:update' }, MANAGERS],

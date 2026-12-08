@@ -18,6 +18,7 @@ export type GlobalAction =
   | 'admin:create'
   | 'admin:remove'
   | 'headOfStudies:manage'
+  | 'account:resetTwoFactor'
   | 'settings:read'
   | 'settings:update'
   | 'stats:read'
@@ -68,6 +69,8 @@ const ADMIN_ONLY: ReadonlySet<GlobalAction> = new Set([
   'admin:create',
   'admin:remove',
   'headOfStudies:manage',
+  // Quitar la verificación en dos pasos de alguien que perdió el móvil.
+  'account:resetTwoFactor',
 ]);
 
 /** El panel del centro: la administración (como respaldo) y la jefatura de estudios. */

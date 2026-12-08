@@ -3,11 +3,14 @@ import { AppError, tooManyRequests } from '../../lib/errors.js';
 import { attemptLimit, decrementLimit, RATE_LIMITS, resetLimit } from '../../lib/rate-limit.js';
 import { User } from '../users/model.js';
 import { getDummyHash, verifyPassword } from './password.js';
+import { requireSecondFactor } from './two-factor.service.js';
 import { createSession, toAuthUser, type AuthUser, type SessionDeps } from './session.service.js';
 
 export interface LoginInput {
   email: string;
   password: string;
+  /** Código de la aplicación de autenticación o de recuperación, si la cuenta tiene 2FA. */
+  code?: string | undefined;
   /** IP del cliente (Express la obtiene de confianza gracias a `trust proxy`). */
   ip: string;
 }
@@ -68,11 +71,30 @@ export async function login(input: LoginInput, deps: SessionDeps): Promise<Login
     throw tooManyAttempts(Math.max(account.retryAfterSeconds, ip.retryAfterSeconds));
   }
 
-  const user = await User.findOne({ email }).select('+passwordHash');
+  const user = await User.findOne({ email }).select('+passwordHash +totp');
   const hash = user?.status === 'active' ? user.passwordHash : null;
   const valid = await verifyPassword(hash ?? (await getDummyHash()), input.password);
 
   if (!user || !hash || !valid) throw invalidCredentials();
+
+  // 4. Con verificación en dos pasos, la contraseña sola no basta. Sin código se pide (y el
+  //    intento sigue contando hasta que se entra); con código, este tiene su propio límite.
+  if (user.totp?.enabledAt) {
+    if (!input.code) {
+      throw new AppError(
+        401,
+        'TWO_FACTOR_REQUIRED',
+        'Escribe el código de tu aplicación de autenticación',
+      );
+    }
+    await requireSecondFactor(user._id, user.totp, input.code, deps).catch((error: unknown) => {
+      // Un código incorrecto al entrar es un 401, como una contraseña incorrecta.
+      if (error instanceof AppError && error.code === 'INVALID_CODE') {
+        throw new AppError(401, 'INVALID_CODE', error.message);
+      }
+      throw error;
+    });
+  }
 
   await Promise.all([resetLimit(keys.account), decrementLimit(keys.ip)]);
   const session = await createSession(user, deps);

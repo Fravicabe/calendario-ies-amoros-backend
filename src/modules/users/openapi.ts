@@ -111,4 +111,19 @@ export function registerTeacherPaths(registry: OpenAPIRegistry): void {
       ...errorResponses(401, 403, 404, 409),
     },
   });
+
+  registry.registerPath({
+    method: 'delete',
+    path: '/users/{id}/2fa',
+    tags,
+    summary: 'Quita la verificación en dos pasos de una cuenta del personal (administración)',
+    description:
+      'Para quien ha perdido el móvil y sus códigos de recuperación: tendrá que volver a activarla. Cuentas de alumnado o inexistentes: 404.',
+    security: SESSION_AND_CSRF,
+    request: { params: idParams },
+    responses: {
+      204: { description: 'Verificación en dos pasos quitada.' },
+      ...errorResponses(401, 403, 404),
+    },
+  });
 }

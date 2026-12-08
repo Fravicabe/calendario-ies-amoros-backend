@@ -79,6 +79,7 @@ describe('contrato OpenAPI (T018)', () => {
       '/courses',
       '/subjects',
       '/teachers',
+      '/users/',
       '/settings',
       '/invitations',
       '/school-calendar',

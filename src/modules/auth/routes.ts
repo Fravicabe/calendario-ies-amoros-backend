@@ -5,7 +5,20 @@ import { changePassword, type AccountDeps } from './account.service.js';
 import { activateAccount } from './invitation.service.js';
 import { login } from './login.service.js';
 import { clearSessionCookie, getAuth, setSessionCookie } from './middleware.js';
-import { activateBody, changePasswordBody, loginBody } from './schemas.js';
+import {
+  activateBody,
+  changePasswordBody,
+  loginBody,
+  twoFactorDisableBody,
+  twoFactorEnableBody,
+  twoFactorSetupBody,
+} from './schemas.js';
+import {
+  disableTwoFactor,
+  enableTwoFactor,
+  startTwoFactorSetup,
+  twoFactorStatus,
+} from './two-factor.service.js';
 import { revokeSession, type AuthUser } from './session.service.js';
 
 const publicUser = (user: AuthUser) => ({ ...user, id: user.id.toString() });
@@ -18,8 +31,8 @@ export function createAuthRouter(deps: AccountDeps): Router {
   const router = express.Router();
 
   router.post('/auth/login', async (req, res) => {
-    const { email, password } = parseBody(loginBody, req.body);
-    const result = await login({ email, password, ip: clientIp(req) }, deps);
+    const { email, password, code } = parseBody(loginBody, req.body);
+    const result = await login({ email, password, code, ip: clientIp(req) }, deps);
     // Una sesión anterior en este navegador se cierra: evita la fijación de sesión.
     if (req.auth) await revokeSession(req.auth.token, deps);
     setSessionCookie(res, result.token, result.expiresAt);
@@ -56,6 +69,30 @@ export function createAuthRouter(deps: AccountDeps): Router {
     const session = await changePassword(auth.user.id, passwords, deps);
     setSessionCookie(res, session.token, session.expiresAt);
     res.json({ csrfToken: session.csrfToken });
+  });
+
+  // Verificación en dos pasos (TOTP) del personal.
+  router.get('/auth/2fa', async (req, res) => {
+    res.json(await twoFactorStatus(getAuth(req).user.id));
+  });
+
+  router.post('/auth/2fa/setup', async (req, res) => {
+    const auth = getAuth(req);
+    const { password } = parseBody(twoFactorSetupBody, req.body);
+    res.json(await startTwoFactorSetup(auth.user, password, deps));
+  });
+
+  router.post('/auth/2fa/enable', async (req, res) => {
+    const auth = getAuth(req);
+    const { code } = parseBody(twoFactorEnableBody, req.body);
+    res.json(await enableTwoFactor(auth.user.id, code, deps));
+  });
+
+  router.post('/auth/2fa/disable', async (req, res) => {
+    const auth = getAuth(req);
+    const body = parseBody(twoFactorDisableBody, req.body);
+    await disableTwoFactor(auth.user.id, body, deps);
+    res.status(204).end();
   });
 
   return router;

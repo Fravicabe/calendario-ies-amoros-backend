@@ -41,6 +41,22 @@ No hay vulnerabilidades graves abiertas. Se ha corregido un fallo de severidad m
 ## Recomendaciones para más adelante
 
 1. **Recuperar la contraseña**: ahora una cuenta activa que la olvida no tiene forma de recuperarla. Propuesta: que el tutor o la administración puedan "reiniciar la cuenta" (vuelve a invitada y recibe un enlace nuevo), con registro de quién lo hizo.
-2. **Segundo factor**: conviene tenerlo al menos en las cuentas de administración. La mejora prevista de "Entrar con Microsoft" lo daría gratis con la cuenta del centro.
+2. **Segundo factor**: HECHO (2026-12-08). Verificación en dos pasos opcional con TOTP (RFC 6238) para el personal; ver «Verificación en dos pasos» más abajo.
 3. **`/security-review`**: no se ha ejecutado en esta revisión para ahorrar uso; conviene lanzarlo sobre el PR antes de la entrega.
 4. **`@vercel/blob`** está fijado a 2.4.0: subirlo cuando sus dependencias corrijan la vulnerabilidad de `zod`.
+
+## Verificación en dos pasos (2026-12-08)
+
+Para el personal (profesorado, jefatura y administración), opcional y recomendada para la administración. Sin correo, así que no depende del SMTP.
+
+- **TOTP estándar** (RFC 6238: HMAC-SHA1, 6 dígitos, 30 s), implementado sobre `node:crypto` sin dependencias nuevas y probado con los vectores del RFC. Funciona con cualquier aplicación de autenticación.
+- **Secreto cifrado** con AES-256-GCM y una clave derivada del pepper (HKDF): una copia de la base de datos no permite generar códigos. Nunca sale por la API (`select: false` y fuera de `toJSON`).
+- **Sin reutilización**: se guarda el último paso aceptado y la actualización es condicional y atómica; el mismo código no entra dos veces ni con peticiones simultáneas.
+- **Límite propio**: 5 códigos fallidos cada 15 minutos por cuenta, además de los del login.
+- **Activar** pide la contraseña actual y confirmar un código; **desactivar** pide la contraseña y un código: una sesión robada no basta para quitarlo.
+- **Recuperación**: 8 códigos de un solo uso (40 bits), guardados como HMAC. Si se pierden el móvil y los códigos, la administración puede quitar el doble factor (`DELETE /users/{id}/2fa`).
+- **Sin enumeración**: con contraseña incorrecta la respuesta es la misma (`INVALID_CREDENTIALS`) tenga o no doble factor; `TWO_FACTOR_REQUIRED` solo aparece tras acertar la contraseña.
+
+**Revisión `/security-review` (2026-12-08)** del backend (#56) y del frontend (#42): sin hallazgos de severidad alta ni media. Corregido de paso: las rutas `/auth/2fa/*` comprobaban el cuerpo antes que la sesión (400 en vez de 401 sin sesión); ahora la sesión va primero, como en el resto de la API.
+
+Pendiente (endurecimiento, no vulnerabilidad): cerrar las demás sesiones al activar el doble factor, y hacerlo obligatorio para la administración cuando todas las cuentas lo tengan.
