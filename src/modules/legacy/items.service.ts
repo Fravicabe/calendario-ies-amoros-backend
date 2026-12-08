@@ -5,6 +5,7 @@ import { AppError } from '../../lib/errors.js';
 import { eq } from '../../lib/mongo.js';
 import { afterCursor, toPage, type Page } from '../../lib/pagination.js';
 import { Course } from '../courses/model.js';
+import { Enrollment } from '../enrollments/model.js';
 import { accentInsensitivePattern } from '../entries/service.js';
 import { Subject } from '../subjects/model.js';
 import { User } from '../users/model.js';
@@ -23,6 +24,7 @@ import type {
   CreateItemBody,
   LegacyItemResponse,
   ListItemsQuery,
+  RegisterItemBody,
   UpdateItemBody,
 } from './schemas.js';
 
@@ -102,6 +104,10 @@ export async function relatedCoursesByKey(
   return result;
 }
 
+/** Lo donó esta persona. Un objeto registrado sin donante no es de nadie. */
+export const isDonor = (item: Pick<LegacyItemDoc, 'donorId'>, userId: Types.ObjectId) =>
+  item.donorId?.equals(userId) === true;
+
 const canManageWith = (actor: Actor, related: readonly RelatedCourse[]) =>
   can(actor, { action: 'legacy:manage', relatedCourseIds: related.map((c) => c.id) });
 
@@ -109,7 +115,7 @@ const canManageWith = (actor: Actor, related: readonly RelatedCourse[]) =>
 function canSee(ctx: LegacyContext, item: LegacyItemDoc): boolean {
   return (
     item.status === 'available' ||
-    item.donorId.equals(ctx.userId) ||
+    isDonor(item, ctx.userId) ||
     can(ctx.actor, { action: 'legacy:seeNames' })
   );
 }
@@ -131,7 +137,9 @@ export async function toResponses(
   const related = await relatedCoursesByKey([...new Set(items.map((i) => i.subjectKey))], ctx.now);
   const staff = can(ctx.actor, { action: 'legacy:seeNames' });
   const names = staff
-    ? await namesOf(items.flatMap((i) => [i.donorId, ...i.history.map((h) => h.by)]))
+    ? await namesOf(
+        items.flatMap((i) => [...(i.donorId ? [i.donorId] : []), ...i.history.map((h) => h.by)]),
+      )
     : new Map<string, string>();
   const person = (id: Types.ObjectId) => ({
     id: id.toString(),
@@ -147,21 +155,20 @@ export async function toResponses(
       condition: item.condition,
       subjectName: item.subjectName,
       relatedCourses: courses,
-      promotion: {
-        courseName: item.promotion.courseName,
-        academicYear: item.promotion.academicYear,
-      },
+      promotion: item.promotion
+        ? { courseName: item.promotion.courseName, academicYear: item.promotion.academicYear }
+        : null,
       status: item.status,
       location: item.location ?? null,
       photoIds: item.photoIds.map(String),
-      mine: item.donorId.equals(ctx.userId),
+      mine: isDonor(item, ctx.userId),
       canManage: canManageWith(ctx.actor, courses),
       createdAt: (item as { createdAt?: Date }).createdAt?.toISOString() ?? ctx.now.toISOString(),
     };
     if (!staff) return base;
     return {
       ...base,
-      donor: person(item.donorId),
+      donor: item.donorId ? person(item.donorId) : null,
       estimatedValueCents: item.estimatedValueCents ?? null,
       history: item.history.map((h) => ({
         at: h.at.toISOString(),
@@ -245,6 +252,108 @@ export async function proposeItem(ctx: LegacyContext, body: CreateItemBody) {
   return response;
 }
 
+/**
+ * Quien gestiona registra un objeto que ya tiene en la mano (lo entregaron en persona):
+ * queda disponible al momento, con su ubicación. El donante es un alumno del curso o nadie.
+ */
+export async function registerItem(ctx: LegacyContext, body: RegisterItemBody) {
+  const [course, subject] = await Promise.all([
+    Course.findById(body.courseId, { name: 1, academicYear: 1 }).lean(),
+    Subject.findOne({ _id: eq(body.subjectId), courseIds: eq(body.courseId) }, { name: 1 }).lean(),
+  ]);
+  if (!course || !subject) {
+    throw new AppError(400, 'INVALID_SUBJECT', 'La asignatura no se imparte en ese curso');
+  }
+  const subjectKey = subjectKeyOf(subject.name);
+  const related = (await relatedCoursesByKey([subjectKey], ctx.now)).get(subjectKey) ?? [];
+  authorize(ctx.actor, {
+    action: 'legacy:manage',
+    relatedCourseIds: [...related.map((c) => c.id), course._id.toString()],
+  });
+  if (body.donorId !== null) {
+    const enrolled = await Enrollment.exists({
+      studentId: eq(body.donorId),
+      courseId: eq(body.courseId),
+    });
+    if (!enrolled) {
+      throw new AppError(400, 'INVALID_DONOR', 'El donante no está matriculado en ese curso');
+    }
+  }
+  const created = await LegacyItem.create({
+    name: body.name,
+    description: body.description,
+    kind: body.kind,
+    condition: body.condition,
+    subjectName: subject.name,
+    subjectKey,
+    ...(body.donorId === null
+      ? {}
+      : {
+          donorId: body.donorId,
+          promotion: { courseName: course.name, academicYear: course.academicYear },
+        }),
+    status: 'available',
+    location: body.location,
+    ...(body.estimatedValueCents === undefined
+      ? {}
+      : { estimatedValueCents: body.estimatedValueCents }),
+    noPeopleDeclared: body.noPeopleDeclared,
+    history: [historyEntry(ctx, 'registered')],
+  });
+  const [response] = await toResponses(ctx, [created.toObject<LegacyItemDoc>()]);
+  return response;
+}
+
+/** Cursos de este año (y del siguiente) en los que puedo registrar objetos. */
+export async function registerCourses(ctx: LegacyContext) {
+  const everywhere = can(ctx.actor, { action: 'legacy:manage', relatedCourseIds: [] });
+  const tutorOf = [...ctx.actor.tutorCourses];
+  if (!everywhere && tutorOf.length === 0) throw forbidden();
+  const courses = await Course.find(
+    {
+      academicYear: trusted({ $in: activeYears(ctx.now) }),
+      archived: trusted({ $ne: true }),
+      ...(everywhere ? {} : { _id: trusted({ $in: tutorOf }) }),
+    },
+    { name: 1, academicYear: 1 },
+  )
+    .sort({ academicYear: 1, name: 1 })
+    .lean();
+  const subjects = await Subject.find(
+    { courseIds: trusted({ $in: courses.map((c) => c._id) }) },
+    { name: 1, courseIds: 1 },
+  )
+    .sort({ name: 1 })
+    .lean();
+  return {
+    items: courses.map((course) => ({
+      id: course._id.toString(),
+      name: course.name,
+      academicYear: course.academicYear,
+      subjects: subjects
+        .filter((s) => s.courseIds.some((id) => id.equals(course._id)))
+        .map((s) => ({ id: s._id.toString(), name: s.name })),
+    })),
+  };
+}
+
+/** Alumnado de un curso, para elegir donante al registrar. */
+export async function registerStudents(ctx: LegacyContext, courseId: Types.ObjectId) {
+  authorize(ctx.actor, { action: 'legacy:manage', relatedCourseIds: [courseId.toString()] });
+  const enrollments = await Enrollment.find({ courseId }, { studentId: 1 }).limit(500).lean();
+  const users = await User.find(
+    {
+      _id: trusted({ $in: enrollments.map((e) => e.studentId) }),
+      role: 'student',
+      status: trusted({ $ne: 'disabled' }),
+    },
+    { name: 1 },
+  )
+    .sort({ name: 1 })
+    .lean();
+  return { items: users.map((u) => ({ id: u._id.toString(), name: u.name })) };
+}
+
 /** Catálogo. El alumnado solo ve lo disponible y lo que ha propuesto él. */
 export async function listItems(
   ctx: LegacyContext,
@@ -288,8 +397,8 @@ export async function updateItem(ctx: LegacyContext, id: Types.ObjectId, body: U
   const item = await loadItem(ctx, id);
   const manager = await canManageItem(ctx, item);
   if (!manager) {
-    const isDonor = item.donorId.equals(ctx.userId) && item.status === 'proposed';
-    if (!isDonor || Object.keys(body).some((key) => !DONOR_FIELDS.has(key))) throw forbidden();
+    const pendingDonor = isDonor(item, ctx.userId) && item.status === 'proposed';
+    if (!pendingDonor || Object.keys(body).some((key) => !DONOR_FIELDS.has(key))) throw forbidden();
   }
   // Campo a campo sobre el documento, como el resto de módulos: nada del cliente llega a
   // MongoDB como objeto de consulta o de actualización.
@@ -362,7 +471,7 @@ export async function rejectItem(ctx: LegacyContext, id: Types.ObjectId, reason:
 /** El donante anula su propuesta antes de que la aprueben. */
 export async function withdrawItem(ctx: LegacyContext, id: Types.ObjectId) {
   const item = await loadItem(ctx, id);
-  if (!item.donorId.equals(ctx.userId)) throw forbidden();
+  if (!isDonor(item, ctx.userId)) throw forbidden();
   const updated = await transition(ctx, item, 'proposed', 'withdrawn', 'withdrawn');
   await dropPhotos(updated);
   return (await toResponses(ctx, [{ ...updated, photoIds: [] }]))[0];
@@ -383,7 +492,7 @@ async function loadForPhotos(ctx: LegacyContext, id: Types.ObjectId): Promise<Le
   const item = await loadItem(ctx, id);
   if (item.status !== 'proposed' && item.status !== 'available') throw invalidStatus();
   if (await canManageItem(ctx, item)) return item;
-  if (item.donorId.equals(ctx.userId) && item.status === 'proposed') return item;
+  if (isDonor(item, ctx.userId) && item.status === 'proposed') return item;
   throw forbidden();
 }
 

@@ -12,14 +12,14 @@ Todas las colecciones usan `ObjectId` y `timestamps`. Los textos se recortan y t
 | `condition` | `new` \| `good` \| `used` \| `worn` | Estado de conservación. |
 | `subjectName` | string | Nombre de la asignatura al proponerlo. |
 | `subjectKey` | string | Nombre normalizado, para encontrar los cursos relacionados de cada año. Índice. |
-| `donorId` | ObjectId → User | Nunca sale hacia el alumnado (salvo el propio donante). |
-| `promotion` | `{ courseName, academicYear }` | Promoción donante. |
+| `donorId` | ObjectId → User? | Opcional: sin donante si quien gestiona lo registró así. Nunca sale hacia el alumnado (salvo el propio donante). |
+| `promotion` | `{ courseName, academicYear }?` | Promoción donante. No existe si se registró sin donante (no cuenta para el ranking). |
 | `status` | `proposed` \| `available` \| `lent` \| `given` \| `rejected` \| `retired` \| `withdrawn` | Índice con `subjectKey`. |
 | `location` | string 0-100 | Obligatoria al aprobar. |
 | `estimatedValueCents` | entero ≥ 0, opcional | Para el ahorro estimado. |
 | `photoIds` | ObjectId[] (máx. 3) | |
 | `noPeopleDeclared` | boolean | El alumno declara que en las fotos no salen personas. |
-| `history` | `{ at, by, action, note? }[]` | `action`: `proposed`, `edited`, `approved`, `rejected`, `withdrawn`, `lent`, `given`, `returned`, `retired`. |
+| `history` | `{ at, by, action, note? }[]` | `action`: `proposed`, `registered`, `edited`, `approved`, `rejected`, `withdrawn`, `lent`, `given`, `returned`, `retired`. |
 
 Transiciones permitidas:
 

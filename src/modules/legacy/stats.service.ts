@@ -99,7 +99,8 @@ export async function ranking() {
     _id: { courseName: string; academicYear: string };
     count: number;
   }>([
-    { $match: { status: { $in: [...DONATED_STATUSES] } } },
+    // Sin promoción (registrado sin donante) no cuenta para ninguna.
+    { $match: { status: { $in: [...DONATED_STATUSES] }, promotion: { $type: 'object' } } },
     {
       $group: {
         _id: { courseName: '$promotion.courseName', academicYear: '$promotion.academicYear' },

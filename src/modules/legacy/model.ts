@@ -15,6 +15,7 @@ export const LEGACY_STATUSES = [
 ] as const;
 export const LEGACY_ACTIONS = [
   'proposed',
+  'registered',
   'edited',
   'approved',
   'rejected',
@@ -56,8 +57,10 @@ const itemSchema = new Schema(
     condition: { type: String, enum: LEGACY_CONDITIONS, required: true },
     subjectName: { type: String, required: true, trim: true, maxlength: 100 },
     subjectKey: { type: String, required: true },
-    donorId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-    // Promoción donante, lo único que ve el alumnado de quién lo donó (RF-L02).
+    // Sin donante si quien gestiona lo registra sin saber de quién es (o lo da el centro).
+    donorId: { type: Schema.Types.ObjectId, ref: 'User' },
+    // Promoción donante, lo único que ve el alumnado de quién lo donó (RF-L02). Sin donante
+    // no hay promoción y el objeto no cuenta para el ranking.
     promotion: {
       type: new Schema(
         {
@@ -70,7 +73,6 @@ const itemSchema = new Schema(
         },
         { _id: false },
       ),
-      required: true,
     },
     status: { type: String, enum: LEGACY_STATUSES, required: true, default: 'proposed' },
     location: { type: String, trim: true, maxlength: 100 },

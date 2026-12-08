@@ -10,6 +10,9 @@ Leyenda: **AL** alumno, **G** gestión de Legado (administración, jefatura, res
 | --- | --- | --- | --- |
 | GET | `/legacy/items` | Todos | Catálogo. Filtros `status`, `courseId`, `subject`, `q`, `mine`. El alumnado solo ve los disponibles y los suyos, sin nombres; P ve todo con nombres. |
 | POST | `/legacy/items` | AL | Propone un objeto (`name`, `description`, `kind`, `condition`, `subjectId` de uno de sus cursos, `courseId`, `noPeopleDeclared: true`). Queda `proposed`. Máximo 5 propuestas pendientes. |
+| POST | `/legacy/items/register` | G | Registra un objeto entregado en persona: los campos de proponer más `location`, `estimatedValueCents?` y `donorId` (alumno del curso o `null`). Queda `available`. Sin donante, `promotion` es `null` y no cuenta para el ranking. Errores `INVALID_SUBJECT`, `INVALID_DONOR`. |
+| GET | `/legacy/register/courses` | G | Cursos activos (con sus asignaturas) en los que puedo registrar: todos para A, J y responsables; la tutoría, los suyos. |
+| GET | `/legacy/register/courses/{id}/students` | G del curso | Alumnado del curso (`id`, `name`), para elegir donante. |
 | GET | `/legacy/items/{id}` | Todos* | Detalle. *Un objeto no aprobado solo lo ven su donante y P. |
 | PATCH | `/legacy/items/{id}` | G, Donante | Corrige datos. El donante solo mientras está `proposed`; `location` y `estimatedValueCents` solo G. |
 | PUT | `/legacy/items/{id}/photos` | G, Donante | Sube una foto (cuerpo binario JPEG, PNG o WebP, máx. 1 MB). Se borran sus metadatos. Máximo 3. |

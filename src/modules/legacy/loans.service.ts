@@ -9,6 +9,7 @@ import { User } from '../users/model.js';
 import {
   historyEntry,
   invalidStatus,
+  isDonor,
   itemNotFound,
   loadItem,
   loadManaged,
@@ -96,7 +97,7 @@ export async function requestItem(ctx: LegacyContext, itemId: Types.ObjectId, re
   authorize(ctx.actor, { action: 'legacy:request' });
   const item = await loadItem(ctx, itemId);
   if (item.status !== 'available') throw invalidStatus();
-  if (item.donorId.equals(ctx.userId)) {
+  if (isDonor(item, ctx.userId)) {
     throw conflict('OWN_ITEM', 'No puedes pedir un objeto que has donado tú');
   }
   const standing = await standingOf(ctx.userId, ctx.now);

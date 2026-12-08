@@ -45,6 +45,45 @@ export const createItemBody = z
   .strict()
   .openapi('CreateLegacyItemRequest');
 
+export const registerItemBody = z
+  .object({
+    name,
+    description: description.default(''),
+    kind,
+    condition,
+    subjectId: objectIdSchema,
+    courseId: objectIdSchema.openapi({
+      description: 'Curso en el que se imparte la asignatura (y del donante, si lo hay).',
+    }),
+    donorId: objectIdSchema.nullable().default(null).openapi({
+      description:
+        'Alumno del curso que lo ha donado. `null` si no se sabe o lo da el centro: entonces no hay promoción ni cuenta para el ranking.',
+    }),
+    location,
+    estimatedValueCents: estimatedValueCents.optional(),
+    noPeopleDeclared: z.literal(true).openapi({
+      description: 'Quien lo registra declara que en las fotos no salen personas.',
+    }),
+  })
+  .strict()
+  .openapi('RegisterLegacyItemRequest', {
+    description: 'Quien gestiona registra un objeto que ya tiene: queda disponible al momento.',
+  });
+
+const option = z.object({ id: z.string(), name: z.string() });
+
+export const registerCoursesResponse = z
+  .object({
+    items: z.array(option.extend({ academicYear: z.string(), subjects: z.array(option) })),
+  })
+  .openapi('LegacyRegisterCourses', {
+    description: 'Cursos (y sus asignaturas) en los que puedo registrar objetos.',
+  });
+
+export const courseStudentsResponse = z
+  .object({ items: z.array(option) })
+  .openapi('LegacyCourseStudents', { description: 'Alumnado del curso, para elegir donante.' });
+
 export const updateItemBody = z
   .object({
     name,
@@ -101,7 +140,10 @@ export const legacyItemResponse = z
     relatedCourses: z
       .array(z.object({ id: z.string(), name: z.string() }))
       .openapi({ description: 'Cursos de este año con una asignatura del mismo nombre.' }),
-    promotion: z.object({ courseName: z.string(), academicYear: z.string() }),
+    promotion: z
+      .object({ courseName: z.string(), academicYear: z.string() })
+      .nullable()
+      .openapi({ description: '`null` si lo registró quien gestiona sin donante.' }),
     status: z.enum(LEGACY_STATUSES),
     location: z.string().nullable(),
     photoIds: z.array(z.string()).max(MAX_PHOTOS),
@@ -109,7 +151,7 @@ export const legacyItemResponse = z
     canManage: z.boolean().openapi({ description: 'Puedo aprobarlo, entregarlo, recogerlo...' }),
     createdAt: z.string(),
     // Solo para el profesorado y la administración (RF-L02).
-    donor: person.optional(),
+    donor: person.nullable().optional(),
     estimatedValueCents: z.number().int().nullable().optional(),
     history: z
       .array(
@@ -135,6 +177,7 @@ export const photoParams = z.object({
 });
 
 export type CreateItemBody = z.infer<typeof createItemBody>;
+export type RegisterItemBody = z.infer<typeof registerItemBody>;
 export type UpdateItemBody = z.infer<typeof updateItemBody>;
 export type ApproveItemBody = z.infer<typeof approveItemBody>;
 export type ListItemsQuery = z.infer<typeof listItemsQuery>;

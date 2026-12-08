@@ -188,7 +188,7 @@ describe('L2 · recibir y aprobar', () => {
     expect(item.history?.map((h) => h.action)).toEqual(['proposed', 'approved']);
 
     const seen = items(await w.otroAlumno.get('/legacy/items'));
-    expect(seen.map((i) => [i.name, i.promotion.courseName, i.location])).toEqual([
+    expect(seen.map((i) => [i.name, i.promotion?.courseName, i.location])).toEqual([
       ['Libro de IPE II', '2º DAW', 'Biblioteca'],
     ]);
     expect(seen[0]).not.toHaveProperty('donor');
