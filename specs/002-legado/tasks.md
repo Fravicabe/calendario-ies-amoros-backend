@@ -30,5 +30,5 @@ description: "Tareas del backend para la especificación 002"
 
 - [ ] L012 🆂 `GET /legacy/summary` por curso (cursos relacionados del año actual).
 - [ ] L013 🆂 `GET /legacy/stats` y `GET /legacy/ranking` (solo las 3 primeras, nunca promociones sin donaciones).
-- [ ] L014 🆂 `GET /legacy/me` incluye el aviso de devoluciones pendientes desde el 1 de junio o si hay vencidos (RF-L05).
+- [ ] L014 🆂 `GET /legacy/me` incluye el aviso de devoluciones pendientes 30 días antes de la devolución o si hay vencidos (RF-L05).
 - [ ] L015 🆂 Documentación: README, `contracts/api.md` al día y revisión de seguridad.

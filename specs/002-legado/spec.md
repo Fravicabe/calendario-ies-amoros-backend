@@ -46,7 +46,7 @@ El usuario decide implementar Legado completo ya. La biblioteca del centro hace 
 - **Lista de espera**: primero quien no tiene ningún préstamo activo y, dentro de cada grupo, por orden de petición. Quien gestiona puede saltarse el orden indicando el motivo, que queda en el historial.
 - **Devolución prevista**: el 30 de junio del curso académico, editable al entregar.
 - **Retrasos**: con un préstamo vencido, el alumno no puede hacer peticiones nuevas.
-- **RF-L05 sin correo**: el aviso de devoluciones pendientes aparece dentro de la aplicación desde el 1 de junio, y siempre que haya un préstamo vencido.
+- **RF-L05 sin correo**: el aviso de devoluciones pendientes aparece dentro de la aplicación 30 días antes de la fecha de devolución, y siempre que haya un préstamo vencido.
 - **Ahorro estimado (RF-L04)**: quien aprueba puede poner un valor aproximado en euros. El panel suma ese valor cada vez que el objeto se entrega a alguien.
 - **Ranking (RF-L06)**: las 3 primeras promociones con al menos un objeto aprobado. Es visible para todo el mundo.
 
