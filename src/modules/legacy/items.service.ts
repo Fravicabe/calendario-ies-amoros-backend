@@ -290,20 +290,20 @@ export async function updateItem(ctx: LegacyContext, id: Types.ObjectId, body: U
     const isDonor = item.donorId.equals(ctx.userId) && item.status === 'proposed';
     if (!isDonor || Object.keys(body).some((key) => !DONOR_FIELDS.has(key))) throw forbidden();
   }
-  const { estimatedValueCents, ...rest } = body;
-  const set: Record<string, unknown> = { ...rest };
-  if (estimatedValueCents !== undefined && estimatedValueCents !== null) {
-    set.estimatedValueCents = estimatedValueCents;
+  // Campo a campo sobre el documento, como el resto de módulos: nada del cliente llega a
+  // MongoDB como objeto de consulta o de actualización.
+  const doc = await LegacyItem.findById(item._id).orFail(itemNotFound);
+  if (body.name !== undefined) doc.name = body.name;
+  if (body.description !== undefined) doc.description = body.description;
+  if (body.kind !== undefined) doc.kind = body.kind;
+  if (body.condition !== undefined) doc.condition = body.condition;
+  if (body.location !== undefined) doc.location = body.location;
+  if (body.estimatedValueCents !== undefined) {
+    doc.estimatedValueCents = body.estimatedValueCents;
   }
-  const update: Record<string, unknown> = { $push: { history: historyEntry(ctx, 'edited') } };
-  if (Object.keys(set).length > 0) update.$set = set;
-  if (estimatedValueCents === null) update.$unset = { estimatedValueCents: 1 };
-  const updated = await LegacyItem.findOneAndUpdate({ _id: item._id }, update, {
-    returnDocument: 'after',
-    runValidators: true,
-  }).lean<LegacyItemDoc>();
-  if (!updated) throw itemNotFound();
-  return (await toResponses(ctx, [updated]))[0];
+  doc.history.push(historyEntry(ctx, 'edited'));
+  await doc.save();
+  return (await toResponses(ctx, [doc.toObject<LegacyItemDoc>()]))[0];
 }
 
 /**
@@ -386,7 +386,8 @@ async function loadForPhotos(ctx: LegacyContext, id: Types.ObjectId): Promise<Le
 }
 
 export async function addPhoto(ctx: LegacyContext, id: Types.ObjectId, body: unknown) {
-  if (!Buffer.isBuffer(body)) {
+  // Solo un binario: ni texto, ni listas, ni el objeto que deja el lector de JSON.
+  if (typeof body === 'string' || Array.isArray(body) || !Buffer.isBuffer(body)) {
     throw new AppError(400, 'INVALID_IMAGE', 'La foto debe ser JPEG, PNG o WebP');
   }
   const item = await loadForPhotos(ctx, id);
