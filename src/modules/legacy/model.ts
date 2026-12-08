@@ -111,3 +111,68 @@ const photoSchema = new Schema(
 photoSchema.index({ itemId: 1 });
 
 export const LegacyPhoto = model('LegacyPhoto', photoSchema);
+
+export const REQUEST_STATUSES = ['pending', 'fulfilled', 'cancelled', 'closed'] as const;
+export type RequestStatus = (typeof REQUEST_STATUSES)[number];
+
+/**
+ * Petición de un objeto (L3). `closed`: el objeto dejó de estar disponible (se donó a otra
+ * persona o se retiró) antes de que le tocara.
+ */
+const requestSchema = new Schema(
+  {
+    itemId: { type: Schema.Types.ObjectId, ref: 'LegacyItem', required: true },
+    studentId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    reason: { type: String, required: true, trim: true, minlength: 1, maxlength: 300 },
+    status: { type: String, enum: REQUEST_STATUSES, required: true, default: 'pending' },
+    resolvedAt: { type: Date },
+  },
+  { timestamps: true, toJSON: { versionKey: false } },
+);
+
+// Una sola petición pendiente por alumno y objeto.
+requestSchema.index(
+  { itemId: 1, studentId: 1 },
+  { unique: true, partialFilterExpression: { status: 'pending' } },
+);
+requestSchema.index({ studentId: 1, status: 1 });
+
+export const LegacyRequest = model('LegacyRequest', requestSchema);
+
+export const RETURN_CONDITIONS = ['ok', 'damaged'] as const;
+
+/**
+ * Entrega de un objeto (L4). Una donación definitiva también deja registro de quién la
+ * recibió, pero no tiene fecha de devolución. `dueDate` es un día (`AAAA-MM-DD`, hora de
+ * Madrid): el préstamo vence al acabar ese día.
+ */
+const loanSchema = new Schema(
+  {
+    itemId: { type: Schema.Types.ObjectId, ref: 'LegacyItem', required: true },
+    studentId: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    kind: { type: String, enum: LEGACY_KINDS, required: true },
+    handedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+    handedAt: { type: Date, required: true },
+    dueDate: { type: String, match: /^\d{4}-\d{2}-\d{2}$/ },
+    skipReason: { type: String, trim: true, maxlength: 300 },
+    returnedAt: { type: Date },
+    receivedBy: { type: Schema.Types.ObjectId, ref: 'User' },
+    returnCondition: { type: String, enum: RETURN_CONDITIONS },
+    note: { type: String, trim: true, maxlength: 300 },
+  },
+  { timestamps: true, toJSON: { versionKey: false } },
+);
+
+loanSchema.index({ studentId: 1, returnedAt: 1 });
+loanSchema.index({ itemId: 1, returnedAt: 1 });
+
+export type LegacyLoanDoc = InferSchemaType<typeof loanSchema> & { _id: Types.ObjectId };
+export const LegacyLoan = model('LegacyLoan', loanSchema);
+
+/** Cierra las peticiones pendientes de un objeto que ya no estará disponible. */
+export async function closePendingRequests(itemId: Types.ObjectId, now: Date): Promise<void> {
+  await LegacyRequest.updateMany(
+    { itemId, status: 'pending' },
+    { $set: { status: 'closed', resolvedAt: now } },
+  );
+}

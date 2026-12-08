@@ -7,6 +7,8 @@ import {
   LEGACY_KINDS,
   LEGACY_STATUSES,
   MAX_PHOTOS,
+  REQUEST_STATUSES,
+  RETURN_CONDITIONS,
 } from './model.js';
 
 const name = z.string().trim().min(1).max(100);
@@ -137,3 +139,101 @@ export type UpdateItemBody = z.infer<typeof updateItemBody>;
 export type ApproveItemBody = z.infer<typeof approveItemBody>;
 export type ListItemsQuery = z.infer<typeof listItemsQuery>;
 export type LegacyItemResponse = z.infer<typeof legacyItemResponse>;
+
+// --- Peticiones, entregas y devoluciones (L3, L4) ---
+
+export const requestItemBody = z
+  .object({ reason: reason.openapi({ example: 'No tengo el libro y empiezo 2º DAW' }) })
+  .strict()
+  .openapi('RequestLegacyItemRequest');
+
+const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+
+export const handoverBody = z
+  .object({
+    requestId: objectIdSchema,
+    dueDate: isoDate.optional().openapi({
+      description: 'Solo préstamos. Por defecto, el 30 de junio del curso académico.',
+    }),
+    skipReason: reason.optional().openapi({
+      description: 'Obligatorio si la petición no es la primera de la cola.',
+    }),
+  })
+  .strict()
+  .openapi('HandoverLegacyItemRequest');
+
+export const returnLoanBody = z
+  .object({
+    condition: z.enum(RETURN_CONDITIONS).openapi({
+      description: '`ok`: vuelve al catálogo. `damaged`: se retira.',
+    }),
+    note: reason.optional(),
+  })
+  .strict()
+  .openapi('ReturnLegacyLoanRequest');
+
+export const listLoansQuery = z
+  .object({ status: z.enum(['active', 'overdue']).default('active') })
+  .strict();
+
+export const legacyRequestResponse = z
+  .object({
+    id: z.string(),
+    item: z.object({ id: z.string(), name: z.string(), kind }),
+    status: z.enum(REQUEST_STATUSES),
+    reason: z.string(),
+    createdAt: z.string(),
+    position: z
+      .number()
+      .int()
+      .nullable()
+      .openapi({ description: 'Puesto en la cola (1 = la siguiente). Solo si está pendiente.' }),
+    activeLoans: z.number().int().optional().openapi({
+      description: 'Préstamos activos de quien pide (solo para quien gestiona).',
+    }),
+    student: person.optional(),
+  })
+  .openapi('LegacyRequest');
+
+export const legacyLoanResponse = z
+  .object({
+    id: z.string(),
+    item: z.object({ id: z.string(), name: z.string(), kind }),
+    kind,
+    handedAt: z.string(),
+    dueDate: z.string().nullable(),
+    overdue: z.boolean(),
+    returnedAt: z.string().nullable(),
+    returnCondition: z.enum(RETURN_CONDITIONS).nullable(),
+    note: z.string().nullable(),
+    student: person.optional(),
+    handedBy: person.optional(),
+  })
+  .openapi('LegacyLoan');
+
+export const legacyMeResponse = z
+  .object({
+    items: z.array(legacyItemResponse).openapi({ description: 'Lo que he propuesto.' }),
+    requests: z.array(legacyRequestResponse).openapi({ description: 'Mis peticiones pendientes.' }),
+    loans: z.array(legacyLoanResponse).openapi({ description: 'Lo que he recibido.' }),
+    activeLoans: z.number().int(),
+    maxActiveLoans: z.number().int(),
+    pendingRequests: z.number().int(),
+    maxPendingRequests: z.number().int(),
+    overdue: z.boolean().openapi({ description: 'Tengo un préstamo vencido: no puedo pedir.' }),
+  })
+  .openapi('LegacyMe');
+
+export const legacyStudentHistory = z
+  .object({
+    student: person,
+    items: z.array(legacyItemResponse),
+    requests: z.array(legacyRequestResponse),
+    loans: z.array(legacyLoanResponse),
+  })
+  .openapi('LegacyStudentHistory');
+
+export type HandoverBody = z.infer<typeof handoverBody>;
+export type ReturnLoanBody = z.infer<typeof returnLoanBody>;
+export type LegacyRequestResponse = z.infer<typeof legacyRequestResponse>;
+export type LegacyLoanResponse = z.infer<typeof legacyLoanResponse>;
