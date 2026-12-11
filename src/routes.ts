@@ -1,4 +1,5 @@
 import express, { type Router } from 'express';
+import type { ClockDeps } from './lib/academic-year-guard.js';
 import { RATE_LIMITS } from './lib/rate-limit.js';
 import { createRequestLimiter } from './lib/request-limit.js';
 import type { AccountDeps } from './modules/auth/account.service.js';
@@ -9,7 +10,7 @@ import { createCronRouter, type CronDeps } from './modules/cron/routes.js';
 import { createSetupRouter, type SetupDeps } from './modules/setup/routes.js';
 import { createCoursesRouter } from './modules/courses/routes.js';
 import { createEnrollmentsRouter } from './modules/enrollments/routes.js';
-import { createEntriesRouter, type EntriesDeps } from './modules/entries/routes.js';
+import { createEntriesRouter } from './modules/entries/routes.js';
 import { createIcalRouter, type IcalDeps } from './modules/ical/routes.js';
 import { createLegacyRouter } from './modules/legacy/routes.js';
 import { createWorkloadRouter } from './modules/workload/routes.js';
@@ -25,7 +26,7 @@ export interface ApiDeps
     AccountDeps,
     InvitationDeps,
     IcalDeps,
-    EntriesDeps,
+    ClockDeps,
     Pick<CronDeps, 'cronSecret' | 'backupStore'>,
     Pick<SetupDeps, 'setupSecret'> {
   /** Origen del frontend: protección CSRF y enlaces de invitación. */
@@ -46,13 +47,13 @@ export function createApiRouter(deps: ApiDeps): Router {
   router.use(csrfProtection(deps.appOrigin));
   router.use(createAuthRouter(deps));
   router.use(createSetupRouter(deps));
-  router.use(createCoursesRouter());
-  router.use(createSubjectsRouter());
+  router.use(createCoursesRouter(deps));
+  router.use(createSubjectsRouter(deps));
   router.use(createTeachersRouter(deps));
   router.use(createAdminsRouter(deps));
   router.use(createSettingsRouter());
   router.use(createEnrollmentsRouter(deps));
-  router.use(createSchoolCalendarRouter());
+  router.use(createSchoolCalendarRouter(deps));
   router.use(createEntriesRouter(deps));
   router.use(createWorkloadRouter());
   router.use(createStatsRouter(deps));

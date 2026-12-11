@@ -70,3 +70,12 @@ export function nearbyYearsBounds(now: Date): { first: string; last: string } {
     last: academicYearBounds(`${String(start + 1)}-${String(start + 2)}`).last,
   };
 }
+
+/**
+ * ¿Se puede crear algo en ese curso académico? Solo en el anterior, el actual y el
+ * siguiente: así un curso del año 3026 no abre la puerta a entradas en 3026.
+ */
+export function nearbyAcademicYears(now: Date): string[] {
+  const start = Number(nearbyYearsBounds(now).first.slice(0, 4));
+  return [0, 1, 2].map((i) => `${String(start + i)}-${String(start + i + 1)}`);
+}

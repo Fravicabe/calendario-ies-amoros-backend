@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { isoWeek, madridDate, mondayOf, nearbyYearsBounds } from '../../src/lib/dates.js';
+import {
+  isoWeek,
+  madridDate,
+  mondayOf,
+  nearbyAcademicYears,
+  nearbyYearsBounds,
+} from '../../src/lib/dates.js';
 import { lectiveDayChecker, nonLectiveWarning } from '../../src/modules/workload/service.js';
 
 describe('semanas ISO', () => {
@@ -81,5 +87,12 @@ describe('fechas cercanas (notas personales)', () => {
       first: '2024-09-01',
       last: '2027-08-31',
     });
+  });
+  it('los cursos académicos en los que se puede crear algo', () => {
+    expect(nearbyAcademicYears(new Date('2026-11-16T09:00:00Z'))).toEqual([
+      '2025-2026',
+      '2026-2027',
+      '2027-2028',
+    ]);
   });
 });

@@ -1,5 +1,6 @@
 import express, { type Router } from 'express';
 import { getActor } from '../../authz/index.js';
+import { systemClock, type ClockDeps } from '../../lib/academic-year-guard.js';
 import { parseIdParam } from '../../lib/ids.js';
 import { parseBody, parseQuery } from '../../lib/validation.js';
 import {
@@ -20,12 +21,7 @@ import {
   updateEntry,
 } from './service.js';
 
-export interface EntriesDeps {
-  /** Reloj para las fechas permitidas en notas personales (los tests lo fijan). */
-  clock?: () => Date;
-}
-
-export function createEntriesRouter({ clock = () => new Date() }: EntriesDeps = {}): Router {
+export function createEntriesRouter({ clock = systemClock }: ClockDeps = {}): Router {
   const router = express.Router();
 
   router.get('/calendar', async (req, res) => {

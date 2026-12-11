@@ -38,7 +38,8 @@ export function registerSchoolCalendarPaths(registry: OpenAPIRegistry): void {
     path: '/school-calendar/{academicYear}',
     tags,
     summary: 'Sustituye el calendario escolar (administración)',
-    description: 'Se puede deshacer. Fechas fuera del año académico: `OUT_OF_ACADEMIC_YEAR`.',
+    description:
+      'Se puede deshacer. Fechas fuera del año académico: `OUT_OF_ACADEMIC_YEAR`. Solo el curso académico anterior, el actual o el siguiente (`OUT_OF_RANGE`).',
     security: SESSION_AND_CSRF,
     request: { params: academicYearParams, ...jsonBody(replaceSchoolCalendarBody) },
     responses: {
@@ -52,7 +53,8 @@ export function registerSchoolCalendarPaths(registry: OpenAPIRegistry): void {
     path: '/school-calendar/{academicYear}/import',
     tags,
     summary: 'Recarga las fechas oficiales sin tocar las manuales (administración)',
-    description: 'Se puede deshacer. Sin datos precargados: `OFFICIAL_CALENDAR_NOT_FOUND`.',
+    description:
+      'Se puede deshacer. Sin datos precargados: `OFFICIAL_CALENDAR_NOT_FOUND`. Solo el curso académico anterior, el actual o el siguiente (`OUT_OF_RANGE`).',
     security: SESSION_AND_CSRF,
     request: { params: academicYearParams },
     responses: {

@@ -130,10 +130,10 @@ describe('PUT /school-calendar/:academicYear', () => {
 
   it('crear un calendario sin datos oficiales y deshacerlo lo elimina → 204', async () => {
     const admin = await asAdmin();
-    const year = '2030-2031';
+    const year = '2027-2028';
     const res = await admin.put(`/school-calendar/${year}`, {
-      startDate: '2030-09-09',
-      endDate: '2031-06-20',
+      startDate: '2027-09-09',
+      endDate: '2028-06-20',
       nonLectiveDays: [],
     });
     expect(res.status).toBe(200);
@@ -201,9 +201,23 @@ describe('POST /school-calendar/:academicYear/import', () => {
 
   it('curso sin datos oficiales → 404 OFFICIAL_CALENDAR_NOT_FOUND', async () => {
     const admin = await asAdmin();
-    const res = await admin.post('/school-calendar/2030-2031/import');
+    const res = await admin.post('/school-calendar/2027-2028/import');
     expect(res.status).toBe(404);
     expect(errorOf(res).code).toBe('OFFICIAL_CALENDAR_NOT_FOUND');
+  });
+
+  it('un curso académico lejano (p. ej. 3026-3027) → 400 OUT_OF_RANGE', async () => {
+    const admin = await asAdmin();
+    for (const year of ['2024-2025', '2030-2031', '3026-3027']) {
+      const imported = await admin.post(`/school-calendar/${year}/import`);
+      expect([imported.status, errorOf(imported).code], year).toEqual([400, 'OUT_OF_RANGE']);
+    }
+    const put = await admin.put('/school-calendar/3026-3027', {
+      startDate: '3026-09-09',
+      endDate: '3027-06-20',
+      nonLectiveDays: [],
+    });
+    expect(errorOf(put).code).toBe('OUT_OF_RANGE');
   });
 });
 

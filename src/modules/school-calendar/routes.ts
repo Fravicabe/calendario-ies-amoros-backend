@@ -1,3 +1,8 @@
+import {
+  assertNearbyAcademicYear,
+  systemClock,
+  type ClockDeps,
+} from '../../lib/academic-year-guard.js';
 import express, { type Router } from 'express';
 import { authorize, can, getActor } from '../../authz/index.js';
 import { academicYearOf } from '../../lib/dates.js';
@@ -19,7 +24,7 @@ import {
   undoSchoolCalendar,
 } from './service.js';
 
-export function createSchoolCalendarRouter(): Router {
+export function createSchoolCalendarRouter({ clock = systemClock }: ClockDeps = {}): Router {
   const router = express.Router();
 
   router.get('/school-calendar', async (req, res) => {
@@ -31,6 +36,7 @@ export function createSchoolCalendarRouter(): Router {
   router.put('/school-calendar/:academicYear', async (req, res) => {
     authorize(await getActor(req), { action: 'schoolCalendar:update' });
     const { academicYear } = parseBody(academicYearParams, req.params);
+    assertNearbyAcademicYear(academicYear, clock());
     const body = parseBody(replaceSchoolCalendarBody, req.body);
     res.json(await replaceSchoolCalendar(academicYear, body, getAuth(req).user.id));
   });
@@ -38,6 +44,7 @@ export function createSchoolCalendarRouter(): Router {
   router.post('/school-calendar/:academicYear/import', async (req, res) => {
     authorize(await getActor(req), { action: 'schoolCalendar:update' });
     const { academicYear } = parseBody(academicYearParams, req.params);
+    assertNearbyAcademicYear(academicYear, clock());
     res.json(await importOfficialCalendar(academicYear, getAuth(req).user.id));
   });
 
