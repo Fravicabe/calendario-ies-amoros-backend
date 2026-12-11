@@ -7,8 +7,14 @@ import { createRequestLimiter } from '../../lib/request-limit.js';
 import { parseBody, parseQuery } from '../../lib/validation.js';
 import type { InvitationDeps } from '../auth/invitation.service.js';
 import { getAuth } from '../auth/middleware.js';
-import { admitStudentsBody, resendInvitationBody } from './schemas.js';
-import { admitStudents, listCourseStudents, removeStudent, resendInvitation } from './service.js';
+import { admitStudentsBody, renameStudentBody, resendInvitationBody } from './schemas.js';
+import {
+  admitStudents,
+  listCourseStudents,
+  removeStudent,
+  renameStudent,
+  resendInvitation,
+} from './service.js';
 
 export function createEnrollmentsRouter(deps: InvitationDeps): Router {
   const router = express.Router();
@@ -31,6 +37,14 @@ export function createEnrollmentsRouter(deps: InvitationDeps): Router {
     authorize(await getActor(req), { action: 'student:admit', courseId: courseId.toString() });
     const body = parseBody(admitStudentsBody, req.body);
     res.json(await admitStudents(courseId, body, getAuth(req).user.id, deps));
+  });
+
+  router.patch('/courses/:id/students/:studentId', limiter, async (req, res) => {
+    const courseId = parseIdParam(req.params.id, 'COURSE_NOT_FOUND');
+    authorize(await getActor(req), { action: 'student:admit', courseId: courseId.toString() });
+    const { name } = parseBody(renameStudentBody, req.body);
+    const studentId = parseIdParam(req.params.studentId, 'STUDENT_NOT_FOUND');
+    res.json(await renameStudent(courseId, studentId, name));
   });
 
   router.delete('/courses/:id/students/:studentId', limiter, async (req, res) => {

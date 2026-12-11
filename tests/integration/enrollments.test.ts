@@ -266,6 +266,36 @@ describe('GET y DELETE /courses/:id/students', () => {
   });
 });
 
+describe('PATCH /courses/:id/students/:studentId', () => {
+  it('el profesorado del curso pone el nombre real; se ve en la lista', async () => {
+    const { client, path, course } = await setup();
+    const student = await newUser('student', 'Agarcia');
+    await enroll(student._id, course._id);
+    const res = await client.patch(`${path}/${student._id.toString()}`, {
+      name: '  Ana García López ',
+    });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ id: student._id.toString(), name: 'Ana García López' });
+    const list = (await client.get(path)).body as { items: { name: string }[] };
+    expect(list.items.map((s) => s.name)).toEqual(['Ana García López']);
+  });
+
+  it('nombre vacío no vale; fuera del curso o de otro profesor, 404', async () => {
+    const { client, path, course } = await setup();
+    const student = await newUser('student', 'Agarcia');
+    await enroll(student._id, course._id);
+    const other = await newUser('student', 'Otro');
+    const target = `${path}/${student._id.toString()}`;
+    expect((await client.patch(target, { name: '   ' })).status).toBe(400);
+    expect((await client.patch(`${path}/${other._id.toString()}`, { name: 'X' })).status).toBe(404);
+    const outsider = await clientFor(app, await newUser('teacher'));
+    expect((await outsider.patch(target, { name: 'Otro nombre' })).status).toBe(404);
+    const alumno = await clientFor(app, student);
+    expect((await alumno.patch(target, { name: 'Me lo cambio' })).status).not.toBe(200);
+    expect((await User.findById(student._id).lean())?.name).toBe('Agarcia');
+  });
+});
+
 describe('POST /invitations/:id/resend', () => {
   async function invitedStudent() {
     const ctx = await setup();

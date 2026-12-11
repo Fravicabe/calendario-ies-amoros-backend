@@ -242,6 +242,35 @@ export async function listCourseStudents(
 }
 
 /**
+ * Cambia el nombre de un alumno del curso (el provisional sale del correo). Lo hace quien
+ * puede admitir alumnado en ese curso; el nombre es de la cuenta, así que se ve en todos sus
+ * cursos.
+ */
+export async function renameStudent(
+  courseId: Types.ObjectId,
+  studentId: Types.ObjectId,
+  name: string,
+): Promise<CourseStudent> {
+  const enrollment = await Enrollment.findOne({ courseId, studentId }).lean();
+  if (!enrollment) throw new AppError(404, 'STUDENT_NOT_FOUND', 'El alumno no está en este curso');
+  // Sin save(): el documento llega sin `passwordHash` (select: false) y la validación de
+  // cuentas activas lo daría por vacío. Se actualiza solo el nombre, con sus reglas.
+  const user = await User.findOneAndUpdate(
+    { _id: studentId, role: 'student' },
+    { $set: { name } },
+    { returnDocument: 'after', runValidators: true },
+  ).lean();
+  if (!user) throw new AppError(404, 'STUDENT_NOT_FOUND', 'El alumno no está en este curso');
+  return {
+    id: user._id.toString(),
+    name: user.name,
+    email: user.email,
+    status: user.status,
+    subjectIds: enrollment.subjectIds.map((id) => id.toString()),
+  };
+}
+
+/**
  * Retira a un alumno del curso. Pierde el acceso en su siguiente petición, porque los
  * permisos se calculan en cada una. Si era delegado o subdelegado, deja de serlo.
  */

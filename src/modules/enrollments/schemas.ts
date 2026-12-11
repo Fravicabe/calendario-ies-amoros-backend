@@ -84,6 +84,14 @@ export const courseStudent = z
 
 export const courseStudentPage = pageSchema(courseStudent).openapi('CourseStudentPage');
 
+export const renameStudentBody = z
+  .strictObject({
+    name: z.string().trim().min(1).max(100).openapi({ example: 'Ana García López' }),
+  })
+  .openapi('RenameStudentRequest', {
+    description: 'Nombre real del alumno: el que sale del correo suele ser una abreviatura.',
+  });
+
 export const resendInvitationBody = z
   .strictObject({
     deliver: z.enum(['email', 'link']).default('email').openapi({
@@ -96,4 +104,5 @@ export type AdmitStudentsInput = z.infer<typeof admitStudentsBody>;
 export type AdmissionResult = z.infer<typeof admissionResult>;
 export type AdmissionResponse = z.infer<typeof admissionResponse>;
 export type CourseStudent = z.infer<typeof courseStudent>;
+export type RenameStudentInput = z.infer<typeof renameStudentBody>;
 export type InvitationInfo = z.infer<typeof invitationInfo>;
