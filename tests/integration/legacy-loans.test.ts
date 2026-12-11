@@ -273,6 +273,10 @@ describe('L4 · entregar y recoger', () => {
     expect([wrong.status, errorOf(wrong).code]).toEqual([404, 'REQUEST_NOT_FOUND']);
     const past = await handOver(id, request.id, { dueDate: '2000-01-01' });
     expect(errorOf(past).code).toBe('INVALID_DUE_DATE');
+    const far = await handOver(id, request.id, { dueDate: '4026-06-30' });
+    expect([far.status, errorOf(far).code]).toEqual([400, 'INVALID_DUE_DATE']);
+    const impossible = await handOver(id, request.id, { dueDate: '2026-13-45' });
+    expect(impossible.status).toBe(400);
     const loan = (await handOver(id, request.id)).body as LegacyLoanResponse;
     expect(
       (await w.profe.post(`/legacy/loans/${loan.id}/return`, { condition: 'ok' })).status,

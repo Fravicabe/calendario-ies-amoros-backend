@@ -18,6 +18,8 @@ export const ORIGIN = 'https://calendario.example.test';
 export const PEPPER = 'p'.repeat(32);
 export const CRON_SECRET = 'c'.repeat(32);
 export const YEAR = '2026-2027';
+/** «Hoy» para las fechas permitidas en notas personales: los tests no caducan. */
+export const TODAY = new Date('2026-11-16T09:00:00Z');
 
 /** App completa con correo en memoria y sin llamadas a HIBP. */
 export function buildApi(overrides: Partial<ApiDeps> = {}) {
@@ -31,6 +33,7 @@ export function buildApi(overrides: Partial<ApiDeps> = {}) {
     logger: { warn: vi.fn() },
     mailer,
     connect: () => Promise.resolve(),
+    clock: () => TODAY,
     ...overrides,
   };
   const app = createApp({

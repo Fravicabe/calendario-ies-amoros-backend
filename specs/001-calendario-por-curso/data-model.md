@@ -75,7 +75,7 @@ Exámenes, entregas, eventos y notas comparten colección para pintar el calenda
 | `type` | enum | `exam`, `assignment`, `event`, `personal_note`, `group_note`. |
 | `title` | string | 1 a 120 caracteres. |
 | `description` | string | Hasta 2.000 caracteres, texto plano. |
-| `date`, `endDate` | string | `YYYY-MM-DD`. `endDate` igual o posterior a `date`; se guarda siempre (igual a `date` si es un solo día) para buscar por rango sin casos especiales. |
+| `date`, `endDate` | string | `YYYY-MM-DD`. `endDate` igual o posterior a `date`; se guarda siempre (igual a `date` si es un solo día) para buscar por rango sin casos especiales. Dura como mucho 92 días (`ENTRY_TOO_LONG`). Con curso, dentro de su año académico; las notas personales, del 1 de septiembre del curso anterior al 31 de agosto del siguiente (`OUT_OF_RANGE`). |
 | `time` | string | `HH:mm`, opcional. |
 | `link` | string | Enlace a Aules, Moodle o un documento, opcional. Solo `https://`, sin usuario ni contraseña, sin espacios y como mucho 500 caracteres. Se guarda en el historial y sale en el iCal como `URL`. |
 | `courseId` | ObjectId | Obligatorio salvo en notas personales. |

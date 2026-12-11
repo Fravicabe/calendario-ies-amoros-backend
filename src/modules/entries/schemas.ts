@@ -14,6 +14,12 @@ import {
 /** Rango máximo que se puede pedir de una vez (un trimestre largo). */
 export const MAX_RANGE_DAYS = 92;
 
+/**
+ * Días como mucho que dura una entrada (un trimestre). Unas prácticas o un viaje caben;
+ * una nota que dure 2000 años, no.
+ */
+export const MAX_ENTRY_DAYS = 92;
+
 const isoDate = z.string().refine(isIsoDate).openapi({ example: '2026-11-17' });
 const title = z.string().trim().min(1).max(120);
 const description = z.string().trim().max(2000);

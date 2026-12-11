@@ -20,7 +20,12 @@ import {
   updateEntry,
 } from './service.js';
 
-export function createEntriesRouter(): Router {
+export interface EntriesDeps {
+  /** Reloj para las fechas permitidas en notas personales (los tests lo fijan). */
+  clock?: () => Date;
+}
+
+export function createEntriesRouter({ clock = () => new Date() }: EntriesDeps = {}): Router {
   const router = express.Router();
 
   router.get('/calendar', async (req, res) => {
@@ -35,7 +40,7 @@ export function createEntriesRouter(): Router {
 
   router.post('/entries', async (req, res) => {
     const actor = await getActor(req);
-    res.status(201).json(await createEntry(actor, parseBody(createEntryBody, req.body)));
+    res.status(201).json(await createEntry(actor, parseBody(createEntryBody, req.body), clock()));
   });
 
   router.patch('/entries/:id', async (req, res) => {
@@ -44,7 +49,7 @@ export function createEntriesRouter(): Router {
     const input = parseBody(updateEntryBody, req.body);
     res.json(
       input.hidden === undefined
-        ? await updateEntry(actor, id, input)
+        ? await updateEntry(actor, id, input, clock())
         : await setHidden(actor, id, input.hidden),
     );
   });

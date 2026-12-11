@@ -211,6 +211,66 @@ describe('POST /entries', () => {
   });
 });
 
+describe('fechas sensatas (duración y notas personales)', () => {
+  const note = (date: string, endDate?: string) => ({
+    type: 'personal_note',
+    title: 'Mi nota',
+    date,
+    ...(endDate === undefined ? {} : { endDate }),
+  });
+
+  it('una nota personal de 2000 años → 400 ENTRY_TOO_LONG; 92 días sí caben', async () => {
+    const s = await setup();
+    const huge = await s.alumno.post('/entries', note('2026-11-20', '4026-11-20'));
+    expect([huge.status, errorOf(huge).code]).toEqual([400, 'ENTRY_TOO_LONG']);
+    const tooLong = await s.alumno.post('/entries', note('2026-11-20', '2027-02-21'));
+    expect(errorOf(tooLong).code).toBe('ENTRY_TOO_LONG');
+    // Del 20 de noviembre al 19 de febrero: 92 días justos.
+    const longest = await s.alumno.post('/entries', note('2026-11-20', '2027-02-19'));
+    expect(longest.status).toBe(201);
+  });
+
+  it('una nota personal lejos del curso actual → 400 OUT_OF_RANGE', async () => {
+    const s = await setup();
+    // «Hoy» en los tests es noviembre de 2026: se admite del curso 2025-2026 al 2027-2028.
+    for (const date of ['1026-01-01', '2025-08-31', '2028-09-01', '9999-12-31']) {
+      const res = await s.alumno.post('/entries', note(date));
+      expect([res.status, errorOf(res).code], date).toEqual([400, 'OUT_OF_RANGE']);
+    }
+    for (const date of ['2025-09-01', '2028-08-31']) {
+      expect((await s.alumno.post('/entries', note(date))).status, date).toBe(201);
+    }
+  });
+
+  it('un evento del curso tampoco dura más de 92 días', async () => {
+    const s = await setup();
+    const res = await s.tutor.post('/entries', {
+      type: 'event',
+      title: 'Prácticas',
+      date: '2026-09-15',
+      endDate: '2027-06-20',
+      courseId: s.course.id,
+    });
+    expect([res.status, errorOf(res).code]).toEqual([400, 'ENTRY_TOO_LONG']);
+  });
+
+  it('al editar se comprueban las fechas nuevas, no las que no cambian', async () => {
+    const s = await setup();
+    const created = (await s.alumno.post('/entries', note('2026-11-20'))).body as EntryBody;
+    const path = `/entries/${created.id}`;
+    const longer = await s.alumno.patch(path, { endDate: '3026-11-20' });
+    expect(errorOf(longer).code).toBe('ENTRY_TOO_LONG');
+    const far = await s.alumno.patch(path, { date: '3026-11-20' });
+    expect(errorOf(far).code).toBe('OUT_OF_RANGE');
+
+    // Una nota antigua guardada antes del límite se puede seguir retocando o acortar.
+    await Entry.updateOne({ _id: created.id }, { endDate: '4026-11-20' });
+    expect((await s.alumno.patch(path, { title: 'Renombrada' })).status).toBe(200);
+    const fixed = await s.alumno.patch(path, { endDate: null });
+    expect([fixed.status, (fixed.body as EntryBody).endDate]).toEqual([200, '2026-11-20']);
+  });
+});
+
 describe('PATCH y DELETE /entries/:id', () => {
   async function withExam() {
     const s = await setup();

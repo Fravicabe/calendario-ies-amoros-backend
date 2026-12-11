@@ -252,7 +252,7 @@ export function registerLegacyPaths(registry: OpenAPIRegistry): void {
     tags,
     summary: 'Entrega el objeto a una petición (L4)',
     description:
-      'Préstamo hasta `dueDate` (por defecto, 30 de junio) o donación definitiva según el tipo. Errores: `REQUEST_NOT_FOUND` (404), `SKIP_REASON_REQUIRED`, `INVALID_DUE_DATE` (400), `INVALID_STATUS`, `OVERDUE_LOAN`, `LOAN_LIMIT` (409).',
+      'Préstamo hasta `dueDate` (por defecto, 30 de junio) o donación definitiva según el tipo. Errores: `REQUEST_NOT_FOUND` (404), `SKIP_REASON_REQUIRED`, `INVALID_DUE_DATE` (400, pasada o a más de un año), `INVALID_STATUS`, `OVERDUE_LOAN`, `LOAN_LIMIT` (409).',
     security: SESSION_AND_CSRF,
     request: { params: idParams, ...jsonBody(handoverBody) },
     responses: {

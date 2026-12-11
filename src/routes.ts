@@ -9,7 +9,7 @@ import { createCronRouter, type CronDeps } from './modules/cron/routes.js';
 import { createSetupRouter, type SetupDeps } from './modules/setup/routes.js';
 import { createCoursesRouter } from './modules/courses/routes.js';
 import { createEnrollmentsRouter } from './modules/enrollments/routes.js';
-import { createEntriesRouter } from './modules/entries/routes.js';
+import { createEntriesRouter, type EntriesDeps } from './modules/entries/routes.js';
 import { createIcalRouter, type IcalDeps } from './modules/ical/routes.js';
 import { createLegacyRouter } from './modules/legacy/routes.js';
 import { createWorkloadRouter } from './modules/workload/routes.js';
@@ -25,6 +25,7 @@ export interface ApiDeps
     AccountDeps,
     InvitationDeps,
     IcalDeps,
+    EntriesDeps,
     Pick<CronDeps, 'cronSecret' | 'backupStore'>,
     Pick<SetupDeps, 'setupSecret'> {
   /** Origen del frontend: protección CSRF y enlaces de invitación. */
@@ -52,7 +53,7 @@ export function createApiRouter(deps: ApiDeps): Router {
   router.use(createSettingsRouter());
   router.use(createEnrollmentsRouter(deps));
   router.use(createSchoolCalendarRouter());
-  router.use(createEntriesRouter());
+  router.use(createEntriesRouter(deps));
   router.use(createWorkloadRouter());
   router.use(createStatsRouter(deps));
   router.use(createIcalRouter(deps));
