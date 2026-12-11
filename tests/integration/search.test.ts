@@ -91,7 +91,9 @@ describe('GET /calendar/search', () => {
     expect(titles(res).sort()).toEqual(
       ['Examen de Programación', 'Exámen tema 3 (repaso)', 'Examen: mi nota'].sort(),
     );
-    expect((res.body as SearchBody).subjects).toEqual([{ id: s.prog.id, name: 'Programación' }]);
+    expect((res.body as SearchBody).subjects).toEqual([
+      { id: s.prog.id, name: 'Programación', color: 0 },
+    ]);
   });
 
   it('los símbolos se buscan tal cual, no como expresión regular', async () => {

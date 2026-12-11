@@ -143,12 +143,21 @@ export const entryResponse = z
   })
   .openapi('Entry');
 
+const subjectSummary = z.object({
+  id: z.string(),
+  name: z.string(),
+  color: z.number().int().min(0).max(11).openapi({
+    description:
+      'Color estable de la asignatura (0-11) para distinguirla en el calendario: no se repite entre las 12 primeras asignaturas de su curso.',
+  }),
+});
+
 export const calendarResponse = z
   .object({
     from: z.string(),
     to: z.string(),
     items: z.array(entryResponse),
-    subjects: z.array(z.object({ id: z.string(), name: z.string() })).openapi({
+    subjects: z.array(subjectSummary).openapi({
       description:
         'Nombres de las asignaturas de `items`: el alumnado no puede pedir la lista de asignaturas.',
     }),
@@ -158,7 +167,7 @@ export const calendarResponse = z
 export const searchResponse = z
   .object({
     items: z.array(entryResponse),
-    subjects: z.array(z.object({ id: z.string(), name: z.string() })),
+    subjects: z.array(subjectSummary),
   })
   .openapi('EntrySearch');
 

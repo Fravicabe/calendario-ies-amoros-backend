@@ -22,7 +22,7 @@ interface CalendarBody {
   from: string;
   to: string;
   items: { title: string; type: string; date: string; canEdit: boolean; subjectId?: string }[];
-  subjects: { id: string; name: string }[];
+  subjects: { id: string; name: string; color: number }[];
 }
 
 beforeAll(async () => {
@@ -127,7 +127,9 @@ describe('GET /calendar', () => {
     // notas personales ajenas.
     expect(titles(res)).toEqual(['Excursión', 'Mi nota', 'Examen Prog', 'Nota para todos']);
     // Solo los nombres de las asignaturas que aparecen (el alumnado no puede pedir la lista).
-    expect((res.body as CalendarBody).subjects).toEqual([{ id: s.prog.id, name: 'Programación' }]);
+    expect((res.body as CalendarBody).subjects).toEqual([
+      { id: s.prog.id, name: 'Programación', color: 0 },
+    ]);
     expect(
       (res.body as CalendarBody).items.every((i) =>
         i.type === 'personal_note' ? i.canEdit : !i.canEdit,
@@ -159,6 +161,11 @@ describe('GET /calendar', () => {
       'Despliegue',
       'Programación',
     ]);
+    // Color estable por orden de creación dentro de su curso: en 1º Programación es la
+    // primera y BD la segunda; Despliegue es la primera de 2º.
+    expect(
+      Object.fromEntries((res.body as CalendarBody).subjects.map((x) => [x.name, x.color])),
+    ).toEqual({ BD: 1, Despliegue: 0, Programación: 0 });
     expect(titles(res)).toEqual([
       'Excursión',
       'Nota del profe',
