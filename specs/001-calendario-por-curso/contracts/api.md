@@ -13,7 +13,7 @@ Leyenda de permisos: **A** administración o jefatura de estudios (P9: la jefatu
 | POST | `/auth/login` | Público | Inicia sesión. Responde igual si el correo no existe o la contraseña falla. |
 | POST | `/auth/logout` | Yo | Cierra la sesión actual. |
 | GET | `/auth/me` | Yo | Usuario actual, sus cursos y el token CSRF. |
-| POST | `/auth/activate` | Público con token | Activa una invitación fijando la contraseña. |
+| POST | `/auth/activate` | Público con token | Activa una invitación fijando la contraseña y, opcionalmente, el nombre real (`name`). |
 | POST | `/auth/password` | Yo | Cambia la contraseña y cierra las demás sesiones. |
 | GET | `/auth/2fa` | Yo | Estado de la verificación en dos pasos (activada y códigos de recuperación que quedan). |
 | POST | `/auth/2fa/setup` | Yo (personal) | Con la contraseña actual, crea una clave TOTP pendiente y devuelve el enlace `otpauth://`. |

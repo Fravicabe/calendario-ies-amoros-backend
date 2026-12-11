@@ -123,13 +123,13 @@ function invalidInvitation(): AppError {
 }
 
 /**
- * Activa la cuenta con la contraseña elegida y abre sesión.
+ * Activa la cuenta con la contraseña elegida (y, si lo indica, su nombre real) y abre sesión.
  * 1. Se comprueba la política antes de gastar el token, para poder reintentar.
  * 2. El token se marca como usado en una sola operación atómica: dos peticiones
  *    simultáneas no pueden activar la cuenta dos veces.
  */
 export async function activateAccount(
-  input: { token: string; password: string },
+  input: { token: string; password: string; name?: string | undefined },
   deps: AccountDeps,
 ): Promise<LoginResult> {
   const now = (deps.now ?? (() => new Date()))();
@@ -150,6 +150,7 @@ export async function activateAccount(
 
   user.passwordHash = await hashPassword(input.password);
   user.status = 'active';
+  if (input.name) user.name = input.name;
   await user.save();
 
   const session = await createSession(user, deps);

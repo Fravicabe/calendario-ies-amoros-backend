@@ -196,6 +196,26 @@ describe('POST /auth/activate', () => {
     expect((await me(sessionCookie(res))).status).toBe(200);
   });
 
+  it('guarda el nombre real que escribe al activar; sin nombre, se queda el provisional', async () => {
+    const token = await invitationToken();
+    const res = await activate({ token, password: NEW_PASSWORD, name: '  Ana García López ' });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ user: { name: 'Ana García López' } });
+    expect((await User.findOne({ email: 'invitada.inventada@alu.edu.gva.es' }).lean())?.name).toBe(
+      'Ana García López',
+    );
+  });
+
+  it('nombre en blanco → 400 VALIDATION_ERROR sin gastar el enlace', async () => {
+    const token = await invitationToken();
+    expect(errorOf(await activate({ token, password: NEW_PASSWORD, name: '   ' })).code).toBe(
+      'VALIDATION_ERROR',
+    );
+    const res = await activate({ token, password: NEW_PASSWORD });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ user: { name: 'Alumna Invitada' } });
+  });
+
   it('si había otra sesión en el navegador, la cierra', async () => {
     await newUser('student', STUDENT);
     const previous = await signIn(STUDENT);
