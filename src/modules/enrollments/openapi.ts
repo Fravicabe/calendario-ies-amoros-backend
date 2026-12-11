@@ -12,8 +12,10 @@ import {
 import {
   admissionResponse,
   admitStudentsBody,
+  courseStudent,
   courseStudentPage,
   invitationInfo,
+  renameStudentBody,
   resendInvitationBody,
 } from './schemas.js';
 
@@ -45,6 +47,27 @@ export function registerEnrollmentPaths(registry: OpenAPIRegistry): void {
     responses: {
       200: json('Informe de la admisión.', admissionResponse),
       ...errorResponses(400, 401, 403, 404, 409),
+    },
+  });
+
+  registry.registerPath({
+    method: 'patch',
+    path: '/courses/{id}/students/{studentId}',
+    tags,
+    summary:
+      'Cambia el nombre de un alumno del curso (profesor que imparte en el curso, o administración)',
+    description:
+      'El nombre provisional sale del correo, que suele ser una abreviatura. Es el de la cuenta: se ve en todos sus cursos.',
+    security: SESSION_AND_CSRF,
+    request: {
+      params: idParams.extend({
+        studentId: z.string().openapi({ param: { name: 'studentId', in: 'path' } }),
+      }),
+      ...jsonBody(renameStudentBody),
+    },
+    responses: {
+      200: json('El alumno con su nombre nuevo.', courseStudent),
+      ...errorResponses(400, 401, 403, 404),
     },
   });
 

@@ -50,6 +50,7 @@ Para crear la primera cuenta de administración en una base de datos vacía. Sol
 | DELETE | `/admins/{id}` | A | Retira una cuenta de administración, también la propia para cederla. Nunca la última activa (`LAST_ADMIN`). |
 | GET | `/courses/:id/students` | A, PC, T | Lista el alumnado del curso con su estado (invitado o activo). |
 | POST | `/courses/:id/students` | A, PC | Admite alumnos por correo (uno o una lista) y les asigna asignaturas. Responde con un informe por correo: invitado, matriculado, ya matriculado o rechazado. |
+| PATCH | `/courses/:id/students/:studentId` | A, PC | Pone el nombre real del alumno (`name`); el provisional sale del correo. Es el de la cuenta: se ve en todos sus cursos. |
 | DELETE | `/courses/:id/students/:studentId` | A, PC | Retira a un alumno del curso; pierde el acceso al instante. |
 | POST | `/invitations/:id/resend` | PC, A | Reenvía o devuelve el enlace de invitación del usuario `:id`; el enlace anterior deja de valer. |
 | GET, PATCH | `/settings` | A | Lee y cambia los límites; cada cambio se puede deshacer. |

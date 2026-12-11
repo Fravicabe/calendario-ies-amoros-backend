@@ -242,6 +242,31 @@ export async function listCourseStudents(
 }
 
 /**
+ * Cambia el nombre de un alumno del curso (el provisional sale del correo). Lo hace quien
+ * puede admitir alumnado en ese curso; el nombre es de la cuenta, así que se ve en todos sus
+ * cursos.
+ */
+export async function renameStudent(
+  courseId: Types.ObjectId,
+  studentId: Types.ObjectId,
+  name: string,
+): Promise<CourseStudent> {
+  const enrollment = await Enrollment.findOne({ courseId, studentId }).lean();
+  if (!enrollment) throw new AppError(404, 'STUDENT_NOT_FOUND', 'El alumno no está en este curso');
+  const user = await User.findOne({ _id: studentId, role: 'student' });
+  if (!user) throw new AppError(404, 'STUDENT_NOT_FOUND', 'El alumno no está en este curso');
+  user.name = name;
+  await user.save();
+  return {
+    id: user._id.toString(),
+    name: user.name,
+    email: user.email,
+    status: user.status,
+    subjectIds: enrollment.subjectIds.map((id) => id.toString()),
+  };
+}
+
+/**
  * Retira a un alumno del curso. Pierde el acceso en su siguiente petición, porque los
  * permisos se calculan en cada una. Si era delegado o subdelegado, deja de serlo.
  */
