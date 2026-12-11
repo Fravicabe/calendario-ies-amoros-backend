@@ -253,10 +253,14 @@ export async function renameStudent(
 ): Promise<CourseStudent> {
   const enrollment = await Enrollment.findOne({ courseId, studentId }).lean();
   if (!enrollment) throw new AppError(404, 'STUDENT_NOT_FOUND', 'El alumno no está en este curso');
-  const user = await User.findOne({ _id: studentId, role: 'student' });
+  // Sin save(): el documento llega sin `passwordHash` (select: false) y la validación de
+  // cuentas activas lo daría por vacío. Se actualiza solo el nombre, con sus reglas.
+  const user = await User.findOneAndUpdate(
+    { _id: studentId, role: 'student' },
+    { $set: { name } },
+    { returnDocument: 'after', runValidators: true },
+  ).lean();
   if (!user) throw new AppError(404, 'STUDENT_NOT_FOUND', 'El alumno no está en este curso');
-  user.name = name;
-  await user.save();
   return {
     id: user._id.toString(),
     name: user.name,
