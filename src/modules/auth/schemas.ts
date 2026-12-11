@@ -29,6 +29,11 @@ export const activateBody = z
       .regex(LINK_TOKEN_PATTERN)
       .openapi({ description: 'Token del enlace de invitación (lo que va tras `#`).' }),
     password: z.string().openapi({ description: 'Entre 12 y 128 caracteres, no filtrada.' }),
+    name: z.string().trim().min(1).max(100).optional().openapi({
+      description:
+        'Nombre y apellidos reales. Sin indicar se queda el provisional (en el alumnado, sale del correo). El profesorado del curso puede corregirlo después.',
+      example: 'Ana García López',
+    }),
   })
   .openapi('ActivateRequest');
 
