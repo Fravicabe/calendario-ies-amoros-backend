@@ -474,7 +474,7 @@ export async function getCalendar(
   from: string;
   to: string;
   items: EntryResponse[];
-  subjects: { id: string; name: string }[];
+  subjects: { id: string; name: string; color: number }[];
 }> {
   const { from, to } = query;
   if (daysBetween(from, to) + 1 > MAX_RANGE_DAYS) {
@@ -492,11 +492,48 @@ export async function getCalendar(
   return { from, to, ...(await withSubjectNames(entries, actor)) };
 }
 
+/** Colores distintos que el frontend reparte entre las asignaturas de un curso. */
+export const SUBJECT_COLORS = 12;
+
+/**
+ * Color estable de cada asignatura (0-11): su posición, por orden de creación, entre las
+ * asignaturas de su primer curso. Así no cambia de un mes a otro ni entre vistas, y dentro de
+ * un curso no se repite hasta pasar de 12 asignaturas.
+ */
+async function subjectColors(
+  subjects: readonly { _id: Types.ObjectId; courseIds: Types.ObjectId[] }[],
+): Promise<Map<string, number>> {
+  const colors = new Map<string, number>();
+  const firstCourses = [
+    ...new Map(
+      subjects.flatMap((s) =>
+        s.courseIds[0] ? [[s.courseIds[0].toString(), s.courseIds[0]]] : [],
+      ),
+    ).values(),
+  ];
+  if (firstCourses.length === 0) return colors;
+  const siblings = await Subject.find(
+    { courseIds: trusted({ $in: firstCourses }) },
+    { courseIds: 1 },
+  )
+    .sort({ _id: 1 })
+    .lean();
+  for (const subject of subjects) {
+    const course = subject.courseIds[0]?.toString();
+    if (!course) continue;
+    const index = siblings
+      .filter((s) => s.courseIds.some((c) => c.toString() === course))
+      .findIndex((s) => s._id.equals(subject._id));
+    if (index >= 0) colors.set(subject._id.toString(), index % SUBJECT_COLORS);
+  }
+  return colors;
+}
+
 /** Entradas para la respuesta, con los nombres de sus asignaturas. */
 async function withSubjectNames(
   entries: readonly StoredEntry[],
   actor: Actor,
-): Promise<{ items: EntryResponse[]; subjects: { id: string; name: string }[] }> {
+): Promise<{ items: EntryResponse[]; subjects: { id: string; name: string; color: number }[] }> {
   const subjectIds = [
     ...new Map(
       entries.flatMap((e) => (e.subjectId ? [[e.subjectId.toString(), e.subjectId]] : [])),
@@ -505,16 +542,21 @@ async function withSubjectNames(
   const subjects =
     subjectIds.length === 0
       ? []
-      : await Subject.find({ _id: trusted({ $in: subjectIds }) }, { name: 1 })
+      : await Subject.find({ _id: trusted({ $in: subjectIds }) }, { name: 1, courseIds: 1 })
           .sort({ name: 1 })
           .lean();
+  const colors = await subjectColors(subjects);
   const done = await doneIdsOf(
     actor.id,
     entries.map((e) => e._id),
   );
   return {
     items: entries.map((e) => toResponse(e, actor, done.has(e._id.toString()))),
-    subjects: subjects.map((s) => ({ id: s._id.toString(), name: s.name })),
+    subjects: subjects.map((s) => ({
+      id: s._id.toString(),
+      name: s.name,
+      color: colors.get(s._id.toString()) ?? 0,
+    })),
   };
 }
 
@@ -551,7 +593,7 @@ export async function searchEntries(
   actor: Actor,
   query: SearchQuery,
   now: Date = new Date(),
-): Promise<{ items: EntryResponse[]; subjects: { id: string; name: string }[] }> {
+): Promise<{ items: EntryResponse[]; subjects: { id: string; name: string; color: number }[] }> {
   const { first, last } = academicYearBounds(academicYearOf(now));
   const entries = await findVisibleEntries(actor, {
     from: first,
