@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { isoWeek, madridDate, mondayOf } from '../../src/lib/dates.js';
+import {
+  isoWeek,
+  madridDate,
+  mondayOf,
+  nearbyAcademicYears,
+  nearbyYearsBounds,
+} from '../../src/lib/dates.js';
 import { lectiveDayChecker, nonLectiveWarning } from '../../src/modules/workload/service.js';
 
 describe('semanas ISO', () => {
@@ -63,5 +69,30 @@ describe('fecha en hora de España', () => {
     ['2027-06-30T21:30:00Z', '2027-06-30'],
   ])('%s es el %s en Villena', (instant, expected) => {
     expect(madridDate(new Date(instant))).toBe(expected);
+  });
+});
+
+describe('fechas cercanas (notas personales)', () => {
+  it('del curso anterior al siguiente, cambiando de curso el 1 de septiembre en Madrid', () => {
+    expect(nearbyYearsBounds(new Date('2026-11-16T09:00:00Z'))).toEqual({
+      first: '2025-09-01',
+      last: '2028-08-31',
+    });
+    // 31 de agosto a las 23:30 UTC ya es 1 de septiembre en Madrid.
+    expect(nearbyYearsBounds(new Date('2026-08-31T23:30:00Z'))).toEqual({
+      first: '2025-09-01',
+      last: '2028-08-31',
+    });
+    expect(nearbyYearsBounds(new Date('2026-08-31T12:00:00Z'))).toEqual({
+      first: '2024-09-01',
+      last: '2027-08-31',
+    });
+  });
+  it('los cursos académicos en los que se puede crear algo', () => {
+    expect(nearbyAcademicYears(new Date('2026-11-16T09:00:00Z'))).toEqual([
+      '2025-2026',
+      '2026-2027',
+      '2027-2028',
+    ]);
   });
 });

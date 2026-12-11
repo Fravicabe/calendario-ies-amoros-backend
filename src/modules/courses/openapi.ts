@@ -36,7 +36,7 @@ export function registerCoursePaths(registry: OpenAPIRegistry): void {
     tags,
     summary: 'Crea un curso (administración)',
     description:
-      'El tutor debe ser un profesor (`INVALID_TEACHER`). Nombre y año únicos (`COURSE_EXISTS`).',
+      'El tutor debe ser un profesor (`INVALID_TEACHER`). Nombre y año únicos (`COURSE_EXISTS`). Solo el curso académico anterior, el actual o el siguiente (`OUT_OF_RANGE`).',
     security: SESSION_AND_CSRF,
     request: jsonBody(createCourseBody),
     responses: {

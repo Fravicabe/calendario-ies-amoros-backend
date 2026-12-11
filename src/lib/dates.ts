@@ -57,3 +57,25 @@ export function isoWeek(date: string): string {
 export function madridDate(instant: Date): string {
   return instant.toLocaleDateString('sv-SE', { timeZone: 'Europe/Madrid' });
 }
+
+/**
+ * Fechas que admite lo que no va ligado a un curso (notas personales): desde el 1 de
+ * septiembre del curso anterior hasta el 31 de agosto del siguiente, en hora de Madrid.
+ * Así nadie guarda notas en el año 4026 pero se puede apuntar algo para el curso que viene.
+ */
+export function nearbyYearsBounds(now: Date): { first: string; last: string } {
+  const start = Number(academicYearOf(new Date(`${madridDate(now)}T00:00:00Z`)).slice(0, 4));
+  return {
+    first: academicYearBounds(`${String(start - 1)}-${String(start)}`).first,
+    last: academicYearBounds(`${String(start + 1)}-${String(start + 2)}`).last,
+  };
+}
+
+/**
+ * ¿Se puede crear algo en ese curso académico? Solo en el anterior, el actual y el
+ * siguiente: así un curso del año 3026 no abre la puerta a entradas en 3026.
+ */
+export function nearbyAcademicYears(now: Date): string[] {
+  const start = Number(nearbyYearsBounds(now).first.slice(0, 4));
+  return [0, 1, 2].map((i) => `${String(start + i)}-${String(start + i + 1)}`);
+}

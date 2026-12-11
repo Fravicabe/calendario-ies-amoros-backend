@@ -1,6 +1,11 @@
 import { Types, trusted } from 'mongoose';
 import { authorize, can, type Actor, type EntryRef, type NewEntry } from '../../authz/index.js';
-import { academicYearBounds, academicYearOf, daysBetween } from '../../lib/dates.js';
+import {
+  academicYearBounds,
+  academicYearOf,
+  daysBetween,
+  nearbyYearsBounds,
+} from '../../lib/dates.js';
 import { AppError } from '../../lib/errors.js';
 import { eq } from '../../lib/mongo.js';
 import { afterCursor, toPage, type Page } from '../../lib/pagination.js';
@@ -21,6 +26,7 @@ import {
   type TrackedField,
 } from './model.js';
 import {
+  MAX_ENTRY_DAYS,
   MAX_RANGE_DAYS,
   MAX_SEARCH_RESULTS,
   type CalendarQuery,
@@ -69,6 +75,31 @@ function toResponse(e: StoredEntry, actor: Actor, done = false): EntryResponse {
     canHide: can(actor, { action: 'entry:hide', entry: toRef(e) }),
     done,
   };
+}
+
+/**
+ * Fechas sensatas para cualquier entrada: dura como mucho `MAX_ENTRY_DAYS` y, si no va
+ * ligada a un curso (notas personales), cae cerca de hoy (`nearbyYearsBounds`). Las de un
+ * curso ya se limitan a su año académico en `assertCourseContext`.
+ */
+function assertSensibleDates(
+  entry: { courseId?: string | undefined },
+  date: string,
+  endDate: string,
+  now: Date,
+): void {
+  if (daysBetween(date, endDate) + 1 > MAX_ENTRY_DAYS) {
+    throw new AppError(
+      400,
+      'ENTRY_TOO_LONG',
+      `Una entrada dura como mucho ${String(MAX_ENTRY_DAYS)} días`,
+    );
+  }
+  if (entry.courseId !== undefined) return;
+  const { first, last } = nearbyYearsBounds(now);
+  if (date < first || endDate > last) {
+    throw new AppError(400, 'OUT_OF_RANGE', `Las fechas deben estar entre ${first} y ${last}`);
+  }
 }
 
 /**
@@ -218,6 +249,7 @@ export async function createEntry(
   assertShape(ref);
   authorize(actor, { action: 'entry:create', entry: ref });
   const endDate = input.endDate ?? input.date;
+  assertSensibleDates(ref, input.date, endDate, now);
   if (ref.courseId !== undefined) {
     const { academicYear } = await assertCourseContext(ref.courseId, ref.subjectId, [
       input.date,
@@ -302,6 +334,10 @@ export async function updateEntry(
       ? date
       : (input.endDate ?? (singleDay && input.date !== undefined ? date : entry.endDate));
   if (endDate < date) throw new AppError(400, 'VALIDATION_ERROR', 'Datos no válidos');
+  // Solo si cambian las fechas: una entrada antigua se puede seguir retocando.
+  if (date !== entry.date || endDate !== entry.endDate) {
+    assertSensibleDates(ref, date, endDate, now);
+  }
   const visibility = input.visibility ?? entry.visibility;
   assertShape({ ...ref, visibility });
   if (visibility !== entry.visibility) {

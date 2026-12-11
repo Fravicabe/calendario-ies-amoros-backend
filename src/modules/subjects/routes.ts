@@ -1,11 +1,16 @@
 import express, { type Router } from 'express';
 import { authorize, getActor } from '../../authz/index.js';
+import {
+  assertNearbyAcademicYear,
+  systemClock,
+  type ClockDeps,
+} from '../../lib/academic-year-guard.js';
 import { parseIdParam } from '../../lib/ids.js';
 import { parseBody, parseQuery } from '../../lib/validation.js';
 import { createSubjectBody, listSubjectsQuery, updateSubjectBody } from './schemas.js';
 import { createSubject, listSubjects, updateSubject } from './service.js';
 
-export function createSubjectsRouter(): Router {
+export function createSubjectsRouter({ clock = systemClock }: ClockDeps = {}): Router {
   const router = express.Router();
 
   router.get('/subjects', async (req, res) => {
@@ -15,7 +20,9 @@ export function createSubjectsRouter(): Router {
 
   router.post('/subjects', async (req, res) => {
     authorize(await getActor(req), { action: 'subject:create' });
-    res.status(201).json(await createSubject(parseBody(createSubjectBody, req.body)));
+    const body = parseBody(createSubjectBody, req.body);
+    assertNearbyAcademicYear(body.academicYear, clock());
+    res.status(201).json(await createSubject(body));
   });
 
   router.patch('/subjects/:id', async (req, res) => {

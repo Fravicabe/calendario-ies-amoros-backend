@@ -1,3 +1,4 @@
+import { isIsoDate } from '../../lib/dates.js';
 import { objectIdSchema } from '../../lib/ids.js';
 import { pageQuery, pageSchema } from '../../lib/pagination.js';
 import { z } from '../../lib/zod.js';
@@ -190,13 +191,14 @@ export const requestItemBody = z
   .strict()
   .openapi('RequestLegacyItemRequest');
 
-const isoDate = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
+const isoDate = z.string().refine(isIsoDate);
 
 export const handoverBody = z
   .object({
     requestId: objectIdSchema,
     dueDate: isoDate.optional().openapi({
-      description: 'Solo préstamos. Por defecto, el 30 de junio del curso académico.',
+      description:
+        'Solo préstamos. Por defecto, el 30 de junio del curso académico. Como mucho, dentro de un año.',
     }),
     skipReason: reason.optional().openapi({
       description: 'Obligatorio si la petición no es la primera de la cola.',

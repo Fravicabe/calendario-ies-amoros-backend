@@ -36,7 +36,8 @@ export function registerSubjectPaths(registry: OpenAPIRegistry): void {
     path: '/subjects',
     tags,
     summary: 'Crea una asignatura con sus cursos y profesorado (administración)',
-    description: 'Errores: `INVALID_COURSE`, `INVALID_TEACHER`.',
+    description:
+      'Errores: `INVALID_COURSE`, `INVALID_TEACHER`, `OUT_OF_RANGE` (curso académico que no es el anterior, el actual ni el siguiente).',
     security: SESSION_AND_CSRF,
     request: jsonBody(createSubjectBody),
     responses: {

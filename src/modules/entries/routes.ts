@@ -1,5 +1,6 @@
 import express, { type Router } from 'express';
 import { getActor } from '../../authz/index.js';
+import { systemClock, type ClockDeps } from '../../lib/academic-year-guard.js';
 import { parseIdParam } from '../../lib/ids.js';
 import { parseBody, parseQuery } from '../../lib/validation.js';
 import {
@@ -20,7 +21,7 @@ import {
   updateEntry,
 } from './service.js';
 
-export function createEntriesRouter(): Router {
+export function createEntriesRouter({ clock = systemClock }: ClockDeps = {}): Router {
   const router = express.Router();
 
   router.get('/calendar', async (req, res) => {
@@ -35,7 +36,7 @@ export function createEntriesRouter(): Router {
 
   router.post('/entries', async (req, res) => {
     const actor = await getActor(req);
-    res.status(201).json(await createEntry(actor, parseBody(createEntryBody, req.body)));
+    res.status(201).json(await createEntry(actor, parseBody(createEntryBody, req.body), clock()));
   });
 
   router.patch('/entries/:id', async (req, res) => {
@@ -44,7 +45,7 @@ export function createEntriesRouter(): Router {
     const input = parseBody(updateEntryBody, req.body);
     res.json(
       input.hidden === undefined
-        ? await updateEntry(actor, id, input)
+        ? await updateEntry(actor, id, input, clock())
         : await setHidden(actor, id, input.hidden),
     );
   });

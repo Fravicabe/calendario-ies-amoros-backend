@@ -106,6 +106,15 @@ describe('/courses', () => {
     expect((await admin.post('/courses', { ...daw, academicYear: '2027-2028' })).status).toBe(201);
   });
 
+  it('un curso académico lejano → 400 OUT_OF_RANGE (solo el anterior, el actual y el siguiente)', async () => {
+    const admin = await asAdmin();
+    for (const academicYear of ['2024-2025', '2028-2029', '3026-3027']) {
+      const res = await admin.post('/courses', { ...daw, academicYear });
+      expect([res.status, errorOf(res).code], academicYear).toEqual([400, 'OUT_OF_RANGE']);
+    }
+    expect((await admin.post('/courses', { ...daw, academicYear: '2025-2026' })).status).toBe(201);
+  });
+
   it.each([
     ['un alumno', 'student'],
     ['un administrador', 'admin'],
@@ -326,6 +335,12 @@ describe('PUT /courses/:id/delegates', () => {
 });
 
 describe('/subjects', () => {
+  it('un curso académico lejano → 400 OUT_OF_RANGE', async () => {
+    const admin = await asAdmin();
+    const res = await admin.post('/subjects', { name: 'Futuro', academicYear: '3026-3027' });
+    expect([res.status, errorOf(res).code]).toEqual([400, 'OUT_OF_RANGE']);
+  });
+
   it('la administración crea una asignatura común a varios cursos', async () => {
     const admin = await asAdmin();
     const [daw, smr] = await Promise.all([newCourse('1º DAW'), newCourse('1º SMR')]);

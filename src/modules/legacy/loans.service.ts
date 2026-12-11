@@ -1,6 +1,6 @@
 import { trusted, Types } from 'mongoose';
 import { authorize } from '../../authz/index.js';
-import { academicYearOf, madridDate } from '../../lib/dates.js';
+import { academicYearOf, addDays, madridDate } from '../../lib/dates.js';
 import { AppError } from '../../lib/errors.js';
 import { eq, isDuplicateKeyError } from '../../lib/mongo.js';
 import { getLimits } from '../settings/service.js';
@@ -47,6 +47,9 @@ interface RequestDoc {
 }
 
 const conflict = (code: string, message: string) => new AppError(409, code, message);
+
+/** Un préstamo dura como mucho un año: basta para un curso entero. */
+export const MAX_LOAN_DAYS = 366;
 
 /** Día de devolución por defecto: el 30 de junio del curso académico en curso. */
 export function defaultDueDate(now: Date): string {
@@ -289,6 +292,9 @@ export async function handOver(ctx: LegacyContext, itemId: Types.ObjectId, body:
   const dueDate = isLoan ? (body.dueDate ?? defaultDueDate(ctx.now)) : undefined;
   if (dueDate !== undefined && dueDate < madridDate(ctx.now)) {
     throw new AppError(400, 'INVALID_DUE_DATE', 'La fecha de devolución ya ha pasado');
+  }
+  if (dueDate !== undefined && dueDate > addDays(madridDate(ctx.now), MAX_LOAN_DAYS)) {
+    throw new AppError(400, 'INVALID_DUE_DATE', 'La devolución es como mucho dentro de un año');
   }
   const updated = await LegacyItem.findOneAndUpdate(
     { _id: item._id, status: 'available' },

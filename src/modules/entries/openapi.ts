@@ -58,7 +58,7 @@ export function registerEntryPaths(registry: OpenAPIRegistry): void {
     tags,
     summary: 'Crea un examen, una entrega, un evento o una nota',
     description:
-      'Exámenes y entregas: profesorado que imparte la asignatura en el curso. Eventos: profesorado del curso. Notas del grupo: delegado o subdelegado. Notas personales: cualquiera, sin curso. Sin permiso: 404. Otros errores: `COURSE_ARCHIVED`, `OUT_OF_ACADEMIC_YEAR`, `INVALID_SUBJECT`.',
+      'Exámenes y entregas: profesorado que imparte la asignatura en el curso. Eventos: profesorado del curso. Notas del grupo: delegado o subdelegado. Notas personales: cualquiera, sin curso. Sin permiso: 404. Otros errores: `COURSE_ARCHIVED`, `OUT_OF_ACADEMIC_YEAR`, `INVALID_SUBJECT`, `ENTRY_TOO_LONG` (más de 92 días), `OUT_OF_RANGE` (nota personal lejos del curso actual).',
     security: SESSION_AND_CSRF,
     request: jsonBody(createEntryBody),
     responses: {
@@ -73,7 +73,7 @@ export function registerEntryPaths(registry: OpenAPIRegistry): void {
     tags,
     summary: 'Edita una entrada propia u oculta una nota del grupo',
     description:
-      'Solo su autor, mientras conserve el papel con el que la creó. Queda en el historial. Si otra persona la cambió a la vez: `ENTRY_CHANGED`. Con `hidden` (y nada más), el profesorado del curso oculta o vuelve a mostrar una nota del grupo.',
+      'Solo su autor, mientras conserve el papel con el que la creó. Queda en el historial. Si otra persona la cambió a la vez: `ENTRY_CHANGED`. Con `hidden` (y nada más), el profesorado del curso oculta o vuelve a mostrar una nota del grupo. Al cambiar las fechas: `ENTRY_TOO_LONG` y `OUT_OF_RANGE` como al crearla.',
     security: SESSION_AND_CSRF,
     request: { params: idParams, ...jsonBody(updateEntryBody) },
     responses: {
