@@ -376,6 +376,71 @@ describe('PATCH y DELETE /entries/:id', () => {
   });
 });
 
+describe('cambiar el tipo al editar', () => {
+  it('examen → entrega → evento → examen; queda en el historial', async () => {
+    const s = await setup();
+    const res = await s.profe.post('/entries', exam(s.course.id, s.prog.id));
+    const path = `/entries/${(res.body as EntryBody).id}`;
+
+    const toAssignment = await s.profe.patch(path, { type: 'assignment' });
+    expect(toAssignment.status).toBe(200);
+    expect(toAssignment.body).toMatchObject({ type: 'assignment', subjectId: s.prog.id });
+    // Un evento conserva la asignatura; y de evento se puede volver a examen.
+    expect((await s.profe.patch(path, { type: 'event' })).body).toMatchObject({ type: 'event' });
+    expect((await s.profe.patch(path, { type: 'exam', title: 'Examen final' })).body).toMatchObject(
+      { type: 'exam', title: 'Examen final', subjectId: s.prog.id },
+    );
+
+    const history = await s.tutor.get(`${path}/history`);
+    const items = (history.body as HistoryBody).items;
+    expect(items.map((i) => i.action)).toEqual(['create', 'update', 'update', 'update']);
+    expect(items[1]?.changes).toEqual([{ field: 'type', from: 'exam', to: 'assignment' }]);
+    expect(items[3]?.changes).toEqual(
+      expect.arrayContaining([{ field: 'type', from: 'event', to: 'exam' }]),
+    );
+  });
+
+  it('un evento sin asignatura no pasa a examen; las notas no cambian de tipo → 400', async () => {
+    const s = await setup();
+    const event = await s.tutor.post('/entries', {
+      type: 'event',
+      title: 'Excursión',
+      date: '2026-11-20',
+      courseId: s.course.id,
+    });
+    const eventPath = `/entries/${(event.body as EntryBody).id}`;
+    expect((await s.tutor.patch(eventPath, { type: 'exam' })).status).toBe(400);
+    expect((await s.tutor.patch(eventPath, { type: 'assignment' })).status).toBe(400);
+
+    const note = await s.delegado.post('/entries', {
+      type: 'group_note',
+      title: 'Traer bata',
+      date: '2026-11-20',
+      courseId: s.course.id,
+    });
+    const notePath = `/entries/${(note.body as EntryBody).id}`;
+    expect((await s.delegado.patch(notePath, { type: 'event' })).status).toBe(400);
+    const personal = await s.alumno.post('/entries', {
+      type: 'personal_note',
+      title: 'Repasar',
+      date: '2026-11-20',
+    });
+    const personalPath = `/entries/${(personal.body as EntryBody).id}`;
+    expect((await s.alumno.patch(personalPath, { type: 'exam' })).status).toBe(400);
+    expect((await s.alumno.patch(personalPath, { type: 'group_note' })).status).toBe(400);
+  });
+
+  it('quien no puede editarla tampoco le cambia el tipo → 404', async () => {
+    const s = await setup();
+    const res = await s.profe.post('/entries', exam(s.course.id, s.prog.id));
+    const path = `/entries/${(res.body as EntryBody).id}`;
+    for (const client of [s.otro, s.tutor, s.alumno, s.delegado, s.admin]) {
+      expect((await client.patch(path, { type: 'assignment' })).status).toBe(404);
+    }
+    expect((await Entry.findById((res.body as EntryBody).id).lean())?.type).toBe('exam');
+  });
+});
+
 describe('enlace de la entrada', () => {
   it('se guarda, se cambia y se quita, y queda en el historial', async () => {
     const s = await setup();
