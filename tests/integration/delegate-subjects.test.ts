@@ -132,6 +132,21 @@ describe('permiso del delegado por asignatura', () => {
   });
 });
 
+describe('cambiar el tipo de lo que publicó la delegada', () => {
+  it('ella cambia examen ↔ entrega pero no a evento; el profesor tampoco lo hace evento', async () => {
+    const s = await setup();
+    await s.profe.put(permit(s.course.id, s.prog.id));
+    const created = await s.delegadaClient.post('/entries', exam(s.course.id, s.prog.id));
+    const path = `/entries/${(created.body as { id: string }).id}`;
+
+    expect((await s.delegadaClient.patch(path, { type: 'assignment' })).status).toBe(200);
+    expect((await s.delegadaClient.patch(path, { type: 'event' })).status).toBe(404);
+    expect((await s.profe.patch(path, { type: 'exam' })).status).toBe(200);
+    // Un evento de otra persona solo lo corrige la jefatura: el profesor no lo convierte.
+    expect((await s.profe.patch(path, { type: 'event' })).status).toBe(404);
+  });
+});
+
 describe('cursos guardados antes del permiso del delegado', () => {
   it('sin el campo delegateSubjects, la sesión y la publicación funcionan', async () => {
     const s = await setup();
