@@ -20,6 +20,7 @@ import {
   Entry,
   EntryChange,
   GRADED_TYPES,
+  RETYPABLE_TYPES,
   TRACKED_FIELDS,
   type EntryFields,
   type HistoryAction,
@@ -73,7 +74,8 @@ function toResponse(e: StoredEntry, actor: Actor, done = false): EntryResponse {
     hidden: e.hidden,
     canEdit: can(actor, { action: 'entry:update', entry: toRef(e) }),
     canHide: can(actor, { action: 'entry:hide', entry: toRef(e) }),
-    done,
+    // Las marcas de «hecha» solo cuentan en entregas (y vuelven si se corrige el tipo).
+    done: done && e.type === 'assignment',
   };
 }
 
@@ -338,17 +340,26 @@ export async function updateEntry(
   if (date !== entry.date || endDate !== entry.endDate) {
     assertSensibleDates(ref, date, endDate, now);
   }
+  const type = input.type ?? entry.type;
+  const retyped = type !== entry.type;
+  if (retyped && !(RETYPABLE_TYPES as readonly string[]).includes(entry.type)) {
+    throw new AppError(400, 'VALIDATION_ERROR', 'Datos no válidos');
+  }
   const visibility = input.visibility ?? entry.visibility;
-  assertShape({ ...ref, visibility });
+  assertShape({ ...ref, type, visibility });
+  // Con el tipo nuevo tiene que poder seguir editándola: un delegado no la convierte en
+  // evento, ni un profesor convierte en evento el examen que publicó el delegado.
+  if (retyped) authorize(actor, { action: 'entry:update', entry: { ...ref, type } });
   if (visibility !== entry.visibility) {
-    authorize(actor, { action: 'entry:create', entry: { ...ref, visibility } });
+    authorize(actor, { action: 'entry:create', entry: { ...ref, type, visibility } });
   }
   if (ref.courseId !== undefined) {
     const { academicYear } = await assertCourseContext(ref.courseId, undefined, [date, endDate]);
-    // Solo al mover de fecha: editar el título de un examen ya guardado no vuelve a avisar.
-    if (date !== entry.date) {
+    // Solo al mover de fecha o cambiar el tipo: editar el título de un examen ya guardado no
+    // vuelve a avisar, pero convertir una entrega en examen cuenta para el límite de exámenes.
+    if (date !== entry.date || retyped) {
       await assertNoWarnings({
-        type: entry.type,
+        type,
         courseId: ref.courseId,
         academicYear,
         date,
@@ -360,6 +371,7 @@ export async function updateEntry(
   }
 
   const next: Tracked = {
+    type,
     title: input.title ?? entry.title,
     description:
       input.description === undefined ? entry.description : emptyToUndefined(input.description),

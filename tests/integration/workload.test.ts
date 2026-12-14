@@ -249,6 +249,24 @@ describe('aviso de día no lectivo', () => {
   });
 });
 
+describe('PATCH /entries/:id al cambiar el tipo', () => {
+  it('convertir una entrega en examen en una semana llena avisa y se guarda si se confirma', async () => {
+    const s = await setup();
+    for (const date of ['2026-11-16', '2026-11-17', '2026-11-18']) {
+      await expectCreated(s.add('exam', date));
+    }
+    const delivery = await expectCreated(s.add('assignment', '2026-11-19'));
+    const path = `/entries/${delivery.id}`;
+    const retyped = await s.profe.patch(path, { type: 'exam' });
+    expect(retyped.status).toBe(409);
+    expect(errorOf(retyped).code).toBe('WORKLOAD_LIMIT_EXCEEDED');
+    expect((await Entry.findById(delivery.id).lean())?.type).toBe('assignment');
+    const confirmed = await s.profe.patch(path, { type: 'exam', confirmOverload: true });
+    expect(confirmed.status).toBe(200);
+    expect(confirmed.body).toMatchObject({ type: 'exam' });
+  });
+});
+
 describe('PATCH /entries/:id al cambiar la fecha', () => {
   it('mover un examen a una semana llena avisa; cambiar solo el título, no', async () => {
     const s = await setup();
