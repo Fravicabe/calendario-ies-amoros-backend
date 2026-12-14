@@ -6,6 +6,7 @@ import { z } from '../../lib/zod.js';
 import {
   ENTRY_TYPES,
   HISTORY_ACTIONS,
+  RETYPABLE_TYPES,
   TIME_PATTERN,
   TRACKED_FIELDS,
   VISIBILITIES,
@@ -71,6 +72,10 @@ export const createEntryBody = z
 
 export const updateEntryBody = z
   .strictObject({
+    type: z.enum(RETYPABLE_TYPES).optional().openapi({
+      description:
+        'Corregir el tipo entre examen, entrega y evento. Un examen o una entrega necesitan asignatura; pasar a evento exige poder crear eventos en el curso.',
+    }),
     title: title.optional(),
     description: description.nullable().optional().openapi({ description: '`null` la quita.' }),
     date: isoDate.optional(),
@@ -96,7 +101,7 @@ export const updateEntryBody = z
   )
   .openapi('UpdateEntryRequest', {
     description:
-      'El tipo, el curso y la asignatura no cambian: para eso se borra y se crea otra. `hidden` va solo.',
+      'El curso y la asignatura no cambian: para eso se borra y se crea otra. El tipo solo cambia entre examen, entrega y evento. `hidden` va solo.',
   });
 
 export const calendarQuery = z

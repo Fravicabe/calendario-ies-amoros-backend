@@ -6,6 +6,8 @@ export const ENTRY_TYPES = ['exam', 'assignment', 'event', 'personal_note', 'gro
 export const VISIBILITIES = ['course', 'teachers', 'private'] as const;
 /** Exámenes y entregas: los que cuentan para la carga y exigen asignatura. */
 export const GRADED_TYPES = ['exam', 'assignment'] as const;
+/** Tipos entre los que se puede cambiar una entrada ya creada (p. ej. examen ↔ entrega). */
+export const RETYPABLE_TYPES = ['exam', 'assignment', 'event'] as const;
 
 export const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -58,6 +60,7 @@ export type HistoryAction = (typeof HISTORY_ACTIONS)[number];
 
 /** Campos que se registran en el historial. */
 export const TRACKED_FIELDS = [
+  'type',
   'title',
   'description',
   'date',
