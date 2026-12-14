@@ -161,8 +161,9 @@ async function assertCourseContext(
 }
 
 /**
- * Avisos antes de guardar un examen o una entrega (P3, P8): día sin clase y límites de
- * carga. Se saltan reenviando la petición con `confirmNonLective` o `confirmOverload`.
+ * Avisos antes de guardar un examen o una entrega (P3, P8): día sin clase (solo exámenes:
+ * entregar en fin de semana o en festivo es normal) y límites de carga. Se saltan
+ * reenviando la petición con `confirmNonLective` o `confirmOverload`.
  * Primero el día no lectivo: en un festivo la carga no cuenta.
  */
 async function assertNoWarnings(params: {
@@ -177,7 +178,7 @@ async function assertNoWarnings(params: {
   const { type } = params;
   if (type !== 'exam' && type !== 'assignment') return;
   const calendar = await lectiveCalendarFor(params.academicYear);
-  if (!params.confirmNonLective) {
+  if (type === 'exam' && !params.confirmNonLective) {
     const warning = nonLectiveWarning(calendar, params.date);
     if (warning) {
       throw new AppError(
