@@ -114,7 +114,7 @@ Uno por curso académico.
 
 Cada cambio guarda una copia del estado anterior en `school_calendar_history` para poder deshacerlo. Las fechas oficiales precargadas viven en `src/modules/school-calendar/official/` (un archivo por curso académico, con la fuente de cada fecha).
 
-Los días no lectivos y los fines de semana se excluyen al agregar la vista de carga. Un examen o una entrega en uno de ellos devuelve el aviso `NON_LECTIVE_DAY` (409, confirmable con `confirmNonLective: true`).
+Los días no lectivos y los fines de semana se excluyen al agregar la vista de carga. Un examen en uno de ellos devuelve el aviso `NON_LECTIVE_DAY` (las entregas y los eventos no avisan) (409, confirmable con `confirmNonLective: true`).
 
 ## sessions, invitations, rate_limits
 

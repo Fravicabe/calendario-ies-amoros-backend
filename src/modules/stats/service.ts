@@ -219,9 +219,10 @@ export async function getStats(
     invited: rows.find((r) => r._id === 'invited')?.count ?? 0,
   });
 
-  // Exámenes y entregas próximos puestos en un día sin clase (se confirmaron a pesar del aviso).
+  // Exámenes próximos puestos en un día sin clase (se confirmaron a pesar del aviso). Las
+  // entregas no: vencer en fin de semana o en festivo es normal.
   const nonLectiveEntries = graded
-    .filter((e) => e.date >= today && !isLective(e.date))
+    .filter((e) => e.type === 'exam' && e.date >= today && !isLective(e.date))
     .sort((a, b) => a.date.localeCompare(b.date))
     .slice(0, MAX_ALERTS)
     .map((e) => ({ ...ref(e.courseId), date: e.date, type: e.type as 'exam' | 'assignment' }));

@@ -214,13 +214,36 @@ describe('aviso de día no lectivo', () => {
     expect(details(holiday)).toMatchObject({ date: '2026-12-08', reason: 'holiday' });
     expect((details(holiday) as { name: string }).name).not.toBe('');
 
-    const weekend = await s.add('assignment', '2026-11-21');
+    const weekend = await s.add('exam', '2026-11-21');
     expect(details(weekend)).toEqual({ date: '2026-11-21', reason: 'weekend' });
 
     const beforeClasses = await s.add('exam', '2026-09-07');
     expect(details(beforeClasses)).toEqual({ date: '2026-09-07', reason: 'no_classes' });
 
-    await expectCreated(s.add('assignment', '2026-11-21', { confirmNonLective: true }));
+    await expectCreated(s.add('exam', '2026-11-21', { confirmNonLective: true }));
+  });
+
+  it('las entregas y los eventos en un día sin clase se guardan sin aviso', async () => {
+    const s = await setup();
+    await expectCreated(s.add('assignment', '2026-11-21'));
+    await expectCreated(s.add('assignment', '2026-12-08'));
+    for (const date of ['2026-11-22', '2026-12-08']) {
+      await expectCreated(
+        s.profe.post('/entries', {
+          type: 'event',
+          title: 'Excursión',
+          date,
+          courseId: s.course.id,
+        }),
+      );
+    }
+  });
+
+  it('mover una entrega a un día sin clase no avisa', async () => {
+    const s = await setup();
+    const assignment = await expectCreated(s.add('assignment', '2026-12-07'));
+    const res = await s.profe.patch(`/entries/${assignment.id}`, { date: '2026-12-08' });
+    expect(res.status).toBe(200);
   });
 
   it('un día añadido por el profesorado también avisa', async () => {
