@@ -214,9 +214,8 @@ describe('cálculo de las estadísticas', () => {
     expect(stats.alerts.overloadedWeeks).toEqual([
       expect.objectContaining({ name: '1º DAW', start: '2026-12-14', exams: 4 }),
     ]);
-    expect(stats.alerts.nonLectiveEntries).toEqual([
-      { courseId: smr.id, name: '2º SMR', date: '2026-12-08', type: 'assignment' },
-    ]);
+    // La entrega en festivo no avisa: entregar en un día sin clase es normal.
+    expect(stats.alerts.nonLectiveEntries).toEqual([]);
     expect(stats.alerts.coursesWithoutTutor).toEqual([{ courseId: smr.id, name: '2º SMR' }]);
     expect(stats.alerts.staleInvitations).toBe(1);
 
@@ -245,6 +244,26 @@ describe('cálculo de las estadísticas', () => {
       teachers: { active: 2, invited: 2 },
       students: { active: 1, invited: 1 },
     });
+  });
+
+  it('avisa de los exámenes en un día sin clase, no de las entregas', async () => {
+    const { profe, smr, redes } = await setup();
+    for (const type of ['exam', 'assignment'] as const) {
+      await entry({
+        type,
+        date: '2026-12-08',
+        courseId: smr._id,
+        subjectId: redes._id,
+        authorId: profe._id,
+        createdOn: '2026-12-01',
+      });
+    }
+
+    const stats = await getStats('2026-2027', deps);
+
+    expect(stats.alerts.nonLectiveEntries).toEqual([
+      { courseId: smr.id, name: '2º SMR', date: '2026-12-08', type: 'exam' },
+    ]);
   });
 
   it('sin año, usa el curso académico de hoy', async () => {
