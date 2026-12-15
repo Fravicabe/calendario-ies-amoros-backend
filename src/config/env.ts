@@ -8,6 +8,10 @@ export class EnvError extends Error {
   }
 }
 
+/** Una variable opcional vacía (`SMTP_FROM=`) cuenta como ausente. */
+const optional = <T extends z.ZodType>(type: T) =>
+  z.preprocess((v) => (v === '' ? undefined : v), type.optional());
+
 const secret = z.string().min(32, 'debe tener al menos 32 caracteres');
 
 const schema = z
@@ -27,6 +31,14 @@ const schema = z
     SMTP_HOST: z.string().min(1),
     SMTP_USER: z.string().min(1),
     SMTP_PASS: z.string().min(1),
+    /**
+     * Dirección del remitente (From). Obligatoria con Brevo y similares, donde SMTP_USER es un
+     * login (xxx@smtp-brevo.com) y no un buzón: debe ser un remitente verificado en el proveedor.
+     * Si falta, se usa SMTP_USER (Gmail).
+     */
+    SMTP_FROM: optional(z.email('debe ser una dirección de correo')),
+    /** 465 (TLS directo) por defecto; 587 o 2525 usan STARTTLS obligatorio. */
+    SMTP_PORT: optional(z.coerce.number().int().min(1).max(65535)),
     CRON_SECRET: secret,
     /** Solo para crear la primera cuenta de administración. Se puede quitar después. */
     SETUP_SECRET: secret.optional(),

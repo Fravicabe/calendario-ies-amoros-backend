@@ -45,6 +45,30 @@ describe('mailer SMTP', () => {
     expect(t.options[0]).toMatchObject({ port: 587, secure: false, requireTLS: true });
   });
 
+  it('con SMTP_FROM envía desde el remitente verificado, no desde el login (Brevo)', async () => {
+    const t = fakeTransport();
+    const config = {
+      host: 'smtp-relay.example.test',
+      user: 'login-inventado@smtp.example.test',
+      pass: 'inventada',
+      from: 'calendario@example.test',
+    };
+    await createSmtpMailer(config, t.factory).send(message);
+    expect(t.options[0]?.auth.user).toBe('login-inventado@smtp.example.test');
+    expect(t.sendMail).toHaveBeenCalledWith({
+      from: { name: MAIL_FROM_NAME, address: 'calendario@example.test' },
+      ...message,
+    });
+  });
+
+  it('falla si el servidor rechaza al destinatario aunque acepte la conexión', async () => {
+    const t = fakeTransport();
+    t.sendMail.mockResolvedValueOnce({ accepted: [], rejected: [message.to] });
+    await expect(
+      createSmtpMailer({ host: 'h', user: 'u', pass: 'p' }, t.factory).send(message),
+    ).rejects.toThrow('rechazó al destinatario');
+  });
+
   it('propaga los errores de envío', async () => {
     const t = fakeTransport();
     t.sendMail.mockRejectedValueOnce(new Error('SMTP caído'));
