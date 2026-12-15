@@ -1,4 +1,4 @@
-import { Schema, model, type InferSchemaType, type Types } from 'mongoose';
+import { Schema, model, type InferSchemaType } from 'mongoose';
 import { isAcademicYear } from '../../lib/validators.js';
 
 export const COURSE_LEVELS = ['medio', 'superior'] as const;
@@ -16,20 +16,17 @@ const courseSchema = new Schema(
     tutorId: { type: Schema.Types.ObjectId, ref: 'User' },
     delegateId: { type: Schema.Types.ObjectId, ref: 'User' },
     subdelegateId: { type: Schema.Types.ObjectId, ref: 'User' },
-    // Asignaturas en las que el profesorado deja al delegado y al subdelegado publicar
-    // exámenes y entregas (P6 ampliada). Lo concede y lo quita quien imparte la asignatura.
-    delegateSubjects: {
-      type: [
-        new Schema(
-          {
-            subjectId: { type: Schema.Types.ObjectId, ref: 'Subject', required: true },
-            grantedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
-            grantedAt: { type: Date, required: true },
-          },
-          { _id: false },
-        ),
-      ],
-      default: [],
+    // El tutor deja al delegado y al subdelegado publicar exámenes y entregas de cualquier
+    // asignatura del curso (P6 ampliada). Sin el campo (o null), no pueden.
+    delegatesPublish: {
+      type: new Schema(
+        {
+          grantedBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
+          grantedAt: { type: Date, required: true },
+        },
+        { _id: false },
+      ),
+      default: null,
     },
     archived: { type: Boolean, required: true, default: false },
   },
@@ -38,18 +35,12 @@ const courseSchema = new Schema(
 
 courseSchema.index({ name: 1, academicYear: 1 }, { unique: true });
 
-interface DelegateSubject {
-  subjectId: Types.ObjectId;
-}
-
 /**
- * Asignaturas con permiso para el delegado. Los cursos guardados antes de existir el campo
- * no lo tienen, y `lean()` no aplica el valor por defecto: sin él, son ninguna.
+ * ¿Puede el delegado publicar exámenes y entregas? Los cursos guardados antes de existir el
+ * campo no lo tienen, y `lean()` no aplica el valor por defecto: sin él, no.
  */
-export function delegateSubjectsOf<T extends DelegateSubject>(course: {
-  delegateSubjects?: readonly T[] | null | undefined;
-}): readonly T[] {
-  return course.delegateSubjects ?? [];
+export function delegatesCanPublish(course: { delegatesPublish?: unknown }): boolean {
+  return course.delegatesPublish !== undefined && course.delegatesPublish !== null;
 }
 courseSchema.index({ tutorId: 1 });
 

@@ -267,6 +267,7 @@ describe('GET /auth/me', () => {
         name: '1º DAW',
         academicYear: YEAR,
         roles: ['student', 'delegate'],
+        delegatesCanPublish: false,
         delegateSubjects: [],
       },
       {
@@ -274,6 +275,7 @@ describe('GET /auth/me', () => {
         name: '2º SMR',
         academicYear: YEAR,
         roles: ['student', 'subdelegate'],
+        delegatesCanPublish: false,
         delegateSubjects: [],
       },
     ]);
@@ -299,6 +301,7 @@ describe('GET /auth/me', () => {
         name: '1º ASIR',
         academicYear: YEAR,
         roles: ['teacher', 'tutor'],
+        delegatesCanPublish: false,
         delegateSubjects: [],
       },
       {
@@ -306,6 +309,7 @@ describe('GET /auth/me', () => {
         name: '1º DAW',
         academicYear: YEAR,
         roles: ['teacher'],
+        delegatesCanPublish: false,
         delegateSubjects: [],
       },
       {
@@ -313,6 +317,7 @@ describe('GET /auth/me', () => {
         name: '2º SMR',
         academicYear: YEAR,
         roles: ['tutor'],
+        delegatesCanPublish: false,
         delegateSubjects: [],
       },
     ]);

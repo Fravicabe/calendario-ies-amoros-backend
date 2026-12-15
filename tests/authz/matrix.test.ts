@@ -28,8 +28,8 @@ const data: ActorData = {
       tutorId: 'tutorDAW',
       delegateId: 'delegadoDAW',
       subdelegateId: 'exDelegado',
-      // El profesor de BD deja al delegado publicar exámenes y entregas de BD.
-      delegateSubjectIds: ['bd'],
+      // El tutor de DAW deja al delegado publicar exámenes y entregas del curso.
+      delegatesCanPublish: true,
     },
     { id: SMR, delegateId: 'profeBD' },
   ],
@@ -194,15 +194,15 @@ const MATRIX: [string, Check, Name[]][] = [
     ['profeBD', 'jefa', 'delegadoDAW'],
   ],
   [
-    'crear entrega de IPE en DAW (sin permiso para el delegado)',
+    'crear entrega de IPE en DAW (el permiso del tutor vale para todas las asignaturas)',
     {
       action: 'entry:create',
       entry: { type: 'assignment', courseId: DAW, subjectId: 'ipe', visibility: 'course' },
     },
-    ['profeIPE', 'jefa'],
+    ['profeIPE', 'jefa', 'delegadoDAW'],
   ],
   [
-    'crear evento en DAW con permiso de BD (no lo cubre)',
+    'crear evento en DAW (el permiso del delegado no lo cubre)',
     {
       action: 'entry:create',
       entry: { type: 'event', courseId: DAW, subjectId: 'bd', visibility: 'course' },
@@ -315,26 +315,21 @@ const MATRIX: [string, Check, Name[]][] = [
     ['delegadoDAW', 'profeBD', 'jefa'],
   ],
   [
-    'editar examen de IPE que puso el delegado (ya sin permiso)',
+    'editar examen de IPE que puso el delegado',
     { action: 'entry:update', entry: { ...examBD, subjectId: 'ipe', authorId: 'delegadoDAW' } },
-    ['profeIPE', 'jefa'],
+    ['delegadoDAW', 'profeIPE', 'jefa'],
   ],
   ['editar nota del grupo', { action: 'entry:update', entry: noteForTeachers }, ['delegadoDAW']],
-  // Permiso del delegado por asignatura: quien la imparte en el curso, o la jefatura.
+  // Permiso del delegado para publicar exámenes y entregas: solo el tutor del curso.
   [
-    'dar permiso al delegado en BD de DAW',
-    { action: 'delegateSubject:manage', courseId: DAW, subjectId: 'bd' },
-    ['profeBD', 'jefa'],
+    'dejar publicar al delegado de DAW',
+    { action: 'course:setDelegatesPublish', courseId: DAW },
+    ['tutorDAW'],
   ],
   [
-    'dar permiso al delegado en IPE de SMR',
-    { action: 'delegateSubject:manage', courseId: SMR, subjectId: 'ipe' },
-    ['profeIPE', 'jefa'],
-  ],
-  [
-    'dar permiso al delegado en BD de SMR (no la imparte allí)',
-    { action: 'delegateSubject:manage', courseId: SMR, subjectId: 'bd' },
-    ['jefa'],
+    'dejar publicar al delegado de SMR (sin tutor)',
+    { action: 'course:setDelegatesPublish', courseId: SMR },
+    [],
   ],
   ['editar nota personal', { action: 'entry:update', entry: personalNote }, ['alumnoDAW']],
   ['editar entrada borrada', { action: 'entry:update', entry: { ...examBD, deleted: true } }, []],
@@ -375,7 +370,23 @@ describe('papeles contextuales', () => {
 
   it('un delegado que ya no está matriculado pierde el papel', () => {
     expect(personas.exDelegado.delegateCourses.has(DAW)).toBe(false);
-    expect(personas.exDelegado.delegateSubjects.size).toBe(0);
+    expect(personas.exDelegado.delegatePublishCourses.size).toBe(0);
+  });
+
+  it('sin el permiso del tutor, el delegado no publica exámenes ni entregas', () => {
+    const sinPermiso = deriveActor(
+      { id: 'delegadoDAW', role: 'student' },
+      {
+        ...data,
+        enrollments: [{ courseId: DAW }],
+        courses: data.courses.map((c) => ({ ...c, delegatesCanPublish: undefined })),
+      },
+    );
+    expect(sinPermiso.delegateCourses.has(DAW)).toBe(true);
+    for (const type of ['exam', 'assignment'] as const) {
+      const entry = { type, courseId: DAW, subjectId: 'bd', visibility: 'course' as const };
+      expect(can(sinPermiso, { action: 'entry:create', entry })).toBe(false);
+    }
   });
 
   it('la jefatura solo se concede a profesorado', () => {

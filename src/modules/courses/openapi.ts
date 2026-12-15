@@ -73,29 +73,25 @@ export function registerCoursePaths(registry: OpenAPIRegistry): void {
     },
   });
 
-  const delegateSubjectParams = z.object({
-    id: z.string().openapi({ param: { name: 'id', in: 'path' } }),
-    subjectId: z.string().openapi({ param: { name: 'subjectId', in: 'path' } }),
-  });
-  const delegateSubjectsResponse = z
-    .object({ subjectIds: z.array(z.string()) })
-    .openapi('DelegateSubjects');
+  const delegatesPublishResponse = z
+    .object({ delegatesCanPublish: z.boolean() })
+    .openapi('DelegatesPublish');
   for (const [method, summary] of [
-    ['put', 'Deja al delegado publicar exámenes y entregas de una asignatura'],
-    ['delete', 'Quita al delegado el permiso de publicar en una asignatura'],
+    ['put', 'Deja al delegado publicar exámenes y entregas del curso (tutor)'],
+    ['delete', 'Quita al delegado el permiso de publicar exámenes y entregas (tutor)'],
   ] as const) {
     registry.registerPath({
       method,
-      path: '/courses/{id}/delegate-subjects/{subjectId}',
+      path: '/courses/{id}/delegates-publish',
       tags,
       summary,
       description:
-        'Quien imparte la asignatura en el curso, o la jefatura de estudios; a cualquier otro, 404. Vale para delegado y subdelegado. Asignatura de otro curso: `INVALID_SUBJECT`; curso archivado: `COURSE_ARCHIVED`. Devuelve las asignaturas con permiso.',
+        'Solo el tutor del curso; a cualquier otro, 404. Vale para delegado y subdelegado y para cualquier asignatura del curso (nunca eventos). Al quitarlo, lo publicado se queda. Curso archivado: `COURSE_ARCHIVED`.',
       security: SESSION_AND_CSRF,
-      request: { params: delegateSubjectParams },
+      request: { params: idParams },
       responses: {
-        200: json('Asignaturas con permiso.', delegateSubjectsResponse),
-        ...errorResponses(400, 401, 404, 409),
+        200: json('Estado del permiso.', delegatesPublishResponse),
+        ...errorResponses(401, 404, 409),
       },
     });
   }

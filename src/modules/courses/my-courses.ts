@@ -2,7 +2,7 @@ import { trusted, type Types } from 'mongoose';
 import { Enrollment } from '../enrollments/model.js';
 import { Subject } from '../subjects/model.js';
 import type { Role } from '../users/model.js';
-import { Course, delegateSubjectsOf } from './model.js';
+import { Course, delegatesCanPublish } from './model.js';
 
 export type CourseRole = 'student' | 'delegate' | 'subdelegate' | 'teacher' | 'tutor';
 
@@ -11,6 +11,8 @@ export interface MyCourse {
   name: string;
   academicYear: string;
   roles: CourseRole[];
+  /** Profesorado, delegado y subdelegado: si el tutor deja publicar al delegado. */
+  delegatesCanPublish: boolean;
   delegateSubjects: { id: string; name: string }[];
 }
 
@@ -42,16 +44,27 @@ export async function listMyCourses(user: { id: Types.ObjectId; role: Role }): P
     .sort({ name: 1 })
     .lean();
 
-  // Nombres de las asignaturas en las que publica el delegado: el alumnado no puede pedir
-  // la lista de asignaturas, así que van aquí.
-  const delegatedIds = courses.flatMap((c) => delegateSubjectsOf(c).map((d) => d.subjectId));
-  const subjectNames = new Map(
-    delegatedIds.length === 0
-      ? []
-      : (await Subject.find({ _id: trusted({ $in: delegatedIds }) }, { name: 1 }).lean()).map(
-          (s) => [s._id.toString(), s.name],
-        ),
-  );
+  // Asignaturas en las que publica el delegado (todas las de su curso, si el tutor le deja):
+  // el alumnado no puede pedir la lista de asignaturas, así que van aquí.
+  const isDelegateOf = (course: (typeof courses)[number]) =>
+    user.role === 'student' &&
+    (course.delegateId?.equals(user.id) === true || course.subdelegateId?.equals(user.id) === true);
+  const publishing = courses.filter((c) => isDelegateOf(c) && delegatesCanPublish(c));
+  const subjectsByCourse = new Map<string, { id: string; name: string }[]>();
+  if (publishing.length > 0) {
+    const subjects = await Subject.find(
+      { courseIds: trusted({ $in: publishing.map((c) => c._id) }) },
+      { name: 1, courseIds: 1 },
+    ).lean();
+    for (const subject of subjects) {
+      for (const courseId of subject.courseIds) {
+        const key = courseId.toString();
+        const list = subjectsByCourse.get(key) ?? [];
+        list.push({ id: subject._id.toString(), name: subject.name });
+        subjectsByCourse.set(key, list);
+      }
+    }
+  }
 
   return courses.map((course) => {
     const roles: CourseRole[] = [];
@@ -63,20 +76,21 @@ export async function listMyCourses(user: { id: Types.ObjectId; role: Role }): P
       if (teaching.has(course._id.toString())) roles.push('teacher');
       if (course.tutorId?.equals(user.id)) roles.push('tutor');
     }
-    // El resto del alumnado no necesita saber en qué asignaturas publica el delegado.
-    const seesDelegateSubjects = roles.some((r) => r !== 'student');
+    // El resto del alumnado no necesita saber si publica el delegado.
+    const seesPermission = roles.some((r) => r !== 'student');
+    const canPublish = delegatesCanPublish(course);
     return {
       id: course._id.toString(),
       name: course.name,
       academicYear: course.academicYear,
       roles,
-      delegateSubjects: seesDelegateSubjects
-        ? delegateSubjectsOf(course)
-            .map((d) => d.subjectId.toString())
-            .filter((id) => subjectNames.has(id))
-            .map((id) => ({ id, name: subjectNames.get(id) ?? '' }))
-            .sort((a, b) => a.name.localeCompare(b.name, 'es'))
-        : [],
+      delegatesCanPublish: seesPermission && canPublish,
+      delegateSubjects:
+        isDelegateOf(course) && canPublish
+          ? [...(subjectsByCourse.get(course._id.toString()) ?? [])].sort((a, b) =>
+              a.name.localeCompare(b.name, 'es', { numeric: true }),
+            )
+          : [],
     };
   });
 }

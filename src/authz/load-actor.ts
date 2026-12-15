@@ -1,7 +1,7 @@
 import type { Types } from 'mongoose';
 import type { Request } from 'express';
 import { getAuth } from '../modules/auth/middleware.js';
-import { Course, delegateSubjectsOf } from '../modules/courses/model.js';
+import { Course, delegatesCanPublish } from '../modules/courses/model.js';
 import { Enrollment } from '../modules/enrollments/model.js';
 import { Subject } from '../modules/subjects/model.js';
 import type { Role } from '../modules/users/model.js';
@@ -19,7 +19,7 @@ export async function loadActorData(user: { id: Types.ObjectId; role: Role }): P
       Enrollment.find({ studentId: user.id }, { courseId: 1 }).lean(),
       Course.find(
         { $or: [{ delegateId: user.id }, { subdelegateId: user.id }] },
-        { delegateId: 1, subdelegateId: 1, delegateSubjects: 1 },
+        { delegateId: 1, subdelegateId: 1, delegatesPublish: 1 },
       ).lean(),
     ]);
     return {
@@ -29,7 +29,7 @@ export async function loadActorData(user: { id: Types.ObjectId; role: Role }): P
         id: c._id.toString(),
         delegateId: str(c.delegateId),
         subdelegateId: str(c.subdelegateId),
-        delegateSubjectIds: delegateSubjectsOf(c).map((d) => d.subjectId.toString()),
+        delegatesCanPublish: delegatesCanPublish(c),
       })),
     };
   }

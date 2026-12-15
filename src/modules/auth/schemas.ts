@@ -68,9 +68,13 @@ export const myCourseResponse = z
     name: z.string(),
     academicYear: z.string().openapi({ example: '2026-2027' }),
     roles: z.array(z.enum(['student', 'delegate', 'subdelegate', 'teacher', 'tutor'])),
+    delegatesCanPublish: z.boolean().openapi({
+      description:
+        'Si el tutor deja al delegado y al subdelegado publicar exámenes y entregas del curso. Solo para profesorado, delegado y subdelegado; false para el resto del alumnado.',
+    }),
     delegateSubjects: z.array(z.object({ id: z.string(), name: z.string() })).openapi({
       description:
-        'Asignaturas en las que el delegado y el subdelegado pueden publicar exámenes y entregas. Solo para profesorado, delegado y subdelegado; vacío para el resto del alumnado.',
+        'Asignaturas en las que publica quien pide la sesión como delegado o subdelegado: todas las del curso si el tutor se lo permite. Vacío para el resto.',
     }),
   })
   .openapi('MyCourse');
