@@ -16,8 +16,10 @@ export interface SmtpConfig {
   host: string;
   user: string;
   pass: string;
+  /** Remitente verificado en el proveedor. Si falta, se usa `user` (sirve en Gmail, no en Brevo). */
+  from?: string | undefined;
   /** 465 (TLS directo, el de Gmail) por defecto. */
-  port?: number;
+  port?: number | undefined;
 }
 
 export interface SmtpTransportOptions {
@@ -32,7 +34,9 @@ export interface SmtpTransportOptions {
 }
 
 export interface MailTransport {
-  sendMail(mail: MailMessage & { from: { name: string; address: string } }): Promise<unknown>;
+  sendMail(
+    mail: MailMessage & { from: { name: string; address: string } },
+  ): Promise<{ accepted?: unknown[]; rejected?: unknown[] } | undefined>;
 }
 
 export const MAIL_FROM_NAME = 'Calendario IES Hermanos Amorós';
@@ -60,10 +64,14 @@ export function createSmtpMailer(
   });
   return {
     async send(message) {
-      await transport.sendMail({
-        from: { name: MAIL_FROM_NAME, address: config.user },
+      const info = await transport.sendMail({
+        from: { name: MAIL_FROM_NAME, address: config.from ?? config.user },
         ...message,
       });
+      // Si el servidor acepta la conexión pero rechaza al destinatario, no cuenta como enviado.
+      if (info?.rejected?.length || info?.accepted?.length === 0) {
+        throw new Error('El servidor SMTP rechazó al destinatario');
+      }
     },
   };
 }

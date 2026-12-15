@@ -22,7 +22,13 @@ const api = createApiRouter({
   backupStore: createBlobBackupStore(),
   fetch: globalThis.fetch,
   logger,
-  mailer: createSmtpMailer({ host: env.SMTP_HOST, user: env.SMTP_USER, pass: env.SMTP_PASS }),
+  mailer: createSmtpMailer({
+    host: env.SMTP_HOST,
+    user: env.SMTP_USER,
+    pass: env.SMTP_PASS,
+    from: env.SMTP_FROM,
+    port: env.SMTP_PORT,
+  }),
   connect: () => connectDb(env.MONGODB_URI),
 });
 export const app = createApp({ logger, app: express(), extraRoutes: api });

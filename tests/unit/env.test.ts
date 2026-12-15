@@ -20,6 +20,19 @@ describe('loadEnv', () => {
     expect(env.MONGODB_URI).toBe(valid.MONGODB_URI);
   });
 
+  it('SMTP_FROM y SMTP_PORT son opcionales; vacías cuentan como ausentes', () => {
+    const env = loadEnv({ ...valid, SMTP_FROM: '', SMTP_PORT: '' });
+    expect(env.SMTP_FROM).toBeUndefined();
+    expect(env.SMTP_PORT).toBeUndefined();
+    const brevo = loadEnv({ ...valid, SMTP_FROM: 'calendario@example.test', SMTP_PORT: '587' });
+    expect(brevo.SMTP_FROM).toBe('calendario@example.test');
+    expect(brevo.SMTP_PORT).toBe(587);
+  });
+
+  it('rechaza un SMTP_FROM que no es una dirección de correo', () => {
+    expect(() => loadEnv({ ...valid, SMTP_FROM: 'Calendario' })).toThrow(/SMTP_FROM/);
+  });
+
   it('convierte PORT a número', () => {
     expect(loadEnv({ ...valid, PORT: '8080' }).PORT).toBe(8080);
   });
