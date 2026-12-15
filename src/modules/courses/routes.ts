@@ -13,7 +13,7 @@ import {
   createCourse,
   listCourses,
   setDelegates,
-  setDelegateSubject,
+  setDelegatesPublish,
   updateCourse,
 } from './service.js';
 
@@ -46,19 +46,14 @@ export function createCoursesRouter({ clock = systemClock }: ClockDeps = {}): Ro
     res.json(await setDelegates(id, parseBody(delegatesBody, req.body)));
   });
 
-  // Permiso del delegado para publicar exámenes y entregas de una asignatura: quien la
-  // imparte en el curso, o la jefatura. A cualquier otro, 404.
+  // El tutor deja al delegado y al subdelegado publicar exámenes y entregas de cualquier
+  // asignatura del curso. A cualquier otro, 404.
   for (const method of ['put', 'delete'] as const) {
-    router[method]('/courses/:id/delegate-subjects/:subjectId', async (req, res) => {
+    router[method]('/courses/:id/delegates-publish', async (req, res) => {
       const actor = await getActor(req);
       const id = parseIdParam(req.params.id, 'COURSE_NOT_FOUND');
-      const subjectId = parseIdParam(req.params.subjectId, 'SUBJECT_NOT_FOUND');
-      authorize(actor, {
-        action: 'delegateSubject:manage',
-        courseId: id.toString(),
-        subjectId: subjectId.toString(),
-      });
-      res.json(await setDelegateSubject(id, subjectId, method === 'put', getAuth(req).user.id));
+      authorize(actor, { action: 'course:setDelegatesPublish', courseId: id.toString() });
+      res.json(await setDelegatesPublish(id, method === 'put', getAuth(req).user.id));
     });
   }
 

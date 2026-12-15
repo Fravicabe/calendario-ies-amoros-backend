@@ -38,6 +38,7 @@ export type GlobalAction =
 /** Acciones sobre un curso concreto. */
 export type CourseAction =
   | 'course:setDelegates'
+  | 'course:setDelegatesPublish'
   | 'student:list'
   | 'student:admit'
   | 'student:remove'
@@ -63,8 +64,6 @@ export type Check =
   | { action: CourseAction; courseId: string }
   | { action: 'entry:create'; entry: NewEntry }
   | { action: 'entry:read' | 'entry:update' | 'entry:delete' | 'entry:hide'; entry: EntryRef }
-  /** Dejar (o no) al delegado publicar exámenes y entregas de una asignatura del curso. */
-  | { action: 'delegateSubject:manage'; courseId: string; subjectId: string }
   /** Gestionar un objeto de Legado: `relatedCourseIds` son los cursos donde se imparte su asignatura. */
   | { action: 'legacy:manage'; relatedCourseIds: readonly string[] }
   /** Reenviar una invitación: `courseIds` son los cursos del alumno (vacío si es profesor). */
@@ -132,7 +131,9 @@ function canGlobal(actor: Actor, action: GlobalAction): boolean {
 
 function canCourse(actor: Actor, action: CourseAction, courseId: string): boolean {
   switch (action) {
+    // Nombrar delegados y dejarles publicar exámenes y entregas: solo el tutor.
     case 'course:setDelegates':
+    case 'course:setDelegatesPublish':
       return actor.tutorCourses.has(courseId);
     // La administración también gestiona el alumnado de cualquier curso: así se puede
     // probar la aplicación o ayudar a un curso sin que haya profesorado dado de alta.
@@ -161,14 +162,14 @@ function canCreateEntry(actor: Actor, entry: NewEntry): boolean {
     case 'exam':
     case 'assignment':
       // La jefatura publica en cualquier asignatura; el servicio comprueba que se imparte
-      // en ese curso. El delegado, solo si el profesorado de la asignatura se lo permite.
+      // en ese curso. El delegado, en cualquier asignatura del curso si el tutor se lo permite.
       return (
         entry.visibility === 'course' &&
         entry.subjectId !== undefined &&
         (actor.headOfStudies ||
           actor.teachingSubjects.has(subjectKey(entry.courseId, entry.subjectId)) ||
           (actor.delegateCourses.has(entry.courseId) &&
-            actor.delegateSubjects.has(subjectKey(entry.courseId, entry.subjectId))))
+            actor.delegatePublishCourses.has(entry.courseId)))
       );
     case 'event':
       return entry.visibility === 'course' && isCourseStaff(actor, entry.courseId);
@@ -225,11 +226,6 @@ export function can(actor: Actor, check: Check): boolean {
         check.entry.type === 'group_note' &&
         check.entry.courseId !== undefined &&
         isCourseStaff(actor, check.entry.courseId)
-      );
-    case 'delegateSubject:manage':
-      return (
-        actor.headOfStudies ||
-        actor.teachingSubjects.has(subjectKey(check.courseId, check.subjectId))
       );
     case 'legacy:manage':
       return (

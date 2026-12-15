@@ -40,7 +40,7 @@ erDiagram
 | `academicYear` | string | Formato `2026-2027`. |
 | `tutorId` | ObjectId | Profesor. Opcional. |
 | `delegateId`, `subdelegateId` | ObjectId | Alumnos matriculados en el curso. Opcionales. |
-| `delegateSubjects` | `{subjectId, grantedBy, grantedAt}[]` | Asignaturas en las que el delegado y el subdelegado pueden publicar exámenes y entregas (P6). Sin repetir asignatura. |
+| `delegatesPublish` | `{grantedBy, grantedAt}` o `null` | El tutor deja al delegado y al subdelegado publicar exámenes y entregas de cualquier asignatura del curso (P6). Sin el campo o `null`: no pueden. Sustituye al antiguo `delegateSubjects` (permiso por asignatura, 2026-12-15), que se ignora. |
 | `archived` | boolean | `true` al cerrar el año académico. |
 
 Índices: `{ name, academicYear }` único.

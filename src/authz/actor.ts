@@ -12,8 +12,8 @@ export interface Actor {
   enrolledCourses: ReadonlySet<string>;
   /** Alumnado: cursos de los que es delegado o subdelegado (y en los que sigue matriculado). */
   delegateCourses: ReadonlySet<string>;
-  /** Delegado o subdelegado: pares `curso:asignatura` en los que el profesorado le deja publicar. */
-  delegateSubjects: ReadonlySet<string>;
+  /** Delegado o subdelegado: cursos en los que el tutor le deja publicar exámenes y entregas. */
+  delegatePublishCourses: ReadonlySet<string>;
   /** Profesorado: cursos donde imparte alguna asignatura ("profesor del curso"). */
   teachingCourses: ReadonlySet<string>;
   /** Profesorado: pares `curso:asignatura` que imparte. */
@@ -35,7 +35,7 @@ export interface ActorData {
     tutorId?: string | undefined;
     delegateId?: string | undefined;
     subdelegateId?: string | undefined;
-    delegateSubjectIds?: readonly string[] | undefined;
+    delegatesCanPublish?: boolean | undefined;
   }[];
 }
 
@@ -57,7 +57,7 @@ export function deriveActor(
 ): Actor {
   const enrolled = new Set<string>();
   const delegate = new Set<string>();
-  const delegateSubjects = new Set<string>();
+  const delegatePublish = new Set<string>();
   const teaching = new Set<string>();
   const teachingSubjects = new Set<string>();
   const tutor = new Set<string>();
@@ -68,7 +68,7 @@ export function deriveActor(
       const named = c.delegateId === user.id || c.subdelegateId === user.id;
       if (named && enrolled.has(c.id)) {
         delegate.add(c.id);
-        for (const s of c.delegateSubjectIds ?? []) delegateSubjects.add(subjectKey(c.id, s));
+        if (c.delegatesCanPublish === true) delegatePublish.add(c.id);
       }
     }
   }
@@ -89,7 +89,7 @@ export function deriveActor(
     role: user.role,
     enrolledCourses: enrolled,
     delegateCourses: delegate,
-    delegateSubjects,
+    delegatePublishCourses: delegatePublish,
     teachingCourses: teaching,
     teachingSubjects,
     tutorCourses: tutor,
