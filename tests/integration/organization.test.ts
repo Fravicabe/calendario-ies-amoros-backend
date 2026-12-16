@@ -410,6 +410,43 @@ describe('/subjects', () => {
     expect((await student.get('/subjects')).status).toBe(403);
   });
 
+  it('el alumnado lista las asignaturas de su curso, sin profesorado, y no las de otro', async () => {
+    const [daw, smr] = await Promise.all([newCourse('1º DAW'), newCourse('1º SMR')]);
+    const p1 = await newUser('teacher');
+    await newSubject('BD', [daw._id], [p1._id]);
+    await newSubject('SO', [smr._id], [p1._id]);
+    const ana = await newUser('student');
+    await enroll(ana._id, daw._id);
+    const student = await clientFor(app, ana);
+
+    const res = await student.get(`/subjects?courseId=${daw._id.toString()}`);
+    expect(res.status).toBe(200);
+    const items = (res.body as PageBody<{ name: string; teacherIds: string[] }>).items;
+    expect(items.map((s) => s.name)).toEqual(['BD']);
+    expect(items[0]?.teacherIds).toEqual([]);
+    // Pedir por profesor no le sirve para saber qué imparte nadie.
+    const byTeacher = await student.get(
+      `/subjects?courseId=${daw._id.toString()}&teacherId=${p1._id.toString()}`,
+    );
+    expect((byTeacher.body as PageBody<unknown>).items).toHaveLength(1);
+    expect(errorOf(await student.get(`/subjects?courseId=${smr._id.toString()}`)).code).toBe(
+      'NOT_FOUND',
+    );
+  });
+
+  it('el alumnado matriculado en asignaturas concretas solo ve esas', async () => {
+    const daw = await newCourse('2º DAW');
+    const p1 = await newUser('teacher');
+    const cliente = await newSubject('Cliente', [daw._id], [p1._id]);
+    await newSubject('Servidor', [daw._id], [p1._id]);
+    const berta = await newUser('student');
+    await Enrollment.create({ studentId: berta._id, courseId: daw._id, subjectIds: [cliente._id] });
+    const student = await clientFor(app, berta);
+
+    const res = await student.get(`/subjects?courseId=${daw._id.toString()}`);
+    expect((res.body as PageBody<{ name: string }>).items.map((s) => s.name)).toEqual(['Cliente']);
+  });
+
   it('PATCH sustituye cursos y profesorado; el cambio de permisos es inmediato', async () => {
     const admin = await asAdmin();
     const [daw, smr] = await Promise.all([newCourse('1º DAW'), newCourse('1º SMR')]);

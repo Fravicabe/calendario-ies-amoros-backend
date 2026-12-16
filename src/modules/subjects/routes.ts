@@ -8,14 +8,23 @@ import {
 import { parseIdParam } from '../../lib/ids.js';
 import { parseBody, parseQuery } from '../../lib/validation.js';
 import { createSubjectBody, listSubjectsQuery, updateSubjectBody } from './schemas.js';
-import { createSubject, listSubjects, updateSubject } from './service.js';
+import { createSubject, listStudentSubjects, listSubjects, updateSubject } from './service.js';
 
 export function createSubjectsRouter({ clock = systemClock }: ClockDeps = {}): Router {
   const router = express.Router();
 
   router.get('/subjects', async (req, res) => {
-    authorize(await getActor(req), { action: 'subject:list' });
-    res.json(await listSubjects(parseQuery(listSubjectsQuery, req.query)));
+    const actor = await getActor(req);
+    const query = parseQuery(listSubjectsQuery, req.query);
+    if (actor.role === 'student' && query.courseId !== undefined) {
+      // El alumnado solo ve las asignaturas de sus cursos (para filtrar su calendario) y sin
+      // saber quién las imparte.
+      authorize(actor, { action: 'calendar:read', courseId: query.courseId });
+      res.json(await listStudentSubjects(actor.id, query.courseId));
+      return;
+    }
+    authorize(actor, { action: 'subject:list' });
+    res.json(await listSubjects(query));
   });
 
   router.post('/subjects', async (req, res) => {

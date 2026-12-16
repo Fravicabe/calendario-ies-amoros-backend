@@ -4,9 +4,13 @@ import { toObjectIds } from '../../lib/ids.js';
 import { eq } from '../../lib/mongo.js';
 import { afterCursor, toPage, type Page } from '../../lib/pagination.js';
 import { Course } from '../courses/model.js';
+import { Enrollment } from '../enrollments/model.js';
 import { assertTeachers } from '../users/teachers.service.js';
 import { Subject } from './model.js';
 import type { CreateSubjectInput, SubjectResponse, UpdateSubjectInput } from './schemas.js';
+
+/** Un curso no tiene tantas asignaturas: así la lista del alumnado cabe en una página. */
+const MAX_STUDENT_SUBJECTS = 100;
 
 interface SubjectDoc {
   _id: Types.ObjectId;
@@ -43,6 +47,33 @@ export async function listSubjects(query: {
     .limit(query.limit + 1)
     .lean<SubjectDoc[]>();
   return toPage(docs, query.limit, toSubjectResponse);
+}
+
+/**
+ * Asignaturas de un curso que ve un alumno: si su matrícula tiene asignaturas concretas,
+ * solo esas (como en su calendario). Sin `teacherIds`: no necesita saber quién las imparte.
+ */
+export async function listStudentSubjects(
+  studentId: string,
+  courseId: string,
+): Promise<Page<SubjectResponse>> {
+  const course = new Types.ObjectId(courseId);
+  const enrollment = await Enrollment.findOne(
+    { studentId: new Types.ObjectId(studentId), courseId: course },
+    { subjectIds: 1 },
+  ).lean();
+  const only = enrollment?.subjectIds ?? [];
+  const docs = await Subject.find({
+    courseIds: course,
+    ...(only.length > 0 ? { _id: trusted({ $in: only }) } : {}),
+  })
+    .sort({ _id: 1 })
+    .limit(MAX_STUDENT_SUBJECTS)
+    .lean<SubjectDoc[]>();
+  return {
+    items: docs.map((s) => ({ ...toSubjectResponse(s), teacherIds: [] })),
+    nextCursor: null,
+  };
 }
 
 /** Los cursos deben existir, ser del mismo año académico y no estar archivados. */
