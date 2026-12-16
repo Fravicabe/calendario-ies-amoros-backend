@@ -23,6 +23,8 @@ export function registerSubjectPaths(registry: OpenAPIRegistry): void {
     path: '/subjects',
     tags,
     summary: 'Lista las asignaturas (administración y profesorado)',
+    description:
+      'El alumnado solo puede pedir las de un curso suyo (`courseId`), y le llegan sin `teacherIds`; un curso ajeno da 404.',
     security: SESSION_ONLY,
     request: { query: listSubjectsQuery },
     responses: {
