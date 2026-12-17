@@ -41,7 +41,7 @@ export function registerEnrollmentPaths(registry: OpenAPIRegistry): void {
     tags,
     summary: 'Admite alumnos por correo (profesor que imparte en el curso, o administración)',
     description:
-      'Hasta 100 correos. Responde con un resultado por correo: invitado, matriculado, ya matriculado o rechazado (con el motivo). Errores generales: `INVALID_SUBJECT`, `COURSE_ARCHIVED`.',
+      'Hasta 100 correos. Responde con un resultado por correo: invitado, matriculado, ya matriculado o rechazado (con el motivo). El correo de una cuenta retirada (por ejemplo, una administración provisional ya cedida) se reabre como alumno invitado. Errores generales: `INVALID_SUBJECT`, `COURSE_ARCHIVED`.',
     security: SESSION_AND_CSRF,
     request: { params: idParams, ...jsonBody(admitStudentsBody) },
     responses: {

@@ -123,14 +123,15 @@ describe('POST /courses/:id/students', () => {
       ['rejected', 'DUPLICATE'],
       ['enrolled', undefined],
       ['already_enrolled', undefined],
-      ['rejected', 'ACCOUNT_DISABLED'],
+      ['invited', undefined],
       ['rejected', 'INVALID_EMAIL'],
       ['rejected', 'INVALID_EMAIL'],
     ]);
     expect(body.results[0]?.email).toBe(email(1));
-    expect(body.summary).toEqual({ invited: 1, enrolled: 1, alreadyEnrolled: 1, rejected: 5 });
-    // Solo se envía la invitación a la cuenta nueva.
-    expect(mailer.sent.map((m) => m.to)).toEqual([email(1)]);
+    expect(body.summary).toEqual({ invited: 2, enrolled: 1, alreadyEnrolled: 1, rejected: 4 });
+    // Solo se envía la invitación a la cuenta nueva y a la retirada, que se reabre.
+    expect(mailer.sent.map((m) => m.to).sort()).toEqual([email(1), disabled.email].sort());
+    expect((await User.findById(disabled._id).lean())?.status).toBe('invited');
     expect(await Enrollment.countDocuments({ studentId: active._id })).toBe(2);
     expect(await User.countDocuments({ email: 'alguien@gmail.com' })).toBe(0);
   });
@@ -178,6 +179,28 @@ describe('POST /courses/:id/students', () => {
       reason: 'TOO_MANY_INVITATIONS',
     });
     expect(await User.countDocuments({ email: email(1) })).toBe(0);
+    expect(await Enrollment.countDocuments()).toBe(0);
+  });
+
+  it('con el límite agotado, una cuenta retirada sigue retirada y sin matrícula', async () => {
+    const { profe, client, path } = await setup();
+    const retired = await newUser('admin', 'Administración retirada');
+    await User.updateOne(
+      { _id: retired._id },
+      { status: 'disabled', email: email(7), name: 'Nombre De Antes' },
+    );
+    await RateLimit.create({
+      key: invitationLimitKey(profe._id),
+      count: RATE_LIMITS.invitationsPerTeacher.limit,
+      resetAt: new Date(Date.now() + 60_000),
+    });
+    const res = await client.post(path, { emails: [email(7)] });
+    expect((res.body as Admission).results[0]).toMatchObject({
+      status: 'rejected',
+      reason: 'TOO_MANY_INVITATIONS',
+    });
+    const after = await User.findById(retired._id).lean();
+    expect(after).toMatchObject({ role: 'admin', status: 'disabled', name: 'Nombre De Antes' });
     expect(await Enrollment.countDocuments()).toBe(0);
   });
 
