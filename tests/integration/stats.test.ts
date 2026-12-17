@@ -209,8 +209,8 @@ describe('cálculo de las estadísticas', () => {
     expect(stats.workload.courses.map((c) => c.name)).toEqual(['1º DAW', '2º SMR']);
     const [dawRow, smrRow] = stats.workload.courses;
     expect(dawRow?.cells[2]).toEqual({ exams: 4, assignments: 0, overloaded: true });
-    // La entrega en festivo no suma a la carga; el examen del jueves 10 sí.
-    expect(smrRow?.cells[1]).toEqual({ exams: 1, assignments: 0, overloaded: false });
+    // La entrega en festivo suma a la carga (el trabajo se hace igual); el examen del jueves 10 también.
+    expect(smrRow?.cells[1]).toEqual({ exams: 1, assignments: 1, overloaded: false });
 
     expect(stats.alerts.overloadedWeeks).toEqual([
       expect.objectContaining({ name: '1º DAW', start: '2026-12-14', exams: 4 }),
