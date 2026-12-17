@@ -181,30 +181,49 @@ export async function getStats(
     }),
   };
 
-  // Exámenes y entregas por asignatura.
-  const perSubject = new Map<string, { exams: number; assignments: number }>();
+  // Exámenes y entregas por asignatura, en todo el centro y dentro de cada curso: una
+  // asignatura común, como IPE, se imparte en varios cursos y cuenta aparte en cada uno.
+  interface Counts {
+    exams: number;
+    assignments: number;
+  }
+  const perSubject = new Map<string, Counts>();
+  const perCourse = new Map<string, Map<string, Counts>>();
+  const add = (counts: Map<string, Counts>, key: string, type: StatType) => {
+    const c = counts.get(key) ?? { exams: 0, assignments: 0 };
+    if (type === 'exam') c.exams += 1;
+    else c.assignments += 1;
+    counts.set(key, c);
+  };
   for (const e of graded) {
     if (!e.subjectId) continue;
     const key = e.subjectId.toString();
-    const counts = perSubject.get(key) ?? { exams: 0, assignments: 0 };
-    if (e.type === 'exam') counts.exams += 1;
-    else counts.assignments += 1;
-    perSubject.set(key, counts);
+    const courseKey = e.courseId.toString();
+    const inCourse = perCourse.get(courseKey) ?? new Map<string, Counts>();
+    perCourse.set(courseKey, inCourse);
+    add(perSubject, key, e.type);
+    add(inCourse, key, e.type);
   }
   const subjects = await Subject.find(
     { _id: trusted({ $in: [...perSubject.keys()] }) },
     { name: 1 },
   ).lean();
-  const bySubject = subjects
-    .map((s) => ({
-      subjectId: s._id.toString(),
-      name: s.name,
-      ...(perSubject.get(s._id.toString()) ?? { exams: 0, assignments: 0 }),
-    }))
-    .sort(
-      (a, b) => b.exams - a.exams || b.assignments - a.assignments || a.name.localeCompare(b.name),
-    )
-    .slice(0, TOP_SUBJECTS);
+  const subjectName = new Map(subjects.map((s) => [s._id.toString(), s.name]));
+  const subjectRows = (counts: Map<string, Counts>) =>
+    [...counts]
+      .flatMap(([subjectId, c]) => {
+        const name = subjectName.get(subjectId);
+        return name === undefined ? [] : [{ subjectId, name, ...c }];
+      })
+      .sort(
+        (a, b) =>
+          b.exams - a.exams || b.assignments - a.assignments || a.name.localeCompare(b.name),
+      );
+  const bySubject = subjectRows(perSubject).slice(0, TOP_SUBJECTS);
+  const subjectsByCourse = courses.map((course) => ({
+    ...ref(course._id),
+    subjects: subjectRows(perCourse.get(course._id.toString()) ?? new Map<string, Counts>()),
+  }));
 
   // Cuentas: profesorado de todo el centro; alumnado matriculado en los cursos del año.
   const studentIds = [
@@ -240,6 +259,7 @@ export async function getStats(
     publishedByWeek,
     leadTime,
     bySubject,
+    subjectsByCourse,
     accounts: { teachers: byStatus(staff), students: byStatus(students) },
     alerts: {
       overloadedWeeks: overloadedWeeks.slice(0, MAX_ALERTS),

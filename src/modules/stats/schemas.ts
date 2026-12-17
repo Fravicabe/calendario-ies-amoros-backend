@@ -10,6 +10,12 @@ export const statsQuery = z.object({
 const count = z.number().int().min(0);
 const typeCounts = z.object({ exams: count, assignments: count, events: count });
 const courseRef = z.object({ courseId: z.string(), name: z.string() });
+const subjectCounts = z.object({
+  subjectId: z.string(),
+  name: z.string(),
+  exams: count,
+  assignments: count,
+});
 
 export const statsResponse = z
   .object({
@@ -55,10 +61,13 @@ export const statsResponse = z
       ),
     }),
     bySubject: z
-      .array(
-        z.object({ subjectId: z.string(), name: z.string(), exams: count, assignments: count }),
-      )
+      .array(subjectCounts)
       .openapi({ description: 'Las 10 asignaturas con más exámenes en el curso académico.' }),
+    subjectsByCourse: z.array(courseRef.extend({ subjects: z.array(subjectCounts) })).openapi({
+      description:
+        'Exámenes y entregas de cada asignatura dentro de cada curso, de más a menos exámenes. ' +
+        'Una asignatura común a varios cursos aparece en cada uno con sus propias cifras.',
+    }),
     accounts: z.object({
       teachers: z.object({ active: count, invited: count }),
       students: z.object({ active: count, invited: count }),

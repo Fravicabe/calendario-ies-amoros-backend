@@ -88,6 +88,7 @@ describe('GET /stats', () => {
       academicYear: '2026-2027',
       workload: { courses: [] },
       bySubject: [],
+      subjectsByCourse: [],
     });
   });
 
@@ -263,6 +264,62 @@ describe('cálculo de las estadísticas', () => {
 
     expect(stats.alerts.nonLectiveEntries).toEqual([
       { courseId: smr.id, name: '2º SMR', date: '2026-12-08', type: 'exam' },
+    ]);
+  });
+
+  it('divide las asignaturas por curso, también las comunes a varios cursos', async () => {
+    const { profe, daw, smr, viejo, servidor, redes } = await setup();
+    const ipe = await newSubject('IPE', [daw._id, smr._id], [profe._id]);
+    const add = (
+      type: 'exam' | 'assignment',
+      date: string,
+      courseId: Types.ObjectId,
+      subjectId: Types.ObjectId,
+    ) => entry({ type, date, courseId, subjectId, authorId: profe._id, createdOn: '2026-12-01' });
+    await add('exam', '2026-12-14', daw._id, servidor._id);
+    await add('assignment', '2026-12-15', daw._id, servidor._id);
+    await add('exam', '2026-12-16', daw._id, ipe._id);
+    await add('exam', '2026-12-17', daw._id, ipe._id);
+    await add('exam', '2026-12-14', smr._id, ipe._id);
+    await add('assignment', '2026-12-15', smr._id, redes._id);
+    // No cuentan: los cursos archivados.
+    await add('exam', '2026-12-14', viejo._id, ipe._id);
+
+    const stats = await getStats('2026-2027', deps);
+
+    expect(stats.subjectsByCourse).toEqual([
+      {
+        courseId: daw.id,
+        name: '1º DAW',
+        subjects: [
+          { subjectId: ipe.id, name: 'IPE', exams: 2, assignments: 0 },
+          { subjectId: servidor.id, name: 'Entorno servidor', exams: 1, assignments: 1 },
+        ],
+      },
+      {
+        courseId: smr.id,
+        name: '2º SMR',
+        subjects: [
+          { subjectId: ipe.id, name: 'IPE', exams: 1, assignments: 0 },
+          { subjectId: redes.id, name: 'Redes', exams: 0, assignments: 1 },
+        ],
+      },
+    ]);
+    // El total del centro suma los dos cursos.
+    expect(stats.bySubject[0]).toEqual({
+      subjectId: ipe.id,
+      name: 'IPE',
+      exams: 3,
+      assignments: 0,
+    });
+  });
+
+  it('un curso sin exámenes ni entregas sale con la lista vacía', async () => {
+    const { daw, smr } = await setup();
+    const stats = await getStats('2026-2027', deps);
+    expect(stats.subjectsByCourse).toEqual([
+      { courseId: daw.id, name: '1º DAW', subjects: [] },
+      { courseId: smr.id, name: '2º SMR', subjects: [] },
     ]);
   });
 
