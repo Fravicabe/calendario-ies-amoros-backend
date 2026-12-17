@@ -6,6 +6,7 @@ import { eq, isDuplicateKeyError } from '../../lib/mongo.js';
 import { afterCursor, toPage, type Page } from '../../lib/pagination.js';
 import { createInvitation, type InvitationDeps } from '../auth/invitation.service.js';
 import { User, type Locale, type UserStatus } from './model.js';
+import { reopenRetiredAccount, restoreRetiredAccount } from './retired.service.js';
 
 export interface TeacherResponse {
   id: string;
@@ -135,20 +136,34 @@ export async function createTeacher(
   return createStaffAccount(input, 'teacher', createdBy, deps);
 }
 
-/** Alta de una cuenta de profesorado o de administración, con su invitación. */
+/**
+ * Alta de una cuenta de profesorado o de administración, con su invitación. Si el correo es
+ * de una cuenta retirada, se reabre con el rol y el nombre nuevos en lugar de rechazarlo.
+ */
 export async function createStaffAccount(
   input: { name: string; email: string; locale: Locale },
   role: 'teacher' | 'admin',
   createdBy: Types.ObjectId,
   deps: InvitationDeps & { logger: Pick<Logger, 'warn'> },
 ): Promise<NewTeacherResult> {
-  if (await User.exists({ email: eq(input.email) })) throw emailInUse();
+  const existing = await User.findOne({ email: eq(input.email) }).lean();
   let teacher;
-  try {
-    teacher = await User.create({ ...input, role, status: 'invited' });
-  } catch (error) {
-    if (isDuplicateKeyError(error)) throw emailInUse();
-    throw error;
+  let undo: () => Promise<unknown>;
+  if (existing) {
+    if (existing.status !== 'disabled') throw emailInUse();
+    const now = (deps.now ?? (() => new Date()))();
+    teacher = await reopenRetiredAccount(existing, role, input, now);
+    if (!teacher) throw emailInUse();
+    undo = () => restoreRetiredAccount(existing);
+  } else {
+    try {
+      teacher = await User.create({ ...input, role, status: 'invited' });
+    } catch (error) {
+      if (isDuplicateKeyError(error)) throw emailInUse();
+      throw error;
+    }
+    const id = teacher._id;
+    undo = () => User.deleteOne({ _id: id, status: 'invited' });
   }
 
   try {
@@ -162,7 +177,7 @@ export async function createStaffAccount(
       },
     };
   } catch (error) {
-    await User.deleteOne({ _id: teacher._id, status: 'invited' });
+    await undo();
     throw error;
   }
 }

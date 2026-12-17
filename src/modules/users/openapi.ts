@@ -40,7 +40,7 @@ export function registerTeacherPaths(registry: OpenAPIRegistry): void {
     tags,
     summary: 'Da de alta un profesor y le envía la invitación (administración)',
     description:
-      'Correo `@edu.gva.es`. Si ya existe: `EMAIL_IN_USE`. Límite: 200 invitaciones al día por persona.',
+      'Correo `@edu.gva.es`. Si ya hay una cuenta activa o invitada: `EMAIL_IN_USE`; si la cuenta estaba retirada, se reabre como profesor invitado. Límite: 200 invitaciones al día por persona.',
     security: SESSION_AND_CSRF,
     request: jsonBody(createTeacherBody),
     responses: {
@@ -108,7 +108,7 @@ export function registerTeacherPaths(registry: OpenAPIRegistry): void {
     tags,
     summary: 'Invita a otra persona como administración (administración)',
     description:
-      'Correo `@edu.gva.es` (solo la primera cuenta, creada en la primera configuración, puede ser de alumnado). Si ya existe: `EMAIL_IN_USE`.',
+      'Correo `@edu.gva.es` (solo la primera cuenta, creada en la primera configuración, puede ser de alumnado). Si ya hay una cuenta activa o invitada: `EMAIL_IN_USE`; si la cuenta estaba retirada, se reabre como administración invitada.',
     security: SESSION_AND_CSRF,
     request: jsonBody(createAdminBody),
     responses: {

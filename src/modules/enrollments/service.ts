@@ -16,6 +16,11 @@ import { Course } from '../courses/model.js';
 import { courseNotFound } from '../courses/service.js';
 import { Subject } from '../subjects/model.js';
 import { User, type Locale } from '../users/model.js';
+import {
+  reopenRetiredAccount,
+  restoreRetiredAccount,
+  type RetiredSnapshot,
+} from '../users/retired.service.js';
 import { Enrollment } from './model.js';
 import type {
   AdmissionResponse,
@@ -91,13 +96,15 @@ interface AdmissionContext {
   deps: InvitationDeps;
 }
 
+type ExistingUser = RetiredSnapshot & { email: string; status: string };
+
 async function admitExisting(
   email: string,
-  user: { _id: Types.ObjectId; role: string; status: string },
+  user: ExistingUser,
   ctx: AdmissionContext,
 ): Promise<AdmissionResult> {
+  if (user.status === 'disabled') return admitRetired(email, user, ctx);
   if (user.role !== 'student') return rejected(email, 'NOT_A_STUDENT');
-  if (user.status === 'disabled') return rejected(email, 'ACCOUNT_DISABLED');
   const studentId = user._id.toString();
   try {
     await Enrollment.create({
@@ -110,6 +117,52 @@ async function admitExisting(
     throw error;
   }
   return { email, status: 'enrolled', studentId };
+}
+
+/** Matricula a la cuenta ya invitada y le envía la invitación; si no se puede, `undo`. */
+async function enrollAndInvite(
+  email: string,
+  user: { _id: Types.ObjectId; name: string; email: string; locale: Locale },
+  ctx: AdmissionContext,
+  undo: () => Promise<unknown>,
+): Promise<AdmissionResult> {
+  await Enrollment.create({
+    studentId: user._id,
+    courseId: ctx.courseId,
+    subjectIds: ctx.subjectIds,
+  });
+  try {
+    const invitation = await createInvitation(user, ctx.admittedBy, ctx.deps);
+    return {
+      email,
+      status: 'invited',
+      studentId: user._id.toString(),
+      invitation: toInvitationInfo(invitation, false),
+    };
+  } catch (error) {
+    // Sin invitación la cuenta no serviría: se deshace el alta para poder repetirla mañana.
+    if (!(error instanceof AppError) || error.status !== 429) throw error;
+    await Enrollment.deleteOne({ studentId: user._id, courseId: ctx.courseId });
+    await undo();
+    return rejected(email, 'TOO_MANY_INVITATIONS');
+  }
+}
+
+/**
+ * Correo de una cuenta retirada (por ejemplo, el alumno que fue administración provisional
+ * y la cedió): se reabre como alumno invitado, conservando su nombre, y se matricula.
+ */
+async function admitRetired(
+  email: string,
+  user: ExistingUser,
+  ctx: AdmissionContext,
+): Promise<AdmissionResult> {
+  const now = (ctx.deps.now ?? (() => new Date()))();
+  const reopened = await reopenRetiredAccount(user, 'student', { locale: ctx.locale }, now);
+  if (!reopened) return rejected(email, 'ACCOUNT_DISABLED');
+  // Lo que tuviera de antes no se conserva: la matrícula es la de ahora.
+  await Enrollment.deleteMany({ studentId: reopened._id });
+  return enrollAndInvite(email, reopened, ctx, () => restoreRetiredAccount(user));
 }
 
 async function admitNew(email: string, ctx: AdmissionContext): Promise<AdmissionResult> {
@@ -130,32 +183,15 @@ async function admitNew(email: string, ctx: AdmissionContext): Promise<Admission
     return admitExisting(email, existing, ctx);
   }
 
-  await Enrollment.create({
-    studentId: user._id,
-    courseId: ctx.courseId,
-    subjectIds: ctx.subjectIds,
-  });
-  try {
-    const invitation = await createInvitation(user, ctx.admittedBy, ctx.deps);
-    return {
-      email,
-      status: 'invited',
-      studentId: user._id.toString(),
-      invitation: toInvitationInfo(invitation, false),
-    };
-  } catch (error) {
-    // Sin invitación la cuenta no serviría: se deshace el alta para poder repetirla mañana.
-    if (!(error instanceof AppError) || error.status !== 429) throw error;
-    await Enrollment.deleteOne({ studentId: user._id, courseId: ctx.courseId });
-    await User.deleteOne({ _id: user._id, status: 'invited' });
-    return rejected(email, 'TOO_MANY_INVITATIONS');
-  }
+  const id = user._id;
+  return enrollAndInvite(email, user, ctx, () => User.deleteOne({ _id: id, status: 'invited' }));
 }
 
 /**
  * Admite alumnos en un curso a partir de sus correos y devuelve un informe por correo.
  * - Correo no válido o de otro dominio, o repetido en la lista: rechazado.
  * - Cuenta existente: se matricula (si no lo estaba) sin nueva invitación.
+ * - Cuenta retirada: se reabre como alumno invitado, se matricula y se le envía la invitación.
  * - Cuenta nueva: se crea como invitada, se matricula y se le envía la invitación.
  * La autorización (profesor que imparte en el curso) se comprueba antes.
  */
@@ -187,7 +223,7 @@ export async function admitStudents(
 
   const existing = await User.find(
     { email: trusted({ $in: [...seen] }) },
-    { role: 1, status: 1, email: 1 },
+    { role: 1, status: 1, email: 1, name: 1, locale: 1 },
   ).lean();
   const byEmail = new Map(existing.map((u) => [u.email, u]));
 

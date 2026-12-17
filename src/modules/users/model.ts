@@ -103,9 +103,12 @@ const DOMAINS_BY_ROLE: Record<Role, readonly string[]> = {
   teacher: [STAFF_EMAIL_DOMAIN],
   admin: [STAFF_EMAIL_DOMAIN, STUDENT_EMAIL_DOMAIN],
 };
+/** ¿El correo es del dominio que corresponde al rol? */
+export function emailFitsRole(email: string, role: Role): boolean {
+  return DOMAINS_BY_ROLE[role].some((domain) => isInstitutionalEmail(email, domain));
+}
 userSchema.path('email').validate(function (this: { role?: Role }, email: string) {
-  const domains = DOMAINS_BY_ROLE[this.role ?? 'teacher'];
-  return domains.some((domain) => isInstitutionalEmail(email, domain));
+  return emailFitsRole(email, this.role ?? 'teacher');
 }, 'El correo no pertenece al dominio que corresponde a su rol');
 
 // Un usuario activo siempre tiene contraseña; uno invitado aún no.
