@@ -68,7 +68,7 @@ Para crear la primera cuenta de administración en una base de datos vacía. Sol
 | PUT | `/entries/:id/done` | Quien ve la entrega | Marca una entrega como hecha. Marca privada de quien la pone (colección `entrydones`, una por persona y entrada); no cambia la entrada ni su historial. Solo entregas (`assignment`; otros tipos: 400) que la persona puede ver (si no, 404). Repetirla no cambia nada. Devuelve la entrada con `done: true`. |
 | DELETE | `/entries/:id/done` | Quien ve la entrega | Quita la marca. Idempotente. Devuelve la entrada con `done: false`. |
 | GET | `/entries/:id/history` | PC | Historial de cambios, paginado, también de entradas borradas. Las notas personales no tienen historial. |
-| GET | `/courses/:id/workload?from=&to=` | PC, T, AL | Exámenes y entregas por semana ISO (completa, de lunes a domingo) y por día, con las notas del grupo como contexto. Cada día indica si es lectivo y si está cargado; cada semana, si supera el límite. Los días no lectivos no suman. Máximo 92 días. El alumnado ve solo las asignaturas de su matrícula (todas si no tiene ninguna concreta) y no cuenta las notas «solo profesorado». |
+| GET | `/courses/:id/workload?from=&to=` | PC, T, AL | Exámenes y entregas por semana ISO (completa, de lunes a domingo) y por día, con las notas del grupo como contexto. Cada día indica si es lectivo y si está cargado; cada semana, si supera el límite. Los exámenes en días no lectivos no suman a la semana; las entregas sí, aunque venzan en fin de semana o festivo. Máximo 92 días. El alumnado ve solo las asignaturas de su matrícula (todas si no tiene ninguna concreta) y no cuenta las notas «solo profesorado». |
 
 ## Calendario escolar
 
