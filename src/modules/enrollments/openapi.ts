@@ -39,7 +39,8 @@ export function registerEnrollmentPaths(registry: OpenAPIRegistry): void {
     method: 'post',
     path: '/courses/{id}/students',
     tags,
-    summary: 'Admite alumnos por correo (profesor que imparte en el curso, o administración)',
+    summary:
+      'Admite alumnos por correo (profesor que imparte en el curso, su tutor o administración)',
     description:
       'Hasta 100 correos. Responde con un resultado por correo: invitado, matriculado, ya matriculado o rechazado (con el motivo). El correo de una cuenta retirada (por ejemplo, una administración provisional ya cedida) se reabre como alumno invitado. Errores generales: `INVALID_SUBJECT`, `COURSE_ARCHIVED`.',
     security: SESSION_AND_CSRF,
@@ -55,7 +56,7 @@ export function registerEnrollmentPaths(registry: OpenAPIRegistry): void {
     path: '/courses/{id}/students/{studentId}',
     tags,
     summary:
-      'Cambia el nombre de un alumno del curso (profesor que imparte en el curso, o administración)',
+      'Cambia el nombre de un alumno del curso (profesor que imparte en el curso, su tutor o administración)',
     description:
       'El nombre provisional sale del correo, que suele ser una abreviatura. Es el de la cuenta: se ve en todos sus cursos.',
     security: SESSION_AND_CSRF,
@@ -75,7 +76,8 @@ export function registerEnrollmentPaths(registry: OpenAPIRegistry): void {
     method: 'delete',
     path: '/courses/{id}/students/{studentId}',
     tags,
-    summary: 'Retira a un alumno del curso (profesor que imparte en el curso, o administración)',
+    summary:
+      'Retira a un alumno del curso (profesor que imparte en el curso, su tutor o administración)',
     description: 'Pierde el acceso al instante. Si era delegado o subdelegado, deja de serlo.',
     security: SESSION_AND_CSRF,
     request: {

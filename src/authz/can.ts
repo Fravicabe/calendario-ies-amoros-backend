@@ -106,6 +106,14 @@ const isLegacyManager = (actor: Actor) => isManager(actor) || actor.legacyManage
 const isCourseStaff = (actor: Actor, courseId: string) =>
   actor.headOfStudies || actor.teachingCourses.has(courseId) || actor.tutorCourses.has(courseId);
 
+/**
+ * Gestiona el alumnado del curso (admitir, cambiar el nombre, retirar, reenviar invitaciones):
+ * quien imparte en él, su tutor (aunque no tenga ninguna asignatura en el curso), la jefatura
+ * y la administración.
+ */
+const managesStudents = (actor: Actor, courseId: string) =>
+  isManager(actor) || actor.teachingCourses.has(courseId) || actor.tutorCourses.has(courseId);
+
 /** Cualquiera que pertenece al curso: su alumnado, su profesorado y su tutor. */
 /** Profesorado del curso, su tutor o la jefatura: ven el curso entero. */
 export function seesWholeCourse(actor: Actor, courseId: string): boolean {
@@ -139,7 +147,7 @@ function canCourse(actor: Actor, action: CourseAction, courseId: string): boolea
     // probar la aplicación o ayudar a un curso sin que haya profesorado dado de alta.
     case 'student:admit':
     case 'student:remove':
-      return isManager(actor) || actor.teachingCourses.has(courseId);
+      return managesStudents(actor, courseId);
     case 'calendar:read':
       return isCourseMember(actor, courseId);
     case 'student:list':
@@ -232,7 +240,9 @@ export function can(actor: Actor, check: Check): boolean {
         isLegacyManager(actor) || check.relatedCourseIds.some((id) => actor.tutorCourses.has(id))
       );
     case 'invitation:resend':
-      return isManager(actor) || check.courseIds.some((id) => actor.teachingCourses.has(id));
+      return check.courseIds.length === 0
+        ? isManager(actor)
+        : check.courseIds.some((id) => managesStudents(actor, id));
     default:
       return 'courseId' in check
         ? canCourse(actor, check.action, check.courseId)

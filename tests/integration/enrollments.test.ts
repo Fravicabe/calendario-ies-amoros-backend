@@ -214,17 +214,40 @@ describe('POST /courses/:id/students', () => {
     expect((await admin.get(path)).status).toBe(200);
   });
 
-  it('solo el profesorado que imparte en el curso y la administración; al resto, 404', async () => {
+  it('solo el profesorado del curso, su tutor y la administración; al resto, 404', async () => {
     const { course, path, client } = await setup();
-    const tutorOnly = await newUser('teacher');
-    await Course.updateOne({ _id: course._id }, { tutorId: tutorOnly._id });
     const student = await newUser('student');
     await enroll(student._id, course._id);
-    for (const user of [tutorOnly, student, await newUser('teacher')]) {
+    for (const user of [student, await newUser('teacher')]) {
       const other = await clientFor(app, user);
       expect((await other.post(path, { emails: [email(1)] })).status).toBe(404);
     }
     expect((await client.post('/courses/no-es-un-id/students', { emails: [] })).status).toBe(404);
+  });
+
+  it('el tutor sin ninguna asignatura en el curso gestiona su alumnado', async () => {
+    const course = await newCourse('2º SMR');
+    await newSubject('Redes', [course._id], []);
+    const tutor = await newUser('teacher', 'Tutora sin asignaturas');
+    await Course.updateOne({ _id: course._id }, { tutorId: tutor._id });
+    const client = await clientFor(app, tutor);
+    const path = `/courses/${course._id.toString()}/students`;
+
+    const admitted = await client.post(path, { emails: [email(1)], locale: 'es' });
+    expect(admitted.status).toBe(200);
+    const studentId = String((admitted.body as Admission).results[0]?.studentId);
+    expect((await client.get(path)).status).toBe(200);
+
+    const resend = await client.post(`/invitations/${studentId}/resend`, { deliver: 'link' });
+    expect(resend.status).toBe(200);
+    const renamed = await client.patch(`${path}/${studentId}`, { name: 'Ana García' });
+    expect(renamed.status).toBe(200);
+    expect((await client.delete(`${path}/${studentId}`)).status).toBe(204);
+    expect(await Enrollment.countDocuments({ courseId: course._id })).toBe(0);
+
+    // Al dejar la tutoría deja de poder, en la petición siguiente.
+    await Course.updateOne({ _id: course._id }, { $unset: { tutorId: 1 } });
+    expect((await client.post(path, { emails: [email(2)] })).status).toBe(404);
   });
 
   it('curso archivado → 409 COURSE_ARCHIVED', async () => {

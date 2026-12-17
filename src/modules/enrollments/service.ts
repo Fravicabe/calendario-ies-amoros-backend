@@ -329,7 +329,7 @@ export async function removeStudent(
 
 /**
  * Reenvía la invitación de una cuenta aún no activada, o devuelve el enlace sin enviarlo.
- * La puede pedir la administración o un profesor que imparte en algún curso del alumno;
+ * La puede pedir la administración o un profesor que imparte en algún curso del alumno o es su tutor;
  * a cualquier otro le responde 404. Solo vale el enlace nuevo.
  */
 export async function resendInvitation(
