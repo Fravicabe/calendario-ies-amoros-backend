@@ -9,7 +9,7 @@ export function registerStatsPaths(registry: OpenAPIRegistry): void {
     tags: ['Estadísticas'],
     summary: 'Estadísticas del centro para jefatura',
     description:
-      'Solo administración (otros: 403). Cifras agregadas por curso y asignatura: nunca nombres de alumnos ni datos por profesor. Los días no lectivos no suman a la carga.',
+      'Solo administración (otros: 403). Cifras agregadas por curso y asignatura: nunca nombres de alumnos ni datos por profesor. Los exámenes en días no lectivos no suman a la carga; las entregas sí.',
     security: SESSION_ONLY,
     request: { query: statsQuery },
     responses: {

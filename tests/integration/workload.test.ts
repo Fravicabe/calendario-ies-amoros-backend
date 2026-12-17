@@ -362,7 +362,7 @@ describe('GET /courses/:id/workload', () => {
     expect(day(body, '2026-11-19')).toMatchObject({ exams: 0, assignments: 3, loaded: true });
     expect(day(body, '2026-11-18')).toMatchObject({ assignments: 1, groupNotes: 1, loaded: false });
 
-    // El examen del festivo se ve, pero no carga el día ni suma a la semana.
+    // El examen del festivo se ve, pero no carga el día ni suma a los exámenes de la semana.
     expect(day(body, '2026-12-08')).toMatchObject({
       lective: false,
       nonLective: { reason: 'holiday' },
@@ -379,6 +379,32 @@ describe('GET /courses/:id/workload', () => {
       ['2026-W48', 0, 0],
       ['2026-W49', 0, 0],
       ['2026-W50', 0, 0],
+    ]);
+  });
+
+  it('las entregas en fin de semana o festivo suman a la semana; los exámenes no', async () => {
+    const s = await filled();
+    // Entregas el domingo 22 de noviembre y el martes 8 de diciembre (festivo): no avisan.
+    await expectCreated(s.add('assignment', '2026-11-22'));
+    await expectCreated(s.add('assignment', '2026-12-08'));
+    await expectCreated(s.add('assignment', '2026-12-08'));
+    const body = (await s.profe.get(path(s))).body as WorkloadBody;
+
+    // El día no lectivo muestra sus entregas, pero no se marca como cargado.
+    expect(day(body, '2026-12-08')).toMatchObject({
+      lective: false,
+      exams: 1,
+      assignments: 2,
+      loaded: false,
+    });
+    expect(day(body, '2026-11-22')).toMatchObject({ lective: false, assignments: 1 });
+
+    // Las entregas cuentan en la semana; el examen en festivo sigue sin sumar.
+    expect(body.weeks.map((w) => [w.week, w.exams, w.assignments])).toEqual([
+      ['2026-W47', 2, 5],
+      ['2026-W48', 0, 0],
+      ['2026-W49', 0, 0],
+      ['2026-W50', 0, 2],
     ]);
   });
 

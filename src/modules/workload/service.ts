@@ -147,8 +147,9 @@ export interface WeekLoad {
   week: string;
   start: string;
   end: string;
-  /** Solo días lectivos. */
+  /** Solo días lectivos: un examen en festivo es un error que se avisa aparte. */
   exams: number;
+  /** Todas, también las que vencen en fin de semana o festivo: el trabajo se hace igual. */
   assignments: number;
   overloaded: boolean;
 }
@@ -223,14 +224,14 @@ export async function getWorkload(
   const weeks: WeekLoad[] = [];
   for (let start = firstMonday; start <= lastSunday; start = addDays(start, 7)) {
     const end = addDays(start, 6);
-    const inWeek = graded.filter((e) => e.date >= start && e.date <= end && isLective(e.date));
-    const exams = inWeek.filter((e) => e.type === 'exam').length;
+    const inWeek = graded.filter((e) => e.date >= start && e.date <= end);
+    const exams = inWeek.filter((e) => e.type === 'exam' && isLective(e.date)).length;
     weeks.push({
       week: isoWeek(start),
       start,
       end,
       exams,
-      assignments: inWeek.length - exams,
+      assignments: inWeek.filter((e) => e.type === 'assignment').length,
       overloaded: exams > limits.maxExamsPerWeek,
     });
   }

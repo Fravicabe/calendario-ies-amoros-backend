@@ -121,7 +121,8 @@ export async function getStats(
     previous30Days: countTypes(inRange(addDays(today, -30), addDays(today, -1))),
   };
 
-  // Carga por curso y semana, contando solo días con clase (como la vista de carga).
+  // Carga por curso y semana, como la vista de carga: los exámenes, solo en días con clase;
+  // las entregas, todas, también las que vencen en fin de semana o festivo.
   const firstMonday = mondayOf(today);
   const weeks = Array.from({ length: WORKLOAD_WEEKS }, (_, i) => {
     const start = addDays(firstMonday, i * 7);
@@ -132,13 +133,14 @@ export async function getStats(
   });
   const overloadedWeeks: StatsResponse['alerts']['overloadedWeeks'] = [];
   const workloadCourses = courses.map((course) => {
-    const own = graded.filter((e) => e.courseId.equals(course._id) && isLective(e.date));
+    const own = graded.filter((e) => e.courseId.equals(course._id));
     const cells = weeks.map((w) => {
       const inWeek = own.filter((e) => e.date >= w.start && e.date <= w.end);
-      const exams = inWeek.filter((e) => e.type === 'exam').length;
+      const exams = inWeek.filter((e) => e.type === 'exam' && isLective(e.date)).length;
+      const assignments = inWeek.filter((e) => e.type === 'assignment').length;
       const overloaded = exams > limits.maxExamsPerWeek;
       if (overloaded) overloadedWeeks.push({ ...ref(course._id), ...w, exams });
-      return { exams, assignments: inWeek.length - exams, overloaded };
+      return { exams, assignments, overloaded };
     });
     return { ...ref(course._id), cells };
   });
