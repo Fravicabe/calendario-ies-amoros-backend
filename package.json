@@ -1,6 +1,6 @@
 {
   "name": "calendario-ies-amoros-backend",
-  "version": "0.0.0",
+  "version": "1.0.0",
   "private": true,
   "description": "API del calendario compartido por curso del IES Hermanos Amorós",
   "license": "UNLICENSED",
