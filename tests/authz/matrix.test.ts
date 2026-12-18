@@ -153,9 +153,20 @@ const MATRIX: [string, Check, Name[]][] = [
     ['admin', 'profeBD', 'profeIPE', 'tutorDAW', 'jefa'],
   ],
   [
+    // El tutor de DAW no imparte en DAW, pero gestiona su alumnado igualmente.
     'admitir alumnos en DAW',
     { action: 'student:admit', courseId: DAW },
-    ['admin', 'profeBD', 'profeIPE', 'jefa'],
+    ['admin', 'profeBD', 'profeIPE', 'tutorDAW', 'jefa'],
+  ],
+  [
+    'admitir alumnos en SMR (sin tutor)',
+    { action: 'student:admit', courseId: SMR },
+    ['admin', 'profeIPE', 'tutorDAW', 'jefa'],
+  ],
+  [
+    'retirar alumnos de DAW',
+    { action: 'student:remove', courseId: DAW },
+    ['admin', 'profeBD', 'profeIPE', 'tutorDAW', 'jefa'],
   ],
   [
     'retirar alumnos de SMR',
@@ -181,7 +192,7 @@ const MATRIX: [string, Check, Name[]][] = [
   [
     'reenviar invitación de alumno de DAW',
     { action: 'invitation:resend', courseIds: [DAW] },
-    ['admin', 'profeBD', 'profeIPE', 'jefa'],
+    ['admin', 'profeBD', 'profeIPE', 'tutorDAW', 'jefa'],
   ],
   ['reenviar invitación de profesor', { action: 'invitation:resend', courseIds: [] }, MANAGERS],
   // Crear entradas
