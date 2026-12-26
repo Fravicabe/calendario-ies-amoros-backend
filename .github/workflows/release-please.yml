@@ -16,7 +16,7 @@ jobs:
     steps:
       # Abre o actualiza un PR de versión con el CHANGELOG. Publicar la versión es una
       # decisión humana: fusionar ese PR crea la etiqueta y la release de GitHub.
-      - uses: googleapis/release-please-action@v4
+      - uses: googleapis/release-please-action@v5
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
